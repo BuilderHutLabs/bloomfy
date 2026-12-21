@@ -15,6 +15,7 @@
 <nav><a href="cards.html">Kartki 2D</a><button id="install">Zainstaluj</button></nav></header>
 <main>
 <div class="studio">
+<div id="desk"></div>
 <div id="stage">Układam róże…</div>
 <div id="petals" aria-hidden="true"></div>
 <button id="skip" hidden>Pomiń</button>
@@ -34,8 +35,13 @@
 <section id="letter" hidden>
 <button class="back" data-go="flowers">← Bukiet</button><div class="eyebrow">02 &nbsp; / &nbsp; 03 &emsp; LIST</div>
 <h1>Dodaj kilka słów</h1>
+<fieldset><legend>Papier</legend><div class="row" id="papers"><button>Czysty</button><button>Opalany</button><button>Róże</button><button>Ogród</button></div></fieldset>
+<div class="options">
+<label>Pismo<select id="typeface"><option>Odręczne</option><option>Klasyczne</option><option>Proste</option></select></label>
+<label>Atrament<select id="ink"><option>Grafit</option><option>Bordo</option><option>Granat</option><option>Zieleń</option></select></label>
+</div>
 <label>Powitanie<input id="to" maxlength="60" placeholder="Kochana Aniu,"></label>
-<label>Wiadomość<textarea rows="5" id="message" maxlength="500" placeholder="Cieszę się, że jesteś!"></textarea></label>
+<label>Wiadomość<textarea rows="3" id="message" maxlength="500" placeholder="Cieszę się, że jesteś!"></textarea></label>
 <label>Podpis<input id="from" maxlength="50" placeholder="Z miłością, Ola"></label>
 <button class="primary" data-go="preview">Zobacz prezent &nbsp; →</button>
 </section>
@@ -58,8 +64,9 @@
 </div>
 </main>
 <dialog id="reading"><form method="dialog"><button class="close" aria-label="Zamknij list">×</button></form>
+<div id="sheetSlot"></div>
 <article><div class="heart">❦</div><h2></h2><p></p><em></em></article>
-<div class="extras"><button data-music>♫ Włącz muzykę</button><button id="finish">Pokaż całość</button></div></dialog>
+<div class="extras"><button id="switchView">Widok 3D</button><button data-music>♫ Włącz muzykę</button><button id="finish">Pokaż całość</button></div></dialog>
 <dialog id="guide"><form method="dialog"><button class="close" aria-label="Zamknij">×</button></form><h2>Bloomfy na telefonie</h2>
 <p>W Chrome na Androidzie otwórz menu ⋮ i wybierz dodanie strony do ekranu głównego lub instalację aplikacji.</p>
 <p>W Safari na iPhonie wybierz Udostępnij, a następnie Do ekranu początkowego.</p></dialog>

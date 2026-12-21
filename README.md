@@ -8,6 +8,8 @@ Treść listu i wybór bukietu są zakodowane w części linku po znaku #. Każd
 
 Prezent rozpoczyna się od animacji bukietu i koperty. Możesz ją pominąć lub odtworzyć ponownie. Muzyka jest domyślnie wyłączona. Ustawienie ograniczenia ruchu w systemie pozwala od razu wyświetlić cały list. Krój Caveat jest dołączony z [licencją SIL OFL](docs/caveat.txt).
 
+W edytorze listu wybierz papier, pismo i atrament. Przeciągnij kartkę 3D, by ją przechylić. Dłuższy tekst dzieli się na strony. Tryb czytania wyświetla cały tekst w przewijanym widoku. Na urządzeniach bez WebGL kartka jest płaska. Linki v2 zawierają ustawienia listu, a starsze linki v1 otwierają się w trybie czytania.
+
 [Kartki 2D](https://builderhutlabs.github.io/bloomfy/cards.html) obsługują listy, zaproszenia i eksport PNG (1200 × 1560 px). Projekty robocze znikają po odświeżeniu. Po zakończeniu instalacji pamięci podręcznej aplikacja działa offline.
 
 ## Uruchomienie

@@ -1,10 +1,21 @@
 import {silence} from './music.js'
+import {renderLetter,startInk,stopInk} from './paper.js'
 const $=s=>document.querySelector(s)
 const fields=['to','message','from'].map(id=>$('#'+id))
 const sizes=[3,7,12]
 let size=7,color=0,scene
+let settings=[0,0,0],legacy=false
 const fallback=['Dla Ciebie','Cieszę się, że jesteś!','']
 const values=()=>fields.map((field,i)=>field.value.trim()||fallback[i])
+function refresh(){
+ document.querySelectorAll('#papers button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===settings[0])))
+ renderLetter(values(),settings)
+}
+document.querySelectorAll('#papers button').forEach((b,i)=>b.onclick=()=>{settings[0]=i;refresh()})
+for(const [i,id] of ['typeface','ink'].entries()){
+ $('#'+id).onchange=e=>{settings[i+1]=e.target.selectedIndex;refresh()}
+}
+for(const field of fields)field.addEventListener('input',refresh)
 function update(){
  for(const [id,index] of [['sizes',sizes.indexOf(size)],['colors',color]]){
    document.querySelectorAll('#'+id+' button').forEach((button,i)=>{
@@ -20,6 +31,7 @@ function update(){
 }
 function show(step){
  document.body.dataset.step=step
+ if(step==='letter')refresh()
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==step
  $('#url').hidden=true
  $('[role=status]').textContent=''
@@ -29,11 +41,16 @@ function show(step){
  else silence()
 }
 function loadGift(){
- if(!location.hash.startsWith('#v1.'))return
+ if(!/^#v[12]\./.test(location.hash))return
+ legacy=location.hash.startsWith('#v1.')
  try{
   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(4)),x=>x.charCodeAt(0))))
-  if(!Array.isArray(data)||data.length!==5||!sizes.includes(data[0])||![0,1,2].includes(data[1])||
+  if(!Array.isArray(data)||data.length!==(legacy?5:8)||!sizes.includes(data[0])||![0,1,2].includes(data[1])||
     fields.some((f,i)=>typeof data[i+2]!=='string'||data[i+2].length>f.maxLength))throw Error()
+  if(!legacy){
+    if(data.slice(5).some((n,i)=>!Number.isInteger(n)||n<0||n>=[4,3,4][i]))throw Error()
+    settings=data.slice(5)
+  }
   size=data[0]
   color=data[1]
   fields.forEach((f,i)=>f.value=data[i+2])
@@ -44,6 +61,15 @@ function loadGift(){
 }
 const envelope=$('#envelope')
 const dialog=$('#reading')
+function sheetMode(enabled){
+ dialog.classList.toggle('sheetMode',enabled)
+ $('#switchView').textContent=enabled?'Tryb czytania':'Widok kartki'
+ dialog.scrollTop=0
+}
+$('#switchView').onclick=()=>{
+ finishWriting()
+ sheetMode(!dialog.classList.contains('sheetMode'))
+}
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let introTimer,openTimer,writingTimer,waiting=false
 function finishIntro(){
@@ -85,6 +111,7 @@ function present(){
  introTimer=setTimeout(finishIntro,6100)
 }
 function finishWriting(){
+ stopInk()
  clearTimeout(writingTimer)
  dialog.classList.remove('writing')
  $('#finish').hidden=true
@@ -95,6 +122,8 @@ function displayLetter(){
  envelope.classList.remove('opening')
  $('#skip').hidden=true
  const parts=values()
+ renderLetter(parts,settings,true)
+ sheetMode(!legacy)
  const length=parts.join('').length
  const interval=Math.min(48,4800/length)
  const splitter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('pl'):null
@@ -116,7 +145,8 @@ function displayLetter(){
    delay+=160
  }
  if(!motion.matches){
-   dialog.classList.add('writing')
+   if(legacy)dialog.classList.add('writing')
+   else startInk(delay-820)
    $('#finish').hidden=false
    writingTimer=setTimeout(finishWriting,delay)
  }else finishWriting()
@@ -168,9 +198,9 @@ for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>{
 }
 $('#install').onclick=()=>$('#guide').showModal()
 $('#copy').onclick=async()=>{
- const bytes=new TextEncoder().encode(JSON.stringify([size,color,...values()]))
+ const bytes=new TextEncoder().encode(JSON.stringify([size,color,...values(),...settings]))
  const url=new URL('./',location.href)
- url.hash='v1.'+btoa(String.fromCharCode(...bytes))
+ url.hash='v2.'+btoa(String.fromCharCode(...bytes))
  try{
    await navigator.clipboard.writeText(url.href)
    $('[role=status]').textContent='Link skopiowany. Możesz go teraz wkleić do wiadomości.'
