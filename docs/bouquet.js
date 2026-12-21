@@ -229,5 +229,29 @@ export function update(size,color){
   recolor()
   if(rebuild){arrange();fit()}else draw()
 }
-new ResizeObserver(fit).observe($('#stage'))
+let frame=0
+export function stop(){
+ if(!frame)return
+ cancelAnimationFrame(frame)
+ frame=0
+ fit()
+}
+export function reveal(){
+ stop()
+ fit()
+ const offset=camera.position.clone().sub(controls.target)
+ const start=performance.now()
+ function move(now){
+   const t=Math.min(1,(now-start)/2450), left=(1-t)**3
+   camera.position.copy(offset).multiplyScalar(1+.26*left)
+     .applyAxisAngle(up,-.68*left).add(controls.target)
+   camera.lookAt(controls.target)
+   draw()
+   frame=t<1?requestAnimationFrame(move):0
+ }
+ move(start)
+}
+controls.addEventListener('start',stop)
+$('#reset').onclick=()=>{stop();fit()}
+new ResizeObserver(()=>{if(!frame)fit()}).observe($('#stage'))
 

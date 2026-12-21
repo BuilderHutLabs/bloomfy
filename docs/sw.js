@@ -1,5 +1,5 @@
-const cacheName='bloomfy-v2'
-const files=['./','./cards.html','./gift.css','./gift.js','./bouquet.js','./heads.glb','./core.js','./three.js','./loader.js','./geometry.js','./skeleton.js','./orbit.js','./exporter.js','./index.html','./style.css','./flowers.js','./app.js','./192.png','./512.png','./app.webmanifest']
+const cacheName='bloomfy-v3'
+const files=['./','./music.js','./caveat.ttf','./cards.html','./gift.css','./gift.js','./bouquet.js','./heads.glb','./core.js','./three.js','./loader.js','./geometry.js','./skeleton.js','./orbit.js','./exporter.js','./index.html','./style.css','./flowers.js','./app.js','./192.png','./512.png','./app.webmanifest']
 for(const size of [3,7,12])for(const tone of [0,1,2])files.push('./rose'+size+tone+'.webp')
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(cacheName).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())
@@ -19,5 +19,6 @@ self.addEventListener('fetch',event=>{
       (await cache.match(url.href)) || fetch(event.request)))
   }
 })
+
 
 

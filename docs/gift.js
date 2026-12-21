@@ -1,3 +1,4 @@
+import {silence} from './music.js'
 const $=s=>document.querySelector(s)
 const fields=['to','message','from'].map(id=>$('#'+id))
 const sizes=[3,7,12]
@@ -23,6 +24,9 @@ function show(step){
  $('#url').hidden=true
  $('[role=status]').textContent=''
  window.scrollTo(0,0)
+ cancelPresentation()
+ if(step==='preview'||step==='gift')present()
+ else silence()
 }
 function loadGift(){
  if(!location.hash.startsWith('#v1.'))return
@@ -38,26 +42,124 @@ function loadGift(){
   alert('Link do prezentu jest niepełny lub uszkodzony.')
  }
 }
+const envelope=$('#envelope')
+const dialog=$('#reading')
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let introTimer,openTimer,writingTimer,waiting=false
+function finishIntro(){
+ waiting=false
+ $('.studio').classList.remove('waiting')
+ clearTimeout(introTimer)
+ scene?.stop?.()
+ $('.studio').classList.remove('showing')
+ $('#petals').replaceChildren()
+ $('#skip').hidden=true
+}
+function present(){
+ finishIntro()
+ if(motion.matches)return
+ if(!scene){waiting=true;$('.studio').classList.add('waiting');return}
+ const palette=[['#ff8992','#b00738'],['#ffded9','#df748e'],['#fffdf3','#dfb67c']][color]
+ const studio=$('.studio')
+ studio.classList.add('showing')
+ $('#skip').hidden=false
+ scene.reveal?.()
+ const height=studio.clientHeight
+ for(let i=0;i<19;i++){
+   const petal=document.createElement('b')
+   const phase=Math.random()*6.28
+   const scale=10+Math.random()*15
+   Object.assign(petal.style,{
+     left:Math.random()*99+'%',width:scale+'px',height:scale*1.22+'px',
+     background:'radial-gradient(ellipse at 70% 20%,'+palette.join(',')+')'
+   })
+   $('#petals').append(petal)
+   const frames=Array.from({length:41},(_,j)=>{
+     const t=j/40,w=phase+t*8
+     const x=38*Math.sin(w)+t*35
+     const y=height*(1.4*t-.13*(1-Math.exp(-7*t)))+9*Math.sin(w*2)
+     return {transform:'translate3d('+x+'px,'+y+'px,0) rotateZ('+(phase+t*5)+'rad) rotateX('+(w*1.6)+'rad) rotateY('+Math.sin(w)+'rad)',opacity:Math.min(1,9*(1-t))}
+   })
+   petal.animate?.(frames,{duration:3100+Math.random()*1600,delay:Math.random()*1300,fill:'both'})
+ }
+ introTimer=setTimeout(finishIntro,6100)
+}
+function finishWriting(){
+ clearTimeout(writingTimer)
+ dialog.classList.remove('writing')
+ $('#finish').hidden=true
+}
+function displayLetter(){
+ clearTimeout(openTimer)
+ openTimer=null
+ envelope.classList.remove('opening')
+ $('#skip').hidden=true
+ const parts=values()
+ const length=parts.join('').length
+ const interval=Math.min(48,4800/length)
+ const splitter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('pl'):null
+ let delay=820
+ for(const [index,tag] of ['h2','p','em'].entries()){
+   const node=$('article '+tag)
+   const text=parts[index]
+   node.setAttribute('aria-label',text)
+   node.replaceChildren()
+   if(motion.matches){node.textContent=text;continue}
+   const chars=splitter?Array.from(splitter.segment(text),s=>s.segment):Array.from(text)
+   for(const char of chars){
+     const span=document.createElement('span')
+     span.textContent=char
+     span.style.setProperty('--delay',delay+'ms')
+     node.append(span)
+     delay+=interval
+   }
+   delay+=160
+ }
+ if(!motion.matches){
+   dialog.classList.add('writing')
+   $('#finish').hidden=false
+   writingTimer=setTimeout(finishWriting,delay)
+ }else finishWriting()
+ dialog.showModal()
+ dialog.scrollTop=0
+}
+function openLetter(){
+ if(openTimer||dialog.open)return
+ finishIntro()
+ if(motion.matches)return displayLetter()
+ envelope.classList.add('opening')
+ $('#skip').hidden=false
+ openTimer=setTimeout(displayLetter,980)
+}
+function cancelPresentation(){
+ finishIntro()
+ clearTimeout(openTimer)
+ openTimer=null
+ envelope.classList.remove('opening')
+}
+$('#skip').onclick=()=>{
+ if(!openTimer)return finishIntro()
+ displayLetter()
+ finishWriting()
+ dialog.getAnimations().forEach(a=>a.finish())
+}
+$('#finish').onclick=finishWriting
+dialog.onclose=finishWriting
+for(const button of document.querySelectorAll('[data-replay]'))button.onclick=()=>{
+ cancelPresentation()
+ window.scrollTo(0,0)
+ present()
+}
+motion.onchange=()=>{
+ if(!motion.matches)return
+ finishIntro()
+ if(openTimer)displayLetter()
+ finishWriting()
+}
 loadGift()
 window.addEventListener('hashchange',()=>location.reload())
 update()
-const envelope=$('#envelope')
-let opening=false
-function openLetter(){
- if(opening)return
- opening=true
- const [to,body,from]=values()
- $('article h2').textContent=to
- $('article p').textContent=body
- $('article em').textContent=from
- envelope.classList.add('opening')
- setTimeout(()=>{
-   $('#reading').showModal()
-   $('#reading').scrollTop=0
-   envelope.classList.remove('opening')
-   opening=false
- },matchMedia('(prefers-reduced-motion: reduce)').matches?0:785)
-}
+
 envelope.onclick=openLetter
 for(const button of document.querySelectorAll('[data-open]'))button.onclick=openLetter
 for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>{
@@ -95,3 +197,5 @@ try{
  scene={update:(s,c)=>image.src='./rose'+s+c+'.webp'}
  update()
 }
+
+if(waiting)present()

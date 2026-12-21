@@ -6,6 +6,8 @@ Wybierz 3, 7 lub 12 róż, ustaw kolor i napisz list. W podglądzie możesz otwo
 
 Treść listu i wybór bukietu są zakodowane w części linku po znaku #. Każdy z linkiem ma dostęp do treści. Link nie wygasa i może trafić do historii przeglądarki. Aplikacja nie przechowuje listów w bazie danych.
 
+Prezent rozpoczyna się od animacji bukietu i koperty. Możesz ją pominąć lub odtworzyć ponownie. Muzyka jest domyślnie wyłączona. Ustawienie ograniczenia ruchu w systemie pozwala od razu wyświetlić cały list. Krój Caveat jest dołączony z [licencją SIL OFL](docs/caveat.txt).
+
 [Kartki 2D](https://builderhutlabs.github.io/bloomfy/cards.html) obsługują listy, zaproszenia i eksport PNG (1200 × 1560 px). Projekty robocze znikają po odświeżeniu. Po zakończeniu instalacji pamięci podręcznej aplikacja działa offline.
 
 ## Uruchomienie
