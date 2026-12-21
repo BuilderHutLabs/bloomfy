@@ -1,4 +1,4 @@
-const cacheName='bloomfy-v8'
+const cacheName='bloomfy-v9'
 const files=['./','./ambience.js','./extras.js','./paper.js','./dlaciebie.html','./keepsake.js','./caveat.ttf','./cards.html','./gift.js','./bouquet.js','./heads.glb','./core.js','./three.js','./loader.js','./geometry.js','./skeleton.js','./orbit.js','./exporter.js','./index.html','./flowers.js','./app.js','./192.png','./512.png','./app.webmanifest','./bloomfy.css','./icons.js','./logo.svg','./favicon.svg','./fraunces.woff2','./fraunces-italic.woff2','./inter.woff2','./maskable-512.png']
 for(const size of [3,7,12])for(const tone of [0,1,2])files.push('./rose'+size+tone+'.webp')
 self.addEventListener('install',event=>event.waitUntil(

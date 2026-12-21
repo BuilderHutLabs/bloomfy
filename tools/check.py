@@ -26,6 +26,15 @@ def sw_files():
     return [f for f in files if f]
 
 
+def check_cache_complete():
+    if "cacheName='bloomfy-v9'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v9'")
+    listed = set(sw_files())
+    for path in DOCS.iterdir():
+        if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
+            fail(f'sw.js does not cache {path.name}')
+
+
 def check_sw_files():
     for f in sw_files():
         if not (DOCS / f).is_file():
@@ -97,6 +106,7 @@ REQUIRED_IDS = {
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     check_sw_files()
+    check_cache_complete()
     check_no_external_urls()
     check_brand()
     check_absent('index.html', '01 &nbsp; / &nbsp; 03')
