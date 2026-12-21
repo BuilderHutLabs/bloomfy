@@ -58,6 +58,25 @@ def check_no_external_urls():
             fail(f'{path.name}: external URL {m.group(0)}')
 
 
+BRAND_FILES = ['logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
+               'ofl-fraunces.txt', 'ofl-inter.txt', 'maskable-512.png']
+
+
+def check_brand():
+    listed = set(sw_files())
+    for f in BRAND_FILES:
+        if f.endswith('.txt'):
+            if not (DOCS / f).is_file():
+                fail(f'missing {f}')
+        elif f not in listed:
+            fail(f'sw.js does not cache {f}')
+    m = json.loads(read('app.webmanifest'))
+    if m.get('theme_color') != '#F6F1E9' or m.get('background_color') != '#F6F1E9':
+        fail('manifest colors must be #F6F1E9')
+    if not any(i.get('src') == 'maskable-512.png' and i.get('purpose') == 'maskable' for i in m.get('icons', [])):
+        fail('manifest lacks maskable-512.png icon')
+
+
 REQUIRED_IDS = {
     'index.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
@@ -71,6 +90,7 @@ REQUIRED_IDS = {
 def main():
     check_sw_files()
     check_no_external_urls()
+    check_brand()
     for page, ids in REQUIRED_IDS.items():
         check_ids(page, ids)
     if failures:
