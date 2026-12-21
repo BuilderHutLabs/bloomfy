@@ -1,5 +1,6 @@
 import {silence} from './music.js'
 import {renderLetter,startInk,stopInk} from './paper.js'
+import {extras,bindExtras} from './extras.js'
 const $=s=>document.querySelector(s)
 const fields=['to','message','from'].map(id=>$('#'+id))
 const sizes=[3,7,12]
@@ -16,6 +17,7 @@ for(const [i,id] of ['typeface','ink'].entries()){
  $('#'+id).onchange=e=>{settings[i+1]=e.target.selectedIndex;refresh()}
 }
 for(const field of fields)field.addEventListener('input',refresh)
+bindExtras(refresh)
 function update(){
  for(const [id,index] of [['sizes',sizes.indexOf(size)],['colors',color]]){
    document.querySelectorAll('#'+id+' button').forEach((button,i)=>{
@@ -40,17 +42,19 @@ function show(step){
  if(step==='preview'||step==='gift')present()
  else silence()
 }
-function loadGift(){
- if(!/^#v[12]\./.test(location.hash))return
+async function loadGift(){
+ if(!/^#v[123]\./.test(location.hash))return
  legacy=location.hash.startsWith('#v1.')
  try{
-  const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(4)),x=>x.charCodeAt(0))))
+  const [payload,...attachments]=location.hash.slice(4).split('.')
+  const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload),x=>x.charCodeAt(0))))
   if(!Array.isArray(data)||data.length!==(legacy?5:8)||!sizes.includes(data[0])||![0,1,2].includes(data[1])||
     fields.some((f,i)=>typeof data[i+2]!=='string'||data[i+2].length>f.maxLength))throw Error()
   if(!legacy){
     if(data.slice(5).some((n,i)=>!Number.isInteger(n)||n<0||n>=[4,3,4][i]))throw Error()
     settings=data.slice(5)
   }
+  if(location.hash.startsWith('#v3.'))await extras.restore(decodeURIComponent(attachments.join('.')))
   size=data[0]
   color=data[1]
   fields.forEach((f,i)=>f.value=data[i+2])
@@ -186,7 +190,7 @@ motion.onchange=()=>{
  if(openTimer)displayLetter()
  finishWriting()
 }
-loadGift()
+await loadGift()
 window.addEventListener('hashchange',()=>location.reload())
 update()
 
@@ -200,7 +204,9 @@ $('#install').onclick=()=>$('#guide').showModal()
 $('#copy').onclick=async()=>{
  const bytes=new TextEncoder().encode(JSON.stringify([size,color,...values(),...settings]))
  const url=new URL('./',location.href)
- url.hash='v2.'+btoa(String.fromCharCode(...bytes))
+ const attachments=extras.serialize()
+ const payload=btoa(String.fromCharCode(...bytes))
+ url.hash=attachments?'v3.'+payload+'.'+attachments:'v2.'+payload
  try{
    await navigator.clipboard.writeText(url.href)
    $('[role=status]').textContent='Link skopiowany. Możesz go teraz wkleić do wiadomości.'

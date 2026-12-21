@@ -43,6 +43,19 @@
 <label>Powitanie<input id="to" maxlength="60" placeholder="Kochana Aniu,"></label>
 <label>Wiadomość<textarea rows="3" id="message" maxlength="500" placeholder="Cieszę się, że jesteś!"></textarea></label>
 <label>Podpis<input id="from" maxlength="50" placeholder="Z miłością, Ola"></label>
+<details id="details"><summary>Zdjęcie, suszki i pieczęć</summary>
+<div class="options">
+<label>Suszone kwiaty<select id="sprig"><option>Bez kwiatów</option><option>Lawenda</option><option>Rumianek</option></select></label>
+<label>Inicjały na laku<input id="initials" maxlength="2" placeholder="♥" autocomplete="off"></label>
+</div>
+<label class="photoButton">Dodaj zdjęcie<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<button id="removePhoto" hidden>Usuń zdjęcie</button>
+<small id="photoInfo" aria-live="polite">Zdjęcie zostanie zmniejszone i dołączone do linku.</small>
+</details>
+<details><summary>Podpisz palcem</summary>
+<canvas id="pad" width="640" height="200" aria-label="Pole do narysowania podpisu"></canvas>
+<div class="extras"><button id="undo">Cofnij kreskę</button><button id="clear">Wyczyść podpis</button></div>
+<small>Narysuj ozdobną parafkę. Każdy z linkiem może skopiować podpis.</small></details>
 <button class="primary" data-go="preview">Zobacz prezent &nbsp; →</button>
 </section>
 <section id="preview" hidden>
@@ -52,6 +65,7 @@
 <div class="extras"><button data-music>♫ Włącz muzykę</button><button data-replay>↻ Powtórz</button></div>
 <button class="secondary" id="copy">Kopiuj link do prezentu</button>
 <small>List jest zapisany w linku. Każdy, kto go otrzyma, może przeczytać wiadomość.</small>
+<small id="longLink" hidden>Zdjęcie lub podpis wydłuża link. Jeśli komunikator go skróci, otwórz list i pobierz strony jako PNG.</small>
 <input hidden id="url" aria-label="Link do prezentu" readonly>
 <p role="status"></p>
 </section>
@@ -65,7 +79,7 @@
 </main>
 <dialog id="reading"><form method="dialog"><button class="close" aria-label="Zamknij list">×</button></form>
 <div id="sheetSlot"></div>
-<article><div class="heart">❦</div><h2></h2><p></p><em></em></article>
+<article><div class="heart">❦</div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
 <div class="extras"><button id="switchView">Widok 3D</button><button data-music>♫ Włącz muzykę</button><button id="finish">Pokaż całość</button></div></dialog>
 <dialog id="guide"><form method="dialog"><button class="close" aria-label="Zamknij">×</button></form><h2>Bloomfy na telefonie</h2>
 <p>W Chrome na Androidzie otwórz menu ⋮ i wybierz dodanie strony do ekranu głównego lub instalację aplikacji.</p>

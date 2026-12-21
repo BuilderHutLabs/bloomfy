@@ -158,3 +158,19 @@ fieldset{margin-bottom:13px}legend{margin-bottom:6px}
  #reading.sheetMode #sheetSlot{height:min(73dvh,128vw)}
  .pagebar small{font-size:12px}
 }
+#letter details{border-top:1px solid var(--line);padding:3px 0}
+#letter summary{cursor:pointer;font-size:15px;line-height:46px;font-weight:600}
+#letter details[open]{padding-bottom:14px}
+#letter details .options label{min-width:0}
+#letter details select,#initials{height:46px}
+.photoButton{border:1px dashed #aa9987;display:block;padding:13px;border-radius:12px;background:#fff9}
+.photoButton input{border:0;padding:0;background:none;font-size:14px}
+#removePhoto{color:var(--rose);text-decoration:underline}
+#pad{display:block;touch-action:none;width:100%;height:auto;border-radius:12px;background:linear-gradient(transparent 78%,#e0dbd0 78% 79%,transparent 79%),white;border:1px solid var(--line);cursor:crosshair}
+#memory{max-width:95%;max-height:230px;display:block;margin:10px auto 28px;border:8px solid white;box-shadow:0 6px 12px #36292126;transform:rotate(-3deg)}
+#autograph{display:block;width:70%;height:auto;margin-left:auto}
+#envelope .seal{font:italic bold 16px Georgia;letter-spacing:-1px;text-shadow:0 1px 2px #4f041c;transform:rotate(-7deg);border-radius:47% 54% 46% 52%;background:radial-gradient(circle at 38% 36%,#dc7664,#95152c 50%,#610d22 63%,#d4524c 72%,#730e2b 82%);box-shadow:1px 4px 6px #471d22a1}
+#longLink{margin-top:8px;color:#8c3835}
+.pagebar button:last-child{width:auto;padding:0 7px;font:600 13px Arial;color:#294e3d}
+button:disabled{opacity:.5;cursor:default}
+@media(min-width:821px){[data-step=letter] main{align-items:flex-start}}

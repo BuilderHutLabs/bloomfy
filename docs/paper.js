@@ -1,4 +1,5 @@
 import * as T from './three.js'
+import {extras,signature,showAttachments,embellish} from './extras.js'
 
 const $=s=>document.querySelector(s)
 const fonts=['Caveat, cursive','Georgia, serif','Arial, sans-serif']
@@ -20,9 +21,11 @@ function stationery(theme){
  if(burned){
    const image=g.getImageData(0,0,900,1200),pixels=image.data
    function damage(i){
+     const knots=Array.from({length:7},()=>[rand()*1200,22+rand()*82,10+rand()*41])
      return Array.from({length:1200},(_,x)=>{
        const t=x+i
-       return 13+5*sin(t*.06)+6*sin(t*.022)+2*sin(t*.31)+rand()*3+41*Math.max(0,cos(t*.018))**12
+       const bite=knots.reduce((a,[cx,r,h])=>Math.max(a,h*Math.max(0,1-((x-cx)/r)**2)**.82),0)
+       return 11+4*sin(t*.041)+6*sin(t*.012)+1.4*sin(t*.31)+rand()*3+bite
      })
    }
    const [l,r,t,b]=[0,231,498,175].map(damage)
@@ -31,22 +34,38 @@ function stationery(theme){
      const d=Math.min(x-l[y],899-x-r[y],y-t[x],1199-y-b[x],
        Math.hypot(x,1200-y)-93+7*sin(x*.32),Math.hypot(900-x,y)-103+4*cos(y*.36))
      if(d<0){pixels[k+3]=0;continue}
-     const grain=rand()*11+5*sin(.06*x+sin(y*.04))*sin(y*.03)
+     const grain=rand()*14+4*sin(.06*x+sin(y*.04))*sin(y*.03)+3*sin(.012*x+.023*y)
+     const heat=d*(.95+.19*sin(.038*x+.02*y)+.12*sin(.1*y-.042*x))+rand()*3
+     if(d<3+rand()*4&&rand()<.11){pixels[k+3]=0;continue}
      for(let j=0;j<3;j++){
-       const base=[242,215,164][j]
-       pixels[k+j]=base-(base-16)*Math.exp(-Math.max(0,d-4)/[17,32,49][j])-grain
+       const base=[245,221,176][j]
+       pixels[k+j]=base-(base-29)*Math.exp(-Math.max(0,heat-6)/[14,27,42][j])-grain
      }
    }
    g.putImageData(image,0,0)
  }
  g.globalCompositeOperation='source-atop'
- for(let i=0;i<32000;i++){
+ if(burned){
+   for(let i=0;i<400;i++){
+     const x=rand()*900,y=rand()*1200,r=1+rand()**5*42
+     const tint=g.createRadialGradient(x,y,0,x,y,r)
+     tint.addColorStop(0,'#91501809');tint.addColorStop(.82,'#a04a1611');tint.addColorStop(1,'#97512300')
+     g.fillStyle=tint;g.fillRect(x-r,y-r,2*r,2*r)
+   }
+ }
+ for(let i=0;i<47000;i++){
    g.fillStyle=i%2?'#ffffff30':'#754e3211'
-   g.fillRect(rand()*900,rand()*1200,rand()*5,.8)
+   const x=rand()*900,y=rand()*1200
+   g.fillRect(x,y,rand()*5,.8)
+   if(i%13===0){
+     g.strokeStyle=burned?'#79481a21':'#8c796518'
+     g.lineWidth=.6;g.beginPath();g.moveTo(x,y)
+     g.quadraticCurveTo(x+rand()*8,y+rand()*6,x+rand()*17,y+rand()*15-7);g.stroke()
+   }
  }
  for(const y of [400,800]){
    const shade=g.createLinearGradient(0,y-18,0,y+18)
-   for(const [x,v] of [[0,'#0000'],[.47,'#4e290c13'],[.53,'#ffffff8a'],[1,'#fff0']])shade.addColorStop(x,v)
+   for(const [x,v] of [[0,'#0000'],[.47,'#4e290c0a'],[.53,'#ffffff45'],[1,'#fff0']])shade.addColorStop(x,v)
    g.fillStyle=shade;g.fillRect(0,y-18,900,36)
  }
  if(theme<2)return c
@@ -103,6 +122,17 @@ const panel=document.createElement('div')
 panel.id='sheet'
 panel.innerHTML='<div id="surface"></div><div class="pagebar"><button id="prev" aria-label="Poprzednia strona">←</button><small id="number"></small><button id="next" aria-label="Następna strona">→</button></div>'
 $('#desk').append(panel)
+const download=document.createElement('button')
+download.textContent='↓ PNG'
+download.title='Pobierz bieżącą stronę'
+download.setAttribute('aria-label',download.title)
+download.onclick=()=>{
+ const a=document.createElement('a')
+ a.download='Bloomfy-list-'+(page+1)+'.png'
+ a.href=paper.toDataURL()
+ a.click()
+}
+panel.querySelector('.pagebar').append(download)
 const paper=canvas(),ctx=paper.getContext('2d')
 let renderer,mesh,map,scene,camera,paint=()=>{}
 const clean={value:null},cursor={value:new T.Vector3(2,2,2)}
@@ -198,10 +228,29 @@ function draw(){
  lines=[]
  ctx.clearRect(0,0,900,1200)
  ctx.drawImage(base,0,0)
+ embellish(ctx,page===pages.length-1)
  ctx.fillStyle=inks[style[2]]
  const rows=pages[page]
  let y=600-rows.reduce((total,row)=>total+row.height,0)/2
  for(const row of rows){
+   if(row.photo){
+     const photo=extras.photo
+     const scale=Math.min(354/photo.width,218/photo.height)
+     const w=photo.width*scale,h=photo.height*scale
+     ctx.save();ctx.translate(450,y+row.height/2);ctx.rotate(-.05)
+     ctx.shadowColor='#43261750';ctx.shadowBlur=14;ctx.shadowOffsetY=6
+     ctx.fillStyle='#fffcf6';ctx.fillRect(-w/2-12,-h/2-13,w+24,h+35)
+     ctx.shadowColor='transparent';ctx.drawImage(photo,-w/2,-h/2,w,h)
+     ctx.fillStyle='#e7c5859c';ctx.fillRect(-52,-h/2-28,104,35);ctx.restore()
+     y+=row.height
+     continue
+   }
+   if(row.signature){
+     signature(ctx,478,y+4,276,inks[style[2]])
+     lines.push({top:y,bottom:y+row.height,x:435,width:335})
+     y+=row.height
+     continue
+   }
    ctx.font=row.font
    ctx.textAlign=row.end?'right':'left'
    const width=ctx.measureText(row.text).width
@@ -210,7 +259,7 @@ function draw(){
    y+=row.height
  }
  if(renderer){map.needsUpdate=true;paint()}
- $('#number').textContent=(pages.length>1?(page+1)+' / '+pages.length+' · ':'')+(renderer?'Przeciągnij, aby przechylić':'Podgląd listu')
+ $('#number').textContent=pages.length>1?(page+1)+' / '+pages.length:(renderer?'Przeciągnij, aby przechylić':'Podgląd listu')
  $('#prev').disabled=page===0
  $('#next').disabled=page===pages.length-1
  $('#prev').hidden=$('#next').hidden=pages.length===1
@@ -220,6 +269,7 @@ $('#next').onclick=()=>{page++;draw()}
 function layout(){
  pages=[[]]
  let used=0
+ if(extras.photo){pages[0].push({photo:true,height:277});used=277}
  function line(text,font,height,end){
    if(used+height>806){pages.push([]);used=0}
    if(!used&&!text&&height===26)return
@@ -232,7 +282,7 @@ function layout(){
    const size=(face?44:62)+(i===1?0:8)
    const font=(i===1?'500 ':'600 ')+size+'px '+fonts[face]
    ctx.font=font
-   if(used)line('',font,26,false)
+   if(used&&!(i===0&&extras.photo))line('',font,26,false)
    for(const paragraph of value.split('\n')){
      let row=''
      for(const word of paragraph.split(/\s+/)){
@@ -248,11 +298,27 @@ function layout(){
      line(row,font,size*1.35,i===2)
    }
  })
+ if(extras.signed){
+   const last=pages.at(-1)
+   if(used+96>806){
+     const photo=last.find(row=>row.photo)
+     if(used+96<885){
+       const factor=(806-96-(photo?.height||0))/(used-(photo?.height||0))
+       for(const row of last)if(!row.photo)row.height*=factor
+     }else{
+       const tail=last.splice(-1)
+       while(last.length&&last.at(-1).end&&tail.length<5)tail.unshift(last.pop())
+       pages.push(tail)
+     }
+   }
+   pages.at(-1).push({signature:true,height:96})
+ }
  page=Math.min(page,pages.length-1)
  draw()
 }
 export function renderLetter(text,settings,reading=false){
  parts=text;style=settings;page=0
+ if(reading)showAttachments(inks[style[2]])
  const host=reading?$('#sheetSlot'):$('#desk')
  if(panel.parentNode!==host){
    host.append(panel)
