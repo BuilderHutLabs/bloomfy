@@ -1,24 +1,32 @@
 import {icon} from './icons.js'
+import {extractInk,inkBox,cropRgba,trimToInk,dragCrop,fitBox} from './inkphoto.js'
 const $=s=>document.querySelector(s)
 const pad=$('#pad')
-let strokes=[],photo=null,sprig=0,initials=''
+let strokes=[],photo=null,sprig=0,initials='',inked=null
 const letter=/^[A-ZĄĆĘŁŃÓŚŹŻ]{0,2}$/
 export const extras={
  get photo(){return photo},
- get signed(){return strokes.length>0},
+ get signed(){return strokes.length>0||!!inked},
+ get version(){return inked?'v4':'v3'},
  serialize(){
-   if(!photo&&!strokes.length&&!sprig&&!initials)return ''
+   if(!photo&&!strokes.length&&!sprig&&!initials&&!inked)return ''
    const packed=strokes.map(line=>btoa(String.fromCharCode(...line))).join('-')
-   return [sprig,initials,packed,photo?.src.split(',')[1]||'',photo?.src.startsWith('data:image/webp')?'w':'j'].join('.')
+   const fields=[sprig,initials,packed,photo?.src.split(',')[1]||'',photo?.src.startsWith('data:image/webp')?'w':'j']
+   if(inked)fields.push((inked.src.startsWith('data:image/webp')?'w':'p')+inked.src.split(',')[1])
+   return fields.join('.')
  },
- async restore(data){
+ async restore(data,version='v3'){
    const [flowers,seal,packed,picture,format,...rest]=data.split('.')
-   if(rest.length||!['w','j'].includes(format)||!['0','1','2'].includes(flowers)||!letter.test(seal)||packed.length>16000||picture.length>60000)throw Error()
+   const ink=version==='v4'?rest.shift():''
+   if(version==='v4'&&!/^[wp][A-Za-z0-9+/]+=*$/.test(ink||''))throw Error()
+   if(rest.length||ink.length>40000||!['w','j'].includes(format)||!['0','1','2'].includes(flowers)||!letter.test(seal)||packed.length>16000||picture.length>60000)throw Error()
    const paths=packed?packed.split('-').map(s=>Array.from(atob(s),x=>x.charCodeAt(0))):[]
    if(paths.some(p=>!p.length||p.length%2))throw Error()
    const image=picture?await decode('data:image/'+(format==='w'?'webp':'jpeg')+';base64,'+picture):null
    if(image&&(image.width>480||image.height>480))throw Error()
-   photo=image;strokes=paths;sprig=Number(flowers);initials=seal
+   const inkImage=ink?await decode('data:image/'+(ink[0]==='w'?'webp':'png')+';base64,'+ink.slice(1)):null
+   if(inkImage&&(inkImage.width>640||inkImage.height>200))throw Error()
+   photo=image;strokes=paths;sprig=Number(flowers);initials=seal;inked=inkImage
    stamp()
  }
 }
@@ -33,11 +41,11 @@ function stamp(){
  document.querySelectorAll('#sprig button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===sprig)))
  const badge=$('#extrasBadge')
  if(badge){
-   const used=[photo,sprig,initials,strokes.length].filter(Boolean).length
+   const used=[photo,sprig,initials,strokes.length||inked].filter(Boolean).length
    badge.textContent=used
    badge.hidden=!used
  }
- if($('#longLink'))$('#longLink').hidden=!photo&&!strokes.length
+ if($('#longLink'))$('#longLink').hidden=!photo&&!strokes.length&&!inked
 }
 async function decode(src){
  const image=new Image()
@@ -46,6 +54,12 @@ async function decode(src){
  return image
 }
 export function signature(g,x,y,w,color){
+ if(inked){
+   // podpis ze zdjęcia: wpasowany w pole 640 × 200, wyśrodkowany, we własnym kolorze długopisu
+   const h=w*200/640,k=Math.min(w/inked.width,h/inked.height)
+   g.drawImage(inked,x+(w-inked.width*k)/2,y+(h-inked.height*k)/2,inked.width*k,inked.height*k)
+   return
+ }
  g.save();g.translate(x,y);g.scale(w/255,w/255*200/640)
  g.strokeStyle=color;g.lineJoin=g.lineCap='round'
  for(const points of strokes){
@@ -63,11 +77,12 @@ export function showAttachments(ink){
  memory.hidden=!photo
  if(photo)memory.src=photo.src
  const sign=$('#autograph')
- sign.hidden=!strokes.length
+ sign.hidden=!strokes.length&&!inked
  const g=sign.getContext('2d')
  g.clearRect(0,0,640,200)
  signature(g,0,0,640,ink)
 }
+let mode='draw'
 export function bindExtras(refresh){
  let pen=null,version=0
  stamp()
@@ -75,7 +90,8 @@ export function bindExtras(refresh){
  function redraw(){
    g.clearRect(0,0,640,200)
    signature(g,0,0,640,'#302c32')
-   $('#undo').disabled=$('#clear').disabled=!strokes.length
+   $('#undo').disabled=!strokes.length
+   $('#clear').disabled=!strokes.length&&!inked
  }
  function changed(){stamp();redraw();refresh()}
  function point(e){
@@ -89,13 +105,15 @@ export function bindExtras(refresh){
    p.push(x,y);redraw()
  }
  pad.onpointerdown=e=>{
-   if(pen!==null||strokes.length>=100||strokes.reduce((n,line)=>n+line.length,0)>=9600)return
+   if(mode!=='draw'||pen!==null||strokes.length>=100||strokes.reduce((n,line)=>n+line.length,0)>=9600)return
+   if(inked){inked=null;stamp()}
    pen=e.pointerId;pad.setPointerCapture(pen);strokes.push([]);point(e)
  }
  pad.onpointermove=point
  pad.onlostpointercapture=e=>{if(pen===e.pointerId){pen=null;changed()}}
  $('#undo').onclick=()=>{strokes.pop();changed()}
- $('#clear').onclick=()=>{strokes=[];changed()}
+ $('#clear').onclick=()=>{strokes=[];inked=null;changed()}
+ bindInkPhoto(changed)
  document.querySelectorAll('#sprig button').forEach((b,i)=>b.onclick=()=>{sprig=i;changed()})
  $('#initials').oninput=e=>{
    initials=e.target.value.toUpperCase().replace(/[^A-ZĄĆĘŁŃÓŚŹŻ]/g,'').slice(0,2)
@@ -169,4 +187,82 @@ export function embellish(g,last){
    g.shadowBlur=2;g.shadowOffsetY=2;g.textAlign='center';g.fillStyle='#ffdf99';g.font='italic bold 42px Georgia';g.fillText(initials,0,14,80)
  }
  g.restore()
+}
+
+// „Z kartki”: zdjęcie podpisu → atrament bez tła → ramka przycinania → podpis w linku (v4).
+function bindInkPhoto(changed){
+ const modes=[...document.querySelectorAll('#sigMode button')],crop=$('#sigCrop'),frame=crop.querySelector('.sig-crop__frame')
+ const input=$('#sigPhoto'),apply=$('#sigApply'),recrop=$('#sigRecrop'),info=$('#sigInfo'),next=$('[data-go=preview]')
+ const hint=info.textContent
+ let shot=null,box=null
+ const setMode=m=>{
+   mode=m
+   modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(['draw','scan'][i]===m)))
+   $('#sigDraw').hidden=m!=='draw';$('#sigScan').hidden=m!=='scan'
+   pad.classList.toggle('pad--view',m!=='draw')
+   if(m==='draw')cropping(false)
+ }
+ const cropping=on=>{
+   crop.hidden=!on;pad.hidden=on;apply.hidden=!on
+   recrop.hidden=on||!shot||!inked
+   next.disabled=on
+ }
+ const place=()=>{
+   const pct=(v,of)=>v/of*100+'%'
+   Object.assign(frame.style,{left:pct(box.x,shot.w),top:pct(box.y,shot.h),width:pct(box.w,shot.w),height:pct(box.h,shot.h)})
+ }
+ modes.forEach((b,i)=>b.onclick=()=>setMode(['draw','scan'][i]))
+ frame.onpointerdown=e=>{
+   const stage=crop.getBoundingClientRect()
+   if(!stage.width)return
+   e.preventDefault()
+   const handle=e.target.dataset.handle||'move',k=shot.w/stage.width,x0=e.clientX,y0=e.clientY,from=box
+   frame.setPointerCapture(e.pointerId)
+   frame.onpointermove=ev=>{box=dragCrop(from,handle,(ev.clientX-x0)*k,(ev.clientY-y0)*k,shot.w,shot.h,Math.max(shot.w,shot.h)*.04);place()}
+   frame.onpointerup=frame.onpointercancel=()=>{frame.onpointermove=null}
+ }
+ input.onchange=async()=>{
+   const file=input.files[0]
+   if(!file)return
+   const url=URL.createObjectURL(file)
+   info.textContent='Szukam podpisu…'
+   try{
+     const source=await decode(url)
+     const k=Math.min(1,1600/Math.max(source.width,source.height))
+     const w=Math.max(1,Math.round(source.width*k)),h=Math.max(1,Math.round(source.height*k))
+     const c=Object.assign(document.createElement('canvas'),{width:w,height:h}),g=c.getContext('2d',{willReadFrequently:true})
+     g.drawImage(source,0,0,w,h)
+     const ink=extractInk(g.getImageData(0,0,w,h).data,w,h)
+     const s=Math.min(1,1000/Math.max(w,h)),small=Object.assign(document.createElement('canvas'),{width:Math.round(w*s),height:Math.round(h*s)})
+     small.getContext('2d').drawImage(source,0,0,small.width,small.height)
+     shot={w,h,ink,url:small.toDataURL('image/jpeg',.8)}
+     box=inkBox(ink,w,h,.03)||{x:0,y:0,w,h}
+     crop.querySelector('img').src=shot.url
+     crop.style.aspectRatio=w+' / '+h
+     place();cropping(true)
+     info.textContent='Przesuń rogi ramki tak, żeby objęła sam podpis, i naciśnij „Przytnij”.'
+   }catch{info.textContent='Nie udało się otworzyć zdjęcia. Spróbuj JPG albo PNG.'}
+   finally{URL.revokeObjectURL(url);input.value=''}
+ }
+ apply.onclick=async()=>{
+   const part=cropRgba(shot.ink,shot.w,shot.h,box),t=trimToInk(part.data,part.width,part.height)
+   if(!t){info.textContent='Nie znaleziono podpisu. Spróbuj na białej kartce, ciemnym długopisem.';return}
+   const raw=Object.assign(document.createElement('canvas'),{width:t.width,height:t.height})
+   raw.getContext('2d').putImageData(new ImageData(t.data,t.width,t.height),0,0)
+   let size=fitBox(t.width,t.height,600,188),src
+   for(let i=0;i<6;i++){
+     const out=Object.assign(document.createElement('canvas'),size)
+     out.getContext('2d').drawImage(raw,0,0,size.width,size.height)
+     src=out.toDataURL('image/webp',.82)
+     if(!src.startsWith('data:image/webp'))src=out.toDataURL('image/png')
+     if(src.length<40000)break
+     size={width:Math.round(size.width*.8),height:Math.round(size.height*.8)}
+   }
+   if(src.length>=40000){info.textContent='Podpis jest zbyt szczegółowy. Przytnij ciaśniej albo zrób zdjęcie z bliższej odległości.';return}
+   inked=await decode(src);strokes=[]
+   cropping(false);info.textContent='Podpis gotowy. Pojawi się na ostatniej stronie listu.'
+   changed()
+ }
+ recrop.onclick=()=>{if(shot){cropping(true);info.textContent=hint}}
+ setMode('draw')
 }

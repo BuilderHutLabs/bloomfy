@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v9'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v9'")
+    if "cacheName='bloomfy-v10'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v10'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -73,7 +73,7 @@ def check_no_external_urls():
             fail(f'{path.name}: external URL {m.group(0)}')
 
 
-BRAND_FILES = ['bloomfy.css', 'icons.js', 'logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
+BRAND_FILES = ['bloomfy.css', 'icons.js', 'inkphoto.js', 'logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
                'ofl-fraunces.txt', 'ofl-inter.txt', 'maskable-512.png']
 
 
@@ -96,7 +96,7 @@ REQUIRED_IDS = {
     'index.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
                   'garden sheetSlot memory autograph switchView finish install guide stepper tabText tabLook tabExtras messageCount extrasBadge '
-                  'sealPreview typeface ink send summary'.split(),
+                  'sealPreview typeface ink send summary sigMode sigCrop sigScan sigPhoto sigApply sigRecrop sigInfo'.split(),
     'dlaciebie.html': 'desk stage petals skip reset hint envelope gift full reading garden sheetSlot memory '
                       'autograph switchView finish'.split(),
     'cards.html': 'title body from colors save share install'.split(),

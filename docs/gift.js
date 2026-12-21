@@ -89,7 +89,7 @@ async function loadGift(){
  if(!recipient)return true
  legacy=location.hash.startsWith('#v1.')
  try{
-  if(!/^#v[123]\./.test(location.hash))throw Error()
+  if(!/^#v[1-4]\./.test(location.hash))throw Error()
   const [payload,...attachments]=location.hash.slice(4).split('.')
   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload),x=>x.charCodeAt(0))))
   if(!Array.isArray(data)||data.length!==(legacy?5:8)||!sizes.includes(data[0])||![0,1,2].includes(data[1])||
@@ -98,7 +98,7 @@ async function loadGift(){
     if(data.slice(5).some((n,i)=>!Number.isInteger(n)||n<0||n>=[4,3,4][i]))throw Error()
     settings=data.slice(5)
   }
-  if(location.hash.startsWith('#v3.'))await extras.restore(decodeURIComponent(attachments.join('.')))
+  if(/^#v[34]\./.test(location.hash))await extras.restore(decodeURIComponent(attachments.join('.')),location.hash.slice(1,3))
   size=data[0]
   color=data[1]
   fields.forEach((f,i)=>f.value=data[i+2])
@@ -278,7 +278,7 @@ function giftURL(){
  const url=new URL('./dlaciebie.html',location.href)
  const attachments=extras.serialize()
  const payload=btoa(String.fromCharCode(...bytes))
- url.hash=attachments?'v3.'+payload+'.'+attachments:'v2.'+payload
+ url.hash=attachments?extras.version+'.'+payload+'.'+attachments:'v2.'+payload
  return url
 }
 if(recipient){
