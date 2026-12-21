@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fcfaf6">
+<title>Bloomfy — kreator kartek i bukietów</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="192.png"><link rel="apple-touch-icon" href="192.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="flowers.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><strong><img src="192.png" width="38" height="38" alt="">Bloomfy</strong>
+<button id="install">Jak zainstalować?</button></header>
+<main>
+<section>
+<h1>Stwórz coś pięknego</h1>
+<nav aria-label="Rodzaj projektu"></nav>
+<fieldset><legend>Paleta kwiatów</legend><div id="colors"></div></fieldset>
+<label for="title">Nagłówek</label><input id="title" maxlength="60">
+<label for="body">Wiadomość</label><textarea id="body" rows="4" maxlength="500"></textarea>
+<label for="from">Podpis</label><input id="from" maxlength="45">
+</section>
+<article>
+<div class="stage"><canvas width="1200" height="1560" aria-label="Podgląd projektu"></canvas></div>
+<p role="status"></p>
+<div class="actions"><button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pobierz PNG</button><button id="share" hidden>Udostępnij</button></div>
+</article>
+</main>
+<dialog><form method="dialog"><h2>Bloomfy na telefonie</h2>
+<p><b>Android</b> — otwórz stronę w Chrome. W menu ⋮ wybierz „Dodaj do ekranu głównego” lub „Zainstaluj aplikację”.</p>
+<p><b>iPhone</b> — otwórz stronę w Safari. Wybierz „Udostępnij”, a następnie „Do ekranu początkowego”.</p>
+<button>Zamknij</button></form></dialog>
+</body></html>
