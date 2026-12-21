@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>A · Kartki 2D</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:#2B1A1F}a:hover{color:#7A1F35}
+</style>
+</helmet>
+<div style="min-height:900px;background:#F6F1E9;color:#2B1A1F;font-family:Inter,sans-serif">
+  <header style="max-width:1240px;margin:0 auto;padding:0 32px;height:76px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #E3D8CA">
+    <a href="#" style="display:flex;align-items:center;gap:10px;text-decoration:none">
+      <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#7A1F35"></circle><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5" fill="none" stroke="#F6F1E9" stroke-width="2.6" stroke-linecap="round"></path></svg>
+      <span style="font-family:Fraunces,serif;font-style:italic;font-weight:500;font-size:28px;letter-spacing:-1px">bloomfy</span>
+    </a>
+    <nav style="display:flex;align-items:center;gap:28px;font-size:14px;font-weight:500">
+      <a href="#" style="text-decoration:none;color:#6B5B5F">Bukiety 3D</a>
+      <a href="#" style="text-decoration:none;color:#7A1F35;border-bottom:2px solid #7A1F35;padding:6px 0">Kartki</a>
+      <a href="#" style="text-decoration:none;color:#6B5B5F">Jak to działa</a>
+      <button style="height:40px;border:1px solid #CDBFB0;border-radius:20px;background:none;padding:0 18px;font-size:14px;font-weight:600">Zainstaluj</button>
+    </nav>
+  </header>
+
+  <main style="max-width:1240px;margin:0 auto;padding:32px;display:flex;flex-wrap:wrap;gap:48px;box-sizing:border-box">
+    <section style="flex:1 1 380px;max-width:460px;display:flex;flex-direction:column">
+      <h1 style="margin:4px 0 8px;font-family:Fraunces,serif;font-weight:400;font-size:44px;letter-spacing:-1.5px;line-height:1.05">Kartka w minutę</h1>
+      <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#5E4E52">Do druku albo wysłania jako obraz PNG, 1200 × 1560 px.</p>
+
+      <div style="font-size:12px;font-weight:600;color:#5E4E52;margin-bottom:8px">Rodzaj</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+        <button aria-pressed="true" style="height:48px;border:2px solid #7A1F35;border-radius:12px;background:#FFFCF7;font-size:13px;font-weight:600;color:#7A1F35">Bukiet</button>
+        <button style="height:48px;border:1px solid #DCCFC0;border-radius:12px;background:#FFFCF7;font-size:13px;color:#5E4E52">Życzenia</button>
+        <button style="height:48px;border:1px solid #DCCFC0;border-radius:12px;background:#FFFCF7;font-size:13px;color:#5E4E52">List</button>
+        <button style="height:48px;border:1px solid #DCCFC0;border-radius:12px;background:#FFFCF7;font-size:13px;color:#5E4E52">Zaproszenie</button>
+      </div>
+
+      <div style="font-size:12px;font-weight:600;color:#5E4E52;margin:20px 0 8px">Paleta kwiatów</div>
+      <div style="display:flex;gap:10px">
+        <button aria-label="Piwonia" aria-pressed="true" style="width:48px;height:48px;border-radius:50%;border:none;padding:0;background:#C74360;box-shadow:inset -14px -10px 0 #FFAC9F,0 0 0 3px #F6F1E9,0 0 0 5px #7A1F35"></button>
+        <button aria-label="Lawenda" style="width:48px;height:48px;border-radius:50%;border:none;padding:0;background:#76579D;box-shadow:inset -14px -10px 0 #C398D9"></button>
+        <button aria-label="Słonecznik" style="width:48px;height:48px;border-radius:50%;border:none;padding:0;background:#EC8743;box-shadow:inset -14px -10px 0 #FFD266"></button>
+        <button aria-label="Chaber" style="width:48px;height:48px;border-radius:50%;border:none;padding:0;background:#426CAD;box-shadow:inset -14px -10px 0 #8DBEDB"></button>
+        <button aria-label="Szałwia" style="width:48px;height:48px;border-radius:50%;border:none;padding:0;background:#327768;box-shadow:inset -14px -10px 0 #A7C591"></button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:22px">
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#5E4E52">Nagłówek
+          <input value="Dla Ciebie" style="height:46px;box-sizing:border-box;border:1px solid #DCCFC0;border-radius:12px;background:#FFFCF7;padding:0 14px;font-size:15px;font-weight:400;color:#2B1A1F"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#5E4E52">Wiadomość
+          <textarea style="height:80px;box-sizing:border-box;border:1px solid #DCCFC0;border-radius:12px;background:#FFFCF7;padding:12px 14px;font-size:15px;font-weight:400;line-height:1.4;resize:none;color:#2B1A1F">Kilka kwiatów na dobry dzień. Cieszę się, że jesteś!</textarea></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#5E4E52">Podpis
+          <input value="Z miłością, Ola" style="height:46px;box-sizing:border-box;border:1px solid #DCCFC0;border-radius:12px;background:#FFFCF7;padding:0 14px;font-size:15px;font-weight:400;color:#2B1A1F"></label>
+      </div>
+    </section>
+
+    <section style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      <div style="border-radius:32px;background:#EEE5D9;height:640px;display:flex;align-items:center;justify-content:center">
+        <div style="width:440px;height:572px;background:#FFF7ED;box-shadow:0 18px 40px #4A1E2629,0 2px 4px #4A1E261A;display:flex;flex-direction:column;align-items:center;padding:28px;box-sizing:border-box;outline:1px solid #C7436040;outline-offset:-16px">
+          <svg width="300" height="270" viewBox="0 0 300 270" aria-hidden="true">
+            <path d="M150 262 Q140 200 70 120 M150 262 Q150 180 150 70 M150 262 Q165 200 235 110 M150 262 Q130 210 40 190 M150 262 Q175 215 262 200" stroke="#426754" stroke-width="4" fill="none"></path>
+            <ellipse cx="95" cy="160" rx="14" ry="30" fill="#46755F" transform="rotate(-40 95 160)"></ellipse>
+            <ellipse cx="205" cy="155" rx="14" ry="30" fill="#88A77C" transform="rotate(40 205 155)"></ellipse>
+            <g fill="#C74360"><circle cx="150" cy="48" r="22"></circle><circle cx="128" cy="70" r="22"></circle><circle cx="172" cy="70" r="22"></circle><circle cx="138" cy="96" r="22"></circle><circle cx="162" cy="96" r="22"></circle></g>
+            <circle cx="150" cy="76" r="14" fill="#FFCA68"></circle>
+            <g fill="#FFAC9F"><circle cx="70" cy="104" r="17"></circle><circle cx="52" cy="122" r="17"></circle><circle cx="88" cy="122" r="17"></circle><circle cx="62" cy="142" r="17"></circle><circle cx="80" cy="142" r="17"></circle></g>
+            <circle cx="70" cy="126" r="10" fill="#803248"></circle>
+            <g fill="#FFAC9F"><circle cx="236" cy="94" r="17"></circle><circle cx="218" cy="112" r="17"></circle><circle cx="254" cy="112" r="17"></circle><circle cx="228" cy="132" r="17"></circle><circle cx="246" cy="132" r="17"></circle></g>
+            <circle cx="236" cy="116" r="10" fill="#803248"></circle>
+            <g fill="#FFCA68"><circle cx="40" cy="190" r="10"></circle><circle cx="262" cy="200" r="10"></circle></g>
+            <path d="M118 250 Q150 226 182 250" stroke="#C74360" stroke-width="7" fill="none" stroke-linecap="round"></path>
+          </svg>
+          <div style="font-family:Fraunces,serif;font-style:italic;font-size:40px;color:#803248;margin-top:10px">Dla Ciebie</div>
+          <div style="font-family:Fraunces,serif;font-size:18px;line-height:1.4;text-align:center;color:#293D34;margin-top:10px">Kilka kwiatów na dobry dzień.<br>Cieszę się, że jesteś!</div>
+          <div style="font-family:Fraunces,serif;font-style:italic;font-size:20px;color:#803248;margin-top:14px">Z miłością, Ola</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button style="flex:2 1 220px;height:56px;border:none;border-radius:28px;background:#7A1F35;color:#FFFCF7;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Pobierz PNG</button>
+        <button style="flex:1 1 160px;height:56px;border:1px solid #D3C4B3;border-radius:28px;background:none;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"></path></svg>Udostępnij</button>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

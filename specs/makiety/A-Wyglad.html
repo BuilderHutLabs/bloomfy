@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>A · Kreator: wygląd listu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;family=Caveat:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F6F1E9;color:#2B1A1F;font-family:Inter,sans-serif;display:flex;flex-direction:column;padding:0 20px 24px">
+  <div style="height:60px;display:flex;align-items:center;justify-content:space-between">
+    <button style="height:44px;border:none;background:none;padding:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Bukiet</button>
+    <span style="font-size:12px;font-weight:600;color:#7A1F35;letter-spacing:1px">KROK 2 Z 3</span>
+  </div>
+
+  <div style="position:relative;height:214px;border-radius:24px;background:#EEE5D9;display:flex;align-items:center;justify-content:center;overflow:hidden">
+    <div style="position:relative;width:190px;height:236px;margin-top:40px;transform:rotate(-3deg);background:#FFEFEC;box-shadow:0 10px 24px #4A1E2626;padding:24px 22px;box-sizing:border-box;font-family:Caveat,cursive;color:#7A1F35;display:flex;flex-direction:column;gap:6px;overflow:hidden">
+      <div style="position:absolute;top:-14px;left:-14px;width:44px;height:44px;border-radius:50%;background:#C4566F;opacity:.55"></div>
+      <div style="position:absolute;top:8px;left:18px;width:16px;height:16px;border-radius:50%;background:#A83652;opacity:.6"></div>
+      <div style="font-size:20px;font-weight:600;margin-top:6px">Kochana Aniu,</div>
+      <div style="font-size:16px;line-height:1.15">dziękuję za wszystkie nasze niedzielne kawy. Te róże są za każdą z nich.</div>
+    </div>
+  </div>
+
+  <div role="tablist" style="display:flex;margin:16px 0 18px;border-bottom:1px solid #DCCFC0">
+    <button role="tab" style="flex:1;height:44px;border:none;background:none;font-size:14px;color:#6B5B5F">Treść</button>
+    <button role="tab" aria-selected="true" style="flex:1;height:44px;border:none;background:none;font-size:14px;font-weight:600;color:#7A1F35;border-bottom:2px solid #7A1F35;margin-bottom:-1px">Wygląd</button>
+    <button role="tab" style="flex:1;height:44px;border:none;background:none;font-size:14px;color:#6B5B5F;display:flex;align-items:center;justify-content:center;gap:6px">Dodatki<span style="font-size:10px;font-weight:600;background:#E9C9C3;color:#5A1626;border-radius:8px;padding:2px 6px">4</span></button>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:#5E4E52;margin-bottom:8px">Papier</div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+    <button style="height:92px;border:1px solid #DCCFC0;border-radius:14px;background:#FFFCF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#5E4E52"><span style="width:30px;height:38px;background:#FFFFFF;box-shadow:0 2px 5px #4A1E2633;transform:rotate(-5deg)"></span>Czysty</button>
+    <button style="height:92px;border:1px solid #DCCFC0;border-radius:14px;background:#FFFCF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#5E4E52"><span style="width:30px;height:38px;background:#E6C58E;box-shadow:inset 0 0 6px 2px #8B4A1C,0 2px 5px #4A1E2633;transform:rotate(-5deg)"></span>Opalany</button>
+    <button aria-pressed="true" style="height:92px;border:2px solid #7A1F35;border-radius:14px;background:#FFFCF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:600;color:#7A1F35"><span style="width:30px;height:38px;background:#FFE9EB;box-shadow:0 2px 5px #4A1E2633;transform:rotate(-5deg);border-top:6px solid #C4566F"></span>Róże</button>
+    <button style="height:92px;border:1px solid #DCCFC0;border-radius:14px;background:#FFFCF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#5E4E52"><span style="width:30px;height:38px;background:#F7F5E8;box-shadow:0 2px 5px #4A1E2633;transform:rotate(-5deg);border-left:5px solid #6F8F78"></span>Ogród</button>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:#5E4E52;margin:18px 0 8px">Pismo</div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <button aria-pressed="true" style="height:60px;border:2px solid #7A1F35;border-radius:14px;background:#FFFCF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span style="font-family:Caveat,cursive;font-size:24px;line-height:1;font-weight:600">Ania</span><span style="font-size:11px;font-weight:600;color:#7A1F35">Odręczne</span></button>
+    <button style="height:60px;border:1px solid #DCCFC0;border-radius:14px;background:#FFFCF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span style="font-family:Fraunces,serif;font-size:20px;line-height:1">Ania</span><span style="font-size:11px;color:#5E4E52">Klasyczne</span></button>
+    <button style="height:60px;border:1px solid #DCCFC0;border-radius:14px;background:#FFFCF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span style="font-size:18px;line-height:1;font-weight:500">Ania</span><span style="font-size:11px;color:#5E4E52">Proste</span></button>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:#5E4E52;margin:18px 0 8px">Atrament</div>
+  <div style="display:flex;gap:18px">
+    <button style="border:none;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#5E4E52"><span style="width:34px;height:34px;border-radius:50%;background:#3B3B3D"></span>Grafit</button>
+    <button aria-pressed="true" style="border:none;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#7A1F35"><span style="width:34px;height:34px;border-radius:50%;background:#7A1F35;box-shadow:0 0 0 3px #F6F1E9,0 0 0 5px #7A1F35"></span>Bordo</button>
+    <button style="border:none;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#5E4E52"><span style="width:34px;height:34px;border-radius:50%;background:#22355E"></span>Granat</button>
+    <button style="border:none;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#5E4E52"><span style="width:34px;height:34px;border-radius:50%;background:#2F5A44"></span>Zieleń</button>
+  </div>
+
+  <div style="flex:1"></div>
+  <button style="height:56px;border:none;border-radius:28px;background:#7A1F35;color:#FFFCF7;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px">Dalej: zaklej kopertę
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+  </button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

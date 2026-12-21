@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>A · Odbiorca na komputerze</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:900px;background:#F6F1E9;color:#2B1A1F;font-family:Inter,sans-serif;position:relative;overflow:hidden">
+  <button style="position:absolute;top:24px;right:24px;height:44px;border:none;border-radius:22px;background:#FFFCF7;padding:0 16px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;z-index:1">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>Pełny ekran</button>
+
+  <main style="max-width:1240px;margin:0 auto;padding:40px 32px;display:flex;flex-wrap:wrap;align-items:center;gap:40px;box-sizing:border-box;min-height:900px">
+    <section style="flex:999 1 560px;min-width:0;position:relative;height:780px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div style="position:absolute;width:640px;max-width:100%;aspect-ratio:1;border-radius:50%;background:#EEE3D5"></div>
+      <img src="/_blob/8d1dbedfefb4bd54bb0c7de747ee2633" alt="Bukiet 7 róż w kolorze rubin" style="position:relative;height:600px;width:auto">
+      <div style="position:relative;margin-top:-110px;width:260px;height:164px;transform:rotate(-5deg);border-radius:8px;background:#E7C3B8;box-shadow:0 22px 40px #4A1E2640;overflow:hidden">
+        <svg width="260" height="164" viewBox="0 0 260 164" aria-hidden="true" style="position:absolute;inset:0"><path d="M0 164 L130 82 L260 164 Z" fill="#DDB3A7"></path><path d="M0 0 L130 98 L260 0 Z" fill="#F1D4CA"></path></svg>
+        <div style="position:absolute;left:100px;top:66px;width:58px;height:58px;border-radius:50%;background:#7A1F35;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px #3A0F1A66">
+          <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5" fill="none" stroke="#F6F1E9" stroke-width="3" stroke-linecap="round"></path></svg>
+        </div>
+      </div>
+    </section>
+
+    <aside style="flex:1 1 340px;max-width:420px;display:flex;flex-direction:column">
+      <div style="font-size:12px;letter-spacing:3px;font-weight:600;color:#7A1F35">PRZESYŁKA DLA CIEBIE</div>
+      <h1 style="margin:16px 0 16px;font-family:Fraunces,serif;font-style:italic;font-weight:400;font-size:64px;letter-spacing:-2px;line-height:1">Ktoś o Tobie dziś pomyślał</h1>
+      <p style="margin:0 0 36px;font-size:16px;line-height:1.55;color:#5E4E52">W kopercie czeka list. Kliknij pieczęć albo przycisk poniżej, żeby go otworzyć.</p>
+      <button style="height:58px;border:none;border-radius:29px;background:#7A1F35;color:#FFFCF7;font-size:16px;font-weight:600">Otwórz list</button>
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+        <button style="height:44px;border:none;background:none;padding:0 12px;font-size:14px;font-weight:500;color:#5E4E52;display:flex;align-items:center;gap:6px;white-space:nowrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"></path></svg>Powtórz animację</button>
+        <button style="height:44px;border:none;background:none;padding:0 12px;font-size:14px;font-weight:500;color:#5E4E52;display:flex;align-items:center;gap:6px;white-space:nowrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Zachowaj jako PDF</button>
+      </div>
+      <p style="margin:40px 0 0;font-size:12px;color:#6B5B5F;text-align:center">Przeciągnij bukiet, żeby go obrócić.</p>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
