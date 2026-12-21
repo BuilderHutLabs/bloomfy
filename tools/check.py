@@ -80,7 +80,8 @@ def check_brand():
 REQUIRED_IDS = {
     'index.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
-                  'garden sheetSlot memory autograph switchView finish install guide stepper'.split(),
+                  'garden sheetSlot memory autograph switchView finish install guide stepper tabText tabLook tabExtras messageCount extrasBadge '
+                  'sealPreview typeface ink'.split(),
     'dlaciebie.html': 'desk stage petals skip reset hint envelope gift full reading garden sheetSlot memory '
                       'autograph switchView finish'.split(),
     'cards.html': 'title body from colors save share install'.split(),
@@ -92,6 +93,8 @@ def main():
     check_no_external_urls()
     check_brand()
     check_absent('index.html', '01 &nbsp; / &nbsp; 03')
+    check_absent('index.html', '<select')
+    check_absent('index.html', '<details')
     for page, ids in REQUIRED_IDS.items():
         check_ids(page, ids)
     if failures:

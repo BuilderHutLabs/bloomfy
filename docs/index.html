@@ -39,30 +39,39 @@
 <div class="center"><button id="save" class="link" hidden>Pobierz model 3D (.glb)</button></div>
 </section>
 <section id="letter" hidden>
-<button class="back" data-go="flowers">← Bukiet</button>
-<h1>Dodaj kilka słów</h1>
-<fieldset><legend>Papier</legend><div class="row" id="papers"><button>Czysty</button><button>Opalany</button><button>Róże</button><button>Ogród</button></div></fieldset>
-<div class="options">
-<label>Pismo<select id="typeface"><option>Odręczne</option><option>Klasyczne</option><option>Proste</option></select></label>
-<label>Atrament<select id="ink"><option>Grafit</option><option>Bordo</option><option>Granat</option><option>Zieleń</option></select></label>
+<button class="link link--back" data-go="flowers"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Bukiet</button>
+<h1>Napisz list</h1>
+<div class="tabs" role="tablist" aria-label="Edycja listu">
+<button role="tab" id="tabTextTab" aria-selected="true" aria-controls="tabText">Treść</button>
+<button role="tab" id="tabLookTab" aria-selected="false" aria-controls="tabLook" tabindex="-1">Wygląd</button>
+<button role="tab" id="tabExtrasTab" aria-selected="false" aria-controls="tabExtras" tabindex="-1">Dodatki<span class="tabs__badge" id="extrasBadge" hidden>0</span></button>
 </div>
-<label>Powitanie<input id="to" maxlength="60" placeholder="Kochana Aniu,"></label>
-<label>Wiadomość<textarea rows="3" id="message" maxlength="500" placeholder="Cieszę się, że jesteś!"></textarea></label>
-<label>Podpis<input id="from" maxlength="50" placeholder="Z miłością, Ola"></label>
-<details id="details"><summary>Zdjęcie, suszki i pieczęć</summary>
-<div class="options">
-<label>Suszone kwiaty<select id="sprig"><option>Bez kwiatów</option><option>Lawenda</option><option>Rumianek</option></select></label>
-<label>Inicjały na laku<input id="initials" maxlength="2" placeholder="♥" autocomplete="off"></label>
+<div role="tabpanel" id="tabText" aria-labelledby="tabTextTab">
+<label class="field">Powitanie<input id="to" maxlength="60" placeholder="Kochana Aniu,"></label>
+<div class="field"><div class="field__head"><label for="message">Wiadomość</label><span class="field__count" id="messageCount">0 / 500</span></div><textarea rows="4" id="message" maxlength="500" placeholder="Cieszę się, że jesteś!"></textarea></div>
+<label class="field">Podpis<input id="from" maxlength="50" placeholder="Z miłością, Ola"></label>
 </div>
-<label class="photoButton">Dodaj zdjęcie<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
-<button id="removePhoto" hidden>Usuń zdjęcie</button>
-<small id="photoInfo" aria-live="polite">Zdjęcie zostanie zmniejszone i dołączone do linku.</small>
-</details>
-<details><summary>Podpisz palcem</summary>
+<div role="tabpanel" id="tabLook" aria-labelledby="tabLookTab" hidden>
+<fieldset class="group"><legend>Papier</legend><div class="tiles tiles--4" id="papers"><button class="tile"><span class="paper-thumb"></span>Czysty</button><button class="tile"><span class="paper-thumb"></span>Opalany</button><button class="tile"><span class="paper-thumb"></span>Róże</button><button class="tile"><span class="paper-thumb"></span>Ogród</button></div></fieldset>
+<fieldset class="group"><legend>Pismo</legend><div class="tiles tiles--3" id="typeface"><button class="tile tile--type"><span style="font:600 24px/1 Caveat,cursive">Ania</span>Odręczne</button><button class="tile tile--type"><span style="font:20px/1 Georgia,serif">Ania</span>Klasyczne</button><button class="tile tile--type"><span style="font:18px/1 Arial,sans-serif">Ania</span>Proste</button></div></fieldset>
+<fieldset class="group"><legend>Atrament</legend><div class="swatches swatches--sm" id="ink"><button class="swatch"><span class="swatch__dot" style="--dot:#302c32"></span>Grafit</button><button class="swatch"><span class="swatch__dot" style="--dot:#82233e"></span>Bordo</button><button class="swatch"><span class="swatch__dot" style="--dot:#193869"></span>Granat</button><button class="swatch"><span class="swatch__dot" style="--dot:#214f3a"></span>Zieleń</button></div></fieldset>
+</div>
+<div role="tabpanel" id="tabExtras" aria-labelledby="tabExtrasTab" hidden>
+<div class="attach">
+<span class="attach__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg></span>
+<div class="attach__text"><b>Zdjęcie</b><small id="photoInfo" aria-live="polite">Zmniejszymy je i dołączymy do linku.</small></div>
+<label class="btn btn--ghost attach__pick">Wybierz<input id="photo" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<button id="removePhoto" class="btn btn--ghost" hidden>Usuń</button>
+</div>
+<fieldset class="group"><legend>Suszone kwiaty</legend><div class="chips" id="sprig"><button class="chip">Bez</button><button class="chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23V9" stroke="#8A9A82" stroke-width="1.6" fill="none"/><ellipse cx="12" cy="6" rx="2.6" ry="5" fill="#9C8BC4"/></svg>Lawenda</button><button class="chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff" stroke="#C9B8A6"><circle cx="12" cy="5" r="3.5"/><circle cx="19" cy="12" r="3.5"/><circle cx="12" cy="19" r="3.5"/><circle cx="5" cy="12" r="3.5"/></g><circle cx="12" cy="12" r="3.5" fill="#F2C14E"/></svg>Rumianek</button></div></fieldset>
+<div class="seal-row"><span class="seal-preview" id="sealPreview" aria-hidden="true"></span><label for="initials">Inicjały na pieczęci</label><input id="initials" maxlength="2" placeholder="AO" autocomplete="off"></div>
+<div class="field">
+<div class="field__head"><span class="label">Podpis palcem</span><span><button id="undo" class="btn btn--ghost">Cofnij</button><button id="clear" class="btn btn--ghost">Wyczyść</button></span></div>
 <canvas id="pad" width="640" height="200" aria-label="Pole do narysowania podpisu"></canvas>
-<div class="extras"><button id="undo">Cofnij kreskę</button><button id="clear">Wyczyść podpis</button></div>
-<small>Narysuj ozdobną parafkę. Każdy z linkiem może skopiować podpis.</small></details>
-<button class="primary" data-go="preview">Zobacz prezent &nbsp; →</button>
+<small class="hint">Narysuj ozdobną parafkę. Każdy z linkiem może ją skopiować.</small>
+</div>
+</div>
+<button class="btn btn--primary" data-go="preview">Dalej: zaklej kopertę<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </section>
 <section id="preview" hidden>
 <button class="back" data-go="letter">← Edytuj list</button>

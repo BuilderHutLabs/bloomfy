@@ -1,3 +1,4 @@
+import {icon} from './icons.js'
 const $=s=>document.querySelector(s)
 const pad=$('#pad')
 let strokes=[],photo=null,sprig=0,initials=''
@@ -21,8 +22,21 @@ export const extras={
    stamp()
  }
 }
+export function paintSeal(el,text){
+ if(!el)return
+ if(text)el.textContent=text
+ else el.innerHTML=icon('spiral')
+}
 function stamp(){
- $('.seal').textContent=initials||'♥'
+ paintSeal($('#envelope .seal'),initials)
+ paintSeal($('#sealPreview'),initials)
+ document.querySelectorAll('#sprig button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===sprig)))
+ const badge=$('#extrasBadge')
+ if(badge){
+   const used=[photo,sprig,initials,strokes.length].filter(Boolean).length
+   badge.textContent=used
+   badge.hidden=!used
+ }
  if($('#longLink'))$('#longLink').hidden=!photo&&!strokes.length
 }
 async function decode(src){
@@ -56,6 +70,7 @@ export function showAttachments(ink){
 }
 export function bindExtras(refresh){
  let pen=null,version=0
+ stamp()
  const g=pad.getContext('2d')
  function redraw(){
    g.clearRect(0,0,640,200)
@@ -81,7 +96,7 @@ export function bindExtras(refresh){
  pad.onlostpointercapture=e=>{if(pen===e.pointerId){pen=null;changed()}}
  $('#undo').onclick=()=>{strokes.pop();changed()}
  $('#clear').onclick=()=>{strokes=[];changed()}
- $('#sprig').onchange=e=>{sprig=e.target.selectedIndex;changed()}
+ document.querySelectorAll('#sprig button').forEach((b,i)=>b.onclick=()=>{sprig=i;changed()})
  $('#initials').oninput=e=>{
    initials=e.target.value.toUpperCase().replace(/[^A-ZĄĆĘŁŃÓŚŹŻ]/g,'').slice(0,2)
    e.target.value=initials;changed()

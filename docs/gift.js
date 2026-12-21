@@ -10,15 +10,35 @@ let size=7,color=0,scene
 let settings=[0,0,0],legacy=false
 const fallback=['Dla Ciebie','Cieszę się, że jesteś!','']
 const values=()=>fields.map((field,i)=>field.value.trim()||fallback[i])
+const choiceGroups=['papers','typeface','ink']
 function refresh(){
- document.querySelectorAll('#papers button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===settings[0])))
+ choiceGroups.forEach((id,group)=>document.querySelectorAll('#'+id+' button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===settings[group]))))
+ const count=$('#messageCount')
+ if(count)count.textContent=fields[1].value.length+' / '+fields[1].maxLength
  renderLetter(values(),settings)
 }
-if(!recipient){
-document.querySelectorAll('#papers button').forEach((b,i)=>b.onclick=()=>{settings[0]=i;refresh()})
-for(const [i,id] of ['typeface','ink'].entries()){
- $('#'+id).onchange=e=>{settings[i+1]=e.target.selectedIndex;refresh()}
+function bindTabs(){
+ const tabs=[...document.querySelectorAll('[role=tab]')]
+ const select=tab=>{
+   for(const t of tabs){
+     const on=t===tab
+     t.setAttribute('aria-selected',String(on))
+     t.tabIndex=on?0:-1
+     $('#'+t.getAttribute('aria-controls')).hidden=!on
+   }
+   tab.focus()
+ }
+ tabs.forEach((tab,i)=>{
+   tab.onclick=()=>select(tab)
+   tab.onkeydown=e=>{
+     const step={ArrowRight:1,ArrowLeft:-1}[e.key]
+     if(step){e.preventDefault();select(tabs[(i+step+tabs.length)%tabs.length])}
+   }
+ })
 }
+if(!recipient){
+choiceGroups.forEach((id,group)=>document.querySelectorAll('#'+id+' button').forEach((b,i)=>b.onclick=()=>{settings[group]=i;refresh()}))
+bindTabs()
 for(const field of fields)field.addEventListener('input',refresh)
 bindExtras(refresh)
 }
