@@ -176,6 +176,10 @@ h1{font-size:32px;margin:18px 0 18px}
 @media(max-width:820px){
  [data-step=letter] .app .studio{position:sticky;top:0;z-index:3;height:clamp(200px,30dvh,260px);box-shadow:0 8px 16px -12px #4A1E2655}
 }
+@media(max-width:820px) and (max-height:740px){
+ [data-step=letter] .app:has(.panel :is(input,textarea):focus) .studio{position:relative}
+ [data-step=preview] .app .studio{height:200px}
+}
 
 /* ---------- Krok Wyślij ---------- */
 .h1--tight{margin-bottom:4px}
@@ -260,6 +264,7 @@ body:has(#reading[open]){overflow:hidden}
 #reading article{position:relative;flex:0 1 auto;width:min(92%,660px);margin:auto;padding:clamp(28px,6dvh,64px) clamp(27px,6vw,65px);overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;background:#fffdf6;box-shadow:0 16px 52px #39162352;border-radius:4px;font:500 26px/1.26 var(--face,Caveat),cursive;color:var(--pen)}
 #reading article :is(h2,em){display:block;font:600 32px/1.1 var(--face,Caveat),cursive;letter-spacing:0;color:var(--pen)}
 #reading article em{text-align:right}
+#reading article h2{margin:15px 0 32px}
 #reading article p{margin:18px 0}
 #reading:not([data-font="0"]) article{font-size:19px;line-height:1.55}
 #reading:not([data-font="0"]) article :is(h2,em){font-size:24px}
@@ -378,7 +383,7 @@ body:has(#reading[open]){overflow:hidden}
  .gift__actions{margin:0}
 }
 @media(max-height:520px) and (orientation:landscape){
- .gift{grid-template-columns:55% 45%;grid-template-rows:1fr auto auto 1fr;grid-template-areas:"stage ." "stage head" "stage actions" "stage .";column-gap:16px;padding:12px 20px}
+ .gift{grid-template-columns:minmax(0,55fr) minmax(0,45fr);grid-template-rows:1fr auto auto 1fr;grid-template-areas:"stage ." "stage head" "stage actions" "stage .";column-gap:16px;padding:12px 20px}
  .gift__head{padding:0;text-align:left}
  .gift__head h1{font-size:28px;margin:6px 0 12px;max-width:none}
  .gift .studio{min-height:0}

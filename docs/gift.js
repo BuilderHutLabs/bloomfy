@@ -33,7 +33,9 @@ function bindTabs(){
    tab.onclick=()=>select(tab)
    tab.onkeydown=e=>{
      const step={ArrowRight:1,ArrowLeft:-1}[e.key]
+     const edge={Home:0,End:tabs.length-1}[e.key]
      if(step){e.preventDefault();select(tabs[(i+step+tabs.length)%tabs.length])}
+     else if(edge!==undefined){e.preventDefault();select(tabs[edge])}
    }
  })
 }
