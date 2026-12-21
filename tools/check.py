@@ -105,6 +105,12 @@ def main():
     check_absent('index.html', 'class="primary" data-open')
     check_absent('index.html', 'gift.css')
     check_no_glyph_icons('index.html')
+    check_absent('dlaciebie.html', 'gift.css')
+    check_absent('dlaciebie.html', 'cards.html')
+    check_absent('dlaciebie.html', 'href="./"')
+    check_no_glyph_icons('dlaciebie.html')
+    if (DOCS / 'gift.css').exists():
+        fail('docs/gift.css must be deleted')
     for page, ids in REQUIRED_IDS.items():
         check_ids(page, ids)
     if failures:

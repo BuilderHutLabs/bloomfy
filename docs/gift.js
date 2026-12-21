@@ -2,6 +2,7 @@ import {renderLetter,startInk,stopInk,visitPages} from './paper.js'
 import {downloadGift} from './keepsake.js'
 import {clearNote,enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
+import {icon} from './icons.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
@@ -287,7 +288,9 @@ if(recipient){
      else await document.documentElement.requestFullscreen()
    }catch{full.hidden=true}
  }
- document.onfullscreenchange=()=>{full.textContent=document.fullscreenElement?'↙ Zmniejsz':'⛶ Pełny ekran'}
+ const label=()=>{full.innerHTML=document.fullscreenElement?icon('collapse')+'Zmniejsz':icon('expand')+'Pełny ekran'}
+ label()
+ document.onfullscreenchange=label
 }else{
 $('#install').onclick=()=>$('#guide').showModal()
 $('#inspect').onclick=()=>window.open(giftURL().href,'_blank','noopener,noreferrer')

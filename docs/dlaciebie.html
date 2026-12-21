@@ -3,35 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fcf5ec">
+<meta name="theme-color" content="#F6F1E9">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Kwiaty dla Ciebie</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="gift.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="bloomfy.css">
 <script type="module" src="gift.js"></script>
 </head>
 <body data-step="gift">
-<main><div class="studio">
+<main class="gift">
+<header class="gift__head">
+<p class="eyebrow">Przesyłka dla Ciebie</p>
+<h1>Ktoś o Tobie dziś pomyślał</h1>
+<p class="gift__lead">W kopercie czeka list. Dotknij pieczęci albo przycisku poniżej.</p>
+</header>
+<div class="studio stage">
 <div id="desk"></div>
 <div id="stage">Układam róże…</div>
 <div id="petals" aria-hidden="true"></div>
-<button id="skip" hidden>Pomiń</button>
-<button id="reset" title="Przywróć widok" aria-label="Przywróć widok">↺</button>
+<button id="skip" class="pill-btn" hidden>Pomiń</button>
+<button id="reset" class="icon-btn" title="Przywróć widok" aria-label="Przywróć widok"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></button>
 <small id="hint">Przeciągnij, aby obrócić bukiet</small>
-<button id="envelope" aria-label="Otwórz list"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal">♥</span></button>
+<button id="envelope" aria-label="Otwórz list"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5"/></svg></span></button>
 </div>
-<div class="panel">
-<section id="gift">
-<h1>Kwiaty dla Ciebie</h1>
-<button class="primary" data-open>Otwórz list</button>
-<div class="extras"><button data-replay>↻ Powtórz</button><button data-pdf>↓ Pobierz PDF</button></div>
-<button id="full" hidden>⛶ Pełny ekran</button>
+<section id="gift" class="gift__actions">
+<button class="btn btn--primary" data-open>Otwórz list</button>
+<div class="gift__more">
+<button class="btn btn--ghost" data-replay><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Powtórz</button>
+<button class="btn btn--ghost" data-pdf><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Zachowaj jako PDF</button>
+</div>
 </section>
-</div>
+<button id="full" class="pill-btn" hidden></button>
 </main>
-<dialog id="reading"><form method="dialog"><button class="close" aria-label="Zamknij list">×</button></form>
+<dialog id="reading"><form method="dialog"><button class="icon-btn close" aria-label="Zamknij list"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
 <div id="garden" aria-hidden="true"></div><div id="sheetSlot"></div>
-<article><div class="heart">❦</div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
-<div class="extras"><button id="switchView">Widok 3D</button><button data-pdf aria-label="Pobierz cały prezent jako PDF">↓ PDF</button><button id="finish">Pokaż całość</button></div></dialog>
+<article><div class="heart"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5"/></svg></div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
+<div class="extras"><button id="switchView">Widok 3D</button><button data-pdf aria-label="Pobierz cały prezent jako PDF"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button><button id="finish" class="pill-btn">Pokaż całość</button></div></dialog>
 </body></html>
