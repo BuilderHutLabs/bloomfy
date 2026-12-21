@@ -1,3 +1,4 @@
+import {icon} from './icons.js'
 import * as T from './three.js'
 import {extras,signature,showAttachments,embellish} from './extras.js'
 
@@ -120,11 +121,11 @@ function stationery(theme){
 
 const panel=document.createElement('div')
 panel.id='sheet'
-panel.innerHTML='<div id="surface"></div><div class="pagebar"><button id="prev" aria-label="Poprzednia strona">←</button><small id="number"></small><button id="next" aria-label="Następna strona">→</button></div>'
+panel.innerHTML='<div id="surface"></div><div class="pagebar"><button id="prev" aria-label="Poprzednia strona">'+icon('arrowLeft')+'</button><small id="number"></small><button id="next" aria-label="Następna strona">'+icon('arrowRight')+'</button></div>'
 $('#desk').append(panel)
 const download=document.createElement('button')
 download.id='savePage'
-download.textContent='↓ PNG'
+download.innerHTML=icon('download')+'PNG'
 download.title='Pobierz bieżącą stronę'
 download.setAttribute('aria-label',download.title)
 download.onclick=()=>{

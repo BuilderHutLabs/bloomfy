@@ -6,7 +6,7 @@ const garden=document.querySelector('#garden')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const tilt=document.createElement('button')
 tilt.id='tilt'
-tilt.textContent='Włącz przechylanie'
+tilt.className='pill-btn';tilt.textContent='Włącz przechylanie'
 tilt.setAttribute('aria-pressed','false')
 const status=document.createElement('small')
 status.id='sensorStatus'

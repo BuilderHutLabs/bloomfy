@@ -48,6 +48,12 @@ def check_absent(page, needle):
         fail(f'{page}: must not contain {needle!r}')
 
 
+def check_no_glyph_icons(page):
+    for m in re.finditer(r'<button[^>]*>(.*?)</button>', read(page), re.S):
+        if any(g in m.group(1) for g in '↺←→⛶↓♥❦×↻↗↙'):
+            fail(f'{page}: glyph icon in button: {m.group(1)[:40]!r}')
+
+
 def check_no_external_urls():
     for path in DOCS.iterdir():
         if path.suffix not in ('.html', '.css', '.js') or path.name in VENDOR:
@@ -89,6 +95,7 @@ REQUIRED_IDS = {
 
 
 def main():
+    sys.stdout.reconfigure(encoding='utf-8')
     check_sw_files()
     check_no_external_urls()
     check_brand()
@@ -96,6 +103,8 @@ def main():
     check_absent('index.html', '<select')
     check_absent('index.html', '<details')
     check_absent('index.html', 'class="primary" data-open')
+    check_absent('index.html', 'gift.css')
+    check_no_glyph_icons('index.html')
     for page, ids in REQUIRED_IDS.items():
         check_ids(page, ids)
     if failures:
