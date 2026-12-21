@@ -1,5 +1,6 @@
 import {renderLetter,startInk,stopInk,visitPages} from './paper.js'
 import {downloadGift} from './keepsake.js'
+import {clearNote,enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
@@ -72,10 +73,7 @@ async function loadGift(){
 }
 const envelope=$('#envelope')
 const dialog=$('#reading')
-const garden=document.createElement('div')
-garden.id='garden'
-garden.setAttribute('aria-hidden','true')
-dialog.prepend(garden)
+const garden=$('#garden')
 function frameBouquet(){
  const canvas=document.createElement('canvas')
  if(scene?.backdrop){
@@ -109,6 +107,7 @@ function finishIntro(){
  $('#skip').hidden=true
 }
 function present(){
+ clearNote()
  finishIntro()
  if(motion.matches)return
  if(!scene){waiting=true;$('.studio').classList.add('waiting');return}
@@ -179,12 +178,14 @@ function displayLetter(){
    writingTimer=setTimeout(finishWriting,delay)
  }else finishWriting()
  dialog.showModal()
+ enterLetter(color)
  dialog.scrollTop=0
  $('article').scrollTop=0
 }
 function openLetter(){
  if(openTimer||dialog.open)return
  finishIntro()
+ if(!$('#kept').hidden){clearNote();return displayLetter()}
  if(motion.matches)return displayLetter()
  envelope.classList.add('opening')
  $('#skip').hidden=false
@@ -200,7 +201,7 @@ $('#skip').onclick=()=>{
  if(!openTimer)return finishIntro()
  displayLetter()
  finishWriting()
- dialog.getAnimations({subtree:true}).forEach(a=>a.finish())
+ dialog.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().iterations!==Infinity).forEach(a=>a.finish())
 }
 $('#finish').onclick=finishWriting
 dialog.onclose=()=>{

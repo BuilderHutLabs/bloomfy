@@ -254,7 +254,7 @@ body:has(#reading[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
  #reading[open] #garden{animation:focus-in 1.1s ease-out}
  #reading[open] #surface,#reading[open] article{animation:unfold .82s cubic-bezier(.22,.67,.26,1)}
- @keyframes focus-in{from{transform:scale(.88);opacity:.28}to{transform:scale(1);opacity:1}}
+ @keyframes focus-in{from{transform:scale(1.09);opacity:.28}to{transform:scale(1);opacity:1}}
 }
 #reading[open] .extras{padding:0 10px}
 #reading[open] .extras :is(#savePage,[data-pdf]){color:#83314a;font-size:13px;font-weight:600}
@@ -272,3 +272,37 @@ body:has(#reading[open]){overflow:hidden}
  #reading[open].sheetMode #finish{position:fixed;left:8px;top:8px}
  #reading[open].sheetMode .pagebar button{width:36px}
 }
+
+/* Ruch w otwartym liście */
+#tilt,#sensorStatus{position:absolute;top:max(13px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);border-radius:24px;padding:0 14px;background:#fffcf6ef;color:#452833;font:13px Arial;white-space:nowrap;z-index:2}
+#tilt[aria-pressed=true]{background:#24483e;color:white}
+#sensorStatus{top:68px;white-space:normal;width:max-content;max-width:90%;padding:9px 14px}
+#sensorStatus:empty,#reading:has(#finish:not([hidden])) #tilt{display:none}
+#reading[open] :is(form,.extras,.pagebar,#tilt,#sensorStatus){transition:opacity .38s}
+#reading[open].quiet :is(form,.extras,.pagebar,#tilt,#sensorStatus){opacity:0;pointer-events:none}
+#reading[open].quiet:focus-within :is(form,.extras,.pagebar,#tilt):has(:focus-visible){opacity:1;pointer-events:auto}
+#reading[open] .extras{z-index:2}
+#kept,.flying{filter:drop-shadow(1px 5px 6px #37141b55);pointer-events:none}
+#envelope #kept{position:absolute;top:-47%;right:1%;width:61%;transform:rotate(15deg);z-index:3}
+.flying{position:absolute;z-index:8}
+#garden .falling{position:absolute;inset:0;perspective:700px}
+.falling b{position:absolute;top:-8%;width:var(--size);height:calc(1.25 * var(--size));border-radius:74% 21% 67% 31%;background:radial-gradient(ellipse at 70% 17%,#fff5ed,var(--tint) 62%,#7d3439);box-shadow:inset 2px 3px 4px #fff3,inset -2px -2px 4px #46001433;animation:float-down 10s linear infinite}
+@keyframes float-down{
+ 0%{transform:translate(0,0) rotateZ(10deg) rotateY(0deg);opacity:0}
+ 12%{opacity:.64}
+ 23%{transform:translate(32px,24dvh) rotateZ(-43deg) rotateY(120deg)}
+ 46%{transform:translate(-23px,52dvh) rotateZ(23deg) rotateY(210deg)}
+ 74%{transform:translate(27px,83dvh) rotateZ(-16deg) rotateY(350deg)}
+ 100%{transform:translate(-10px,113dvh) rotateZ(45deg) rotateY(520deg);opacity:.28}
+}
+@keyframes sway{from{transform:translate(-50%,-50%) scale(1.025) rotate(-.65deg)}to{transform:translate(-49%,-49.5%) scale(1.055) rotate(.65deg)}}
+@media(prefers-reduced-motion:no-preference){
+ #reading[open] #garden :is(canvas,img){animation:sway 12s ease-in-out infinite alternate;translate:calc(var(--shift-x,0) * -18px) calc(var(--shift-y,0) * -14px)}
+ #reading[open] #surface{translate:calc(var(--shift-x,0) * 7px) calc(var(--shift-y,0) * 5px);rotate:calc(var(--shift-x,0) * .75deg)}
+ #reading[open].returning{background:transparent;pointer-events:none}
+ #reading.returning::backdrop{background:transparent;backdrop-filter:none}
+ #reading.returning #garden{animation:recede .75s ease-in forwards}
+ #reading.returning :is(form,.extras,#sheetSlot,article,#tilt,#sensorStatus){visibility:hidden}
+ @keyframes recede{to{opacity:0;transform:scale(1.05)}}
+}
+@media(max-height:520px){#tilt{left:10px;transform:none}}

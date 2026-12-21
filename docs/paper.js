@@ -135,6 +135,11 @@ download.onclick=()=>{
 }
 panel.querySelector('.pagebar').append(download)
 const paper=canvas(),ctx=paper.getContext('2d')
+export function copySheet(target){
+ target.width=paper.width
+ target.height=paper.height
+ target.getContext('2d').drawImage(paper,0,0)
+}
 let renderer,mesh,map,scene,camera,paint=()=>{}
 const clean={value:null},cursor={value:new T.Vector3(2,2,2)}
 let animation=0,lines=[]
