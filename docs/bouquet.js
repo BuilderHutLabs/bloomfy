@@ -192,6 +192,22 @@ function recolor(){
  satin.color.set([0x871637,0x9a5266,0x38594b][tone])
 }
 const draw=()=>renderer.render(scene,camera)
+// Photograph the selected arrangement from above without moving the user's camera.
+export function backdrop(canvas){
+ const src=renderer.domElement
+ const aspect=src.width/src.height
+ const width={3:7.8,7:9.1,12:10.45}[count]
+ const half=width/2*Math.max(1,aspect)
+ const lens=new T.OrthographicCamera(-half,half,half/aspect,-half/aspect,.1,80)
+ lens.position.set(-1.6,18,5)
+ lens.lookAt(0,1.3,0)
+ lens.rotateZ(.19)
+ const side=Math.min(src.width,src.height)
+ canvas.width=canvas.height=Math.min(1440,side)
+ renderer.render(scene,lens)
+ canvas.getContext('2d').drawImage(src,(src.width-side)/2,(src.height-side)/2,side,side,0,0,canvas.width,canvas.height)
+ draw()
+}
 controls.addEventListener('change',draw)
 function fit(){
  const {clientWidth:w,clientHeight:h}=$('#stage')

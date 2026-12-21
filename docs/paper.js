@@ -123,6 +123,7 @@ panel.id='sheet'
 panel.innerHTML='<div id="surface"></div><div class="pagebar"><button id="prev" aria-label="Poprzednia strona">←</button><small id="number"></small><button id="next" aria-label="Następna strona">→</button></div>'
 $('#desk').append(panel)
 const download=document.createElement('button')
+download.id='savePage'
 download.textContent='↓ PNG'
 download.title='Pobierz bieżącą stronę'
 download.setAttribute('aria-label',download.title)
@@ -160,7 +161,7 @@ export function startInk(duration){
 let theme=-1,base,pages=[],page=0,style=[0,0,0],parts=[]
 try{
  renderer=new T.WebGLRenderer({alpha:true,antialias:true})
- renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+ renderer.setPixelRatio(Math.min(2,Math.max(devicePixelRatio,innerWidth<600?1.5:1)))
  scene=new T.Scene()
  camera=new T.PerspectiveCamera(32,1,.1,30)
  map=new T.CanvasTexture(paper)
@@ -264,6 +265,7 @@ function draw(exportOnly=false){
  $('#prev').disabled=page===0
  $('#next').disabled=page===pages.length-1
  $('#prev').hidden=$('#next').hidden=pages.length===1
+ panel.querySelector('.pagebar').hidden=$('#reading').contains(panel)&&pages.length===1
 }
 $('#prev').onclick=()=>{page--;draw()}
 $('#next').onclick=()=>{page++;draw()}
@@ -330,6 +332,8 @@ export function renderLetter(text,settings,reading=false){
  parts=text;style=settings;page=0
  if(reading)showAttachments(inks[style[2]])
  const host=reading?$('#sheetSlot'):$('#desk')
+ if(reading)$('#switchView').after(download)
+ else {download.hidden=false;panel.querySelector('.pagebar').append(download)}
  if(panel.parentNode!==host){
    host.append(panel)
    if(renderer)mesh.rotation.set(.035,-.09,-.02)

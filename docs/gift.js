@@ -72,8 +72,24 @@ async function loadGift(){
 }
 const envelope=$('#envelope')
 const dialog=$('#reading')
+const garden=document.createElement('div')
+garden.id='garden'
+garden.setAttribute('aria-hidden','true')
+dialog.prepend(garden)
+function frameBouquet(){
+ const canvas=document.createElement('canvas')
+ if(scene?.backdrop){
+   scene.backdrop(canvas)
+   garden.replaceChildren(canvas)
+ }else{
+   const image=new Image()
+   image.src='./rose'+size+color+'.webp'
+   garden.replaceChildren(image)
+ }
+}
 function sheetMode(enabled){
  dialog.classList.toggle('sheetMode',enabled)
+ $('#savePage').hidden=!enabled
  $('#switchView').textContent=enabled?'Tryb czytania':'Widok kartki'
  dialog.scrollTop=0
 }
@@ -133,6 +149,7 @@ function displayLetter(){
  envelope.classList.remove('opening')
  $('#skip').hidden=true
  const parts=values()
+ frameBouquet()
  renderLetter(parts,settings,true)
  sheetMode(!legacy)
  const length=parts.join('').length
@@ -163,6 +180,7 @@ function displayLetter(){
  }else finishWriting()
  dialog.showModal()
  dialog.scrollTop=0
+ $('article').scrollTop=0
 }
 function openLetter(){
  if(openTimer||dialog.open)return
@@ -182,10 +200,13 @@ $('#skip').onclick=()=>{
  if(!openTimer)return finishIntro()
  displayLetter()
  finishWriting()
- dialog.getAnimations().forEach(a=>a.finish())
+ dialog.getAnimations({subtree:true}).forEach(a=>a.finish())
 }
 $('#finish').onclick=finishWriting
-dialog.onclose=finishWriting
+dialog.onclose=()=>{
+ finishWriting()
+ garden.replaceChildren()
+}
 for(const button of document.querySelectorAll('[data-replay]'))button.onclick=()=>{
  cancelPresentation()
  window.scrollTo(0,0)
