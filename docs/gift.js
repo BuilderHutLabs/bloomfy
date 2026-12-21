@@ -74,6 +74,7 @@ function show(step){
  if(step==='letter')refresh()
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==step
  if(!recipient){
+   if(step==='preview')$('#summary').textContent=size+' '+(size===3?'róże':'róż')+' · '+['Rubin','Pudrowy','Kremowy'][color]
    $('#url').hidden=true
    $('[role=status]').textContent=''
  }
@@ -290,7 +291,7 @@ if(recipient){
 }else{
 $('#install').onclick=()=>$('#guide').showModal()
 $('#inspect').onclick=()=>window.open(giftURL().href,'_blank','noopener,noreferrer')
-$('#copy').onclick=async()=>{
+async function copyLink(){
  const url=giftURL()
  try{
    await navigator.clipboard.writeText(url.href)
@@ -303,9 +304,19 @@ $('#copy').onclick=async()=>{
    $('[role=status]').textContent='Skopiuj zaznaczony link.'
  }
 }
+async function shareGift(){
+ if(!navigator.share)return copyLink()
+ try{
+   await navigator.share({title:'Kwiaty dla Ciebie',url:giftURL().href})
+ }catch(error){
+   if(error?.name!=='AbortError')await copyLink()
+ }
+}
+$('#copy').onclick=copyLink
+$('#send').onclick=shareGift
 }
 for(const button of document.querySelectorAll('[data-pdf]'))button.onclick=async()=>{
- const title=button.textContent
+ const title=button.innerHTML
  button.disabled=true
  button.textContent='Zapisuję…'
  try{
@@ -318,7 +329,7 @@ for(const button of document.querySelectorAll('[data-pdf]'))button.onclick=async
  }catch(error){
    console.warn(error)
    alert('Nie udało się zapisać PDF. Otwórz list i pobierz strony jako PNG.')
- }finally{button.disabled=false;button.textContent=title}
+ }finally{button.disabled=false;button.innerHTML=title}
 }
 try{
  scene=await import('./bouquet.js')

@@ -175,3 +175,20 @@ h1{font-size:32px;margin:18px 0 18px}
 }
 /* TYMCZASOWE do Task 6: wyłącza miniatury papieru z gift.css */
 #papers button::before{display:none}
+
+/* ---------- Krok Wyślij ---------- */
+.h1--tight{margin-bottom:4px}
+.summary{margin:0 0 20px;font-size:14px;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;margin-top:6px}
+.notice{display:flex;gap:12px;padding:14px 16px;margin-top:16px;border-radius:16px;background:#EFE7DC;font-size:12px;line-height:1.5;color:var(--soft)}
+.notice .icon{color:var(--bordo);margin-top:1px}
+.notice p{margin:0}
+.notice p+p{margin-top:6px;color:#8C3835}
+.panel [role=status]{margin:8px 0 0;min-height:0;font-size:13px;color:var(--bordo);text-align:center}
+.panel [role=status]:empty{display:none}
+#url{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;background:var(--paper)}
+#url[hidden]{display:none}
+.studio .replay{position:absolute;top:12px;left:12px;z-index:2;display:none}
+[data-step=preview] .studio .replay{display:inline-flex}
+.studio.showing .replay{visibility:hidden}
+.app #skip{position:absolute;top:12px;left:12px;z-index:3;padding:0 16px;min-height:36px}

@@ -28,6 +28,7 @@
 <button id="skip" class="pill-btn" hidden>Pomiń</button>
 <button id="reset" class="icon-btn" title="Przywróć widok" aria-label="Przywróć widok"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></button>
 <small id="hint">Przeciągnij, aby obrócić bukiet</small>
+<button class="pill-btn replay" data-replay><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Odtwórz animację</button>
 <button id="envelope" aria-label="Otwórz list"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal">♥</span></button>
 </div>
 <div class="panel">
@@ -74,15 +75,15 @@
 <button class="btn btn--primary" data-go="preview">Dalej: zaklej kopertę<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </section>
 <section id="preview" hidden>
-<button class="back" data-go="letter">← Edytuj list</button>
-<h1>Twój prezent</h1>
-<button class="primary" data-open>Otwórz list</button>
-<div class="extras"><button data-replay>↻ Powtórz</button><button data-pdf>↓ Pobierz PDF</button></div>
-<button class="link" id="inspect">Zobacz widok odbiorcy ↗</button><button class="secondary" id="copy">Kopiuj link do prezentu</button>
-<small>List jest zapisany w linku. Każdy, kto go otrzyma, może przeczytać wiadomość.</small>
-<small id="longLink" hidden>Zdjęcie lub podpis wydłuża link. Jeśli komunikator go skróci, wyślij pobrany PDF.</small>
-<input hidden id="url" aria-label="Link do prezentu" readonly>
+<button class="link link--back" data-go="letter"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Edytuj list</button>
+<h1 class="h1--tight">Prezent gotowy</h1>
+<p class="summary" id="summary"></p>
+<button class="btn btn--primary" id="send"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>Wyślij prezent</button>
+<div class="btn-row"><button class="btn btn--secondary" id="copy"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Kopiuj link</button><button class="btn btn--secondary" data-pdf><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Pobierz PDF</button></div>
+<div class="links"><button class="link" id="inspect">Zobacz, co zobaczy odbiorca</button><button class="link" data-open>Przeczytaj list</button></div>
 <p role="status"></p>
+<input hidden id="url" aria-label="Link do prezentu" readonly>
+<div class="notice"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div><p>List jest zapisany tylko w linku. Nie trzymamy go na serwerze, więc wyślij go tylko adresatowi.</p><p id="longLink" hidden>Zdjęcie lub podpis wydłuża link. Jeśli komunikator go utnie, wyślij pobrany PDF.</p></div></div>
 </section>
 
 </div>
