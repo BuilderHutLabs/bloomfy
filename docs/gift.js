@@ -35,8 +35,22 @@ function update(){
  }
  scene?.update(size,color)
 }
+const order=['flowers','letter','preview']
+let reached=0
+function markSteps(step){
+ const index=order.indexOf(step)
+ if(index<0)return
+ reached=Math.max(reached,index)
+ document.querySelectorAll('.stepper li').forEach((li,i)=>{
+   if(i===index)li.setAttribute('aria-current','step')
+   else li.removeAttribute('aria-current')
+   li.classList.toggle('done',i<index)
+   li.querySelector('button').disabled=i>reached
+ })
+}
 function show(step){
  document.body.dataset.step=step
+ markSteps(step)
  if(step==='letter')refresh()
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==step
  if(!recipient){
@@ -226,10 +240,15 @@ update()
 
 envelope.onclick=openLetter
 for(const button of document.querySelectorAll('[data-open]'))button.onclick=openLetter
-for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>{
- if(button.dataset.go==='preview')fields.forEach((field,i)=>field.value=values()[i])
- show(button.dataset.go)
+function go(step){
+ if(step==='preview'){
+   if($('#letter [data-go=preview]')?.disabled)return
+   fields.forEach((field,i)=>field.value=values()[i])
+ }
+ show(step)
 }
+for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>go(button.dataset.go)
+for(const button of document.querySelectorAll('[data-nav]'))button.onclick=()=>go(button.dataset.nav)
 function giftURL(){
  const bytes=new TextEncoder().encode(JSON.stringify([size,color,...values(),...settings]))
  const url=new URL('./dlaciebie.html',location.href)

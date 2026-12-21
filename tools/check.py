@@ -58,7 +58,7 @@ def check_no_external_urls():
             fail(f'{path.name}: external URL {m.group(0)}')
 
 
-BRAND_FILES = ['logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
+BRAND_FILES = ['bloomfy.css', 'icons.js', 'logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
                'ofl-fraunces.txt', 'ofl-inter.txt', 'maskable-512.png']
 
 
@@ -80,7 +80,7 @@ def check_brand():
 REQUIRED_IDS = {
     'index.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
-                  'garden sheetSlot memory autograph switchView finish install guide'.split(),
+                  'garden sheetSlot memory autograph switchView finish install guide stepper'.split(),
     'dlaciebie.html': 'desk stage petals skip reset hint envelope gift full reading garden sheetSlot memory '
                       'autograph switchView finish'.split(),
     'cards.html': 'title body from colors save share install'.split(),
@@ -91,6 +91,7 @@ def main():
     check_sw_files()
     check_no_external_urls()
     check_brand()
+    check_absent('index.html', '01 &nbsp; / &nbsp; 03')
     for page, ids in REQUIRED_IDS.items():
         check_ids(page, ids)
     if failures:

@@ -3,38 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fcfaf6">
+<meta name="theme-color" content="#F6F1E9">
 <script>if(/^#v[123]\./.test(location.hash))location.replace('dlaciebie.html'+location.hash)</script>
 <title>Bloomfy — bukiety 3D i listy</title>
 <link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="192.png"><link rel="apple-touch-icon" href="192.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="192.png">
 <link rel="stylesheet" href="gift.css">
+<link rel="stylesheet" href="bloomfy.css">
 <script type="module" src="gift.js"></script>
 </head>
 <body data-step="flowers">
-<header><a class="brand" href="./"><img src="192.png" alt="">Bloomfy</a>
-<nav><a href="cards.html">Kartki 2D</a><button id="install">Zainstaluj</button></nav></header>
-<main>
-<div class="studio">
+<header class="site-header"><a class="brand" href="./" aria-label="Bloomfy — strona główna"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#7A1F35"/><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5" fill="none" stroke="#F6F1E9" stroke-width="2.6" stroke-linecap="round"/></svg><span>bloomfy</span></a>
+<nav class="site-nav" aria-label="Główna"><a href="./" aria-current="page">Bukiety 3D</a><a href="cards.html">Kartki</a><button id="install" class="btn btn--secondary btn--sm">Zainstaluj</button></nav></header>
+<main class="app">
+<ol class="stepper" id="stepper" aria-label="Kroki">
+<li aria-current="step"><button data-nav="flowers"><b>1</b>Bukiet</button></li>
+<li><button data-nav="letter" disabled><b>2</b>List</button></li>
+<li><button data-nav="preview" disabled><b>3</b>Wyślij</button></li>
+</ol>
+<div class="studio stage">
 <div id="desk"></div>
 <div id="stage">Układam róże…</div>
 <div id="petals" aria-hidden="true"></div>
-<button id="skip" hidden>Pomiń</button>
-<button id="reset" title="Przywróć widok" aria-label="Przywróć widok">↺</button>
+<button id="skip" class="pill-btn" hidden>Pomiń</button>
+<button id="reset" class="icon-btn" title="Przywróć widok" aria-label="Przywróć widok"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></button>
 <small id="hint">Przeciągnij, aby obrócić bukiet</small>
 <button id="envelope" aria-label="Otwórz list"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal">♥</span></button>
 </div>
 <div class="panel">
 <section id="flowers">
-<div class="eyebrow">01 &nbsp; / &nbsp; 03 &emsp; BUKIET</div>
 <h1>Wybierz róże</h1>
-<fieldset><legend>Liczba kwiatów</legend><div class="row" id="sizes"><button>3 róże</button><button>7 róż</button><button>12 róż</button></div></fieldset>
-<fieldset><legend>Kolor płatków</legend><div class="row" id="colors"><button><i></i>Rubin</button><button><i></i>Pudrowy</button><button><i></i>Kremowy</button></div></fieldset>
-<button class="primary" data-go="letter">Napisz list &nbsp; →</button>
-<button id="save" class="link" hidden>Pobierz model 3D (.glb)</button>
+<fieldset class="group"><legend>Liczba kwiatów</legend><div class="segmented" id="sizes"><button>3 róże</button><button>7 róż</button><button>12 róż</button></div></fieldset>
+<fieldset class="group"><legend>Kolor płatków</legend><div class="swatches" id="colors"><button class="swatch"><span class="swatch__dot" style="--dot:#A3122F"></span>Rubin</button><button class="swatch"><span class="swatch__dot" style="--dot:#EBB3BC"></span>Pudrowy</button><button class="swatch"><span class="swatch__dot" style="--dot:#F4E6CC"></span>Kremowy</button></div></fieldset>
+<button class="btn btn--primary" data-go="letter">Dalej: napisz list<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<div class="center"><button id="save" class="link" hidden>Pobierz model 3D (.glb)</button></div>
 </section>
 <section id="letter" hidden>
-<button class="back" data-go="flowers">← Bukiet</button><div class="eyebrow">02 &nbsp; / &nbsp; 03 &emsp; LIST</div>
+<button class="back" data-go="flowers">← Bukiet</button>
 <h1>Dodaj kilka słów</h1>
 <fieldset><legend>Papier</legend><div class="row" id="papers"><button>Czysty</button><button>Opalany</button><button>Róże</button><button>Ogród</button></div></fieldset>
 <div class="options">
@@ -60,7 +65,7 @@
 <button class="primary" data-go="preview">Zobacz prezent &nbsp; →</button>
 </section>
 <section id="preview" hidden>
-<button class="back" data-go="letter">← Edytuj list</button><div class="eyebrow">03 &nbsp; / &nbsp; 03 &emsp; PODGLĄD</div>
+<button class="back" data-go="letter">← Edytuj list</button>
 <h1>Twój prezent</h1>
 <button class="primary" data-open>Otwórz list</button>
 <div class="extras"><button data-replay>↻ Powtórz</button><button data-pdf>↓ Pobierz PDF</button></div>
@@ -77,7 +82,7 @@
 <div id="garden" aria-hidden="true"></div><div id="sheetSlot"></div>
 <article><div class="heart">❦</div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
 <div class="extras"><button id="switchView">Widok 3D</button><button data-pdf aria-label="Pobierz cały prezent jako PDF">↓ PDF</button><button id="finish">Pokaż całość</button></div></dialog>
-<dialog id="guide"><form method="dialog"><button class="close" aria-label="Zamknij">×</button></form><h2>Bloomfy na telefonie</h2>
-<p>W Chrome na Androidzie otwórz menu ⋮ i wybierz dodanie strony do ekranu głównego lub instalację aplikacji.</p>
-<p>W Safari na iPhonie wybierz Udostępnij, a następnie Do ekranu początkowego.</p></dialog>
+<dialog id="guide" class="sheet-dialog"><form method="dialog"><button class="icon-btn" aria-label="Zamknij"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><h2>Bloomfy na telefonie</h2>
+<p><b>Android:</b> w Chrome otwórz menu przeglądarki i wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.</p>
+<p><b>iPhone:</b> w Safari wybierz „Udostępnij”, a następnie „Do ekranu początkowego”.</p></dialog>
 </body></html>
