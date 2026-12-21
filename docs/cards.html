@@ -3,33 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fcfaf6">
-<title>Bloomfy — kreator kartek i bukietów</title>
+<meta name="theme-color" content="#F6F1E9">
+<title>Bloomfy — kartki do druku i wysłania</title>
 <link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="192.png"><link rel="apple-touch-icon" href="192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="192.png">
+<link rel="stylesheet" href="bloomfy.css">
 <script defer src="flowers.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<header><a href="./" style="text-decoration:none;color:inherit"><strong><img src="192.png" width="38" height="38" alt="">Bloomfy</strong></a>
-<button id="install">Jak zainstalować?</button></header>
-<main>
-<section><a href="./" style="color:inherit">← Bukiety 3D</a>
-<h1>Stwórz coś pięknego</h1>
-<nav aria-label="Rodzaj projektu"></nav>
-<fieldset><legend>Paleta kwiatów</legend><div id="colors"></div></fieldset>
-<label for="title">Nagłówek</label><input id="title" maxlength="60">
-<label for="body">Wiadomość</label><textarea id="body" rows="4" maxlength="500"></textarea>
-<label for="from">Podpis</label><input id="from" maxlength="45">
+<header class="site-header"><a class="brand" href="./" aria-label="Bloomfy — strona główna"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#7A1F35"/><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5" fill="none" stroke="#F6F1E9" stroke-width="2.6" stroke-linecap="round"/></svg><span>bloomfy</span></a>
+<nav class="site-nav" aria-label="Główna"><a href="./">Bukiety 3D</a><a href="cards.html" aria-current="page">Kartki</a><button id="install" class="btn btn--secondary btn--sm">Zainstaluj</button></nav></header>
+<main class="cards">
+<section class="cards__form">
+<h1>Kartka w minutę</h1>
+<p class="cards__lead">Do druku albo wysłania jako obraz PNG, 1200 × 1560 px.</p>
+<fieldset class="group"><legend>Rodzaj</legend><nav class="tiles tiles--4" aria-label="Rodzaj projektu"></nav></fieldset>
+<fieldset class="group"><legend>Paleta kwiatów</legend><div class="palettes" id="colors"></div></fieldset>
+<label class="field" for="title">Nagłówek<input id="title" maxlength="60"></label>
+<label class="field" for="body">Wiadomość<textarea id="body" rows="4" maxlength="500"></textarea></label>
+<label class="field" for="from">Podpis<input id="from" maxlength="45"></label>
 </section>
-<article>
-<div class="stage"><canvas width="1200" height="1560" aria-label="Podgląd projektu"></canvas></div>
+<section class="cards__preview">
+<div class="cards__stage"><canvas width="1200" height="1560" aria-label="Podgląd projektu"></canvas></div>
 <p role="status"></p>
-<div class="actions"><button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pobierz PNG</button><button id="share" hidden>Udostępnij</button></div>
-</article>
+<div class="btn-row">
+<button id="save" class="btn btn--primary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Pobierz PNG</button>
+<button id="share" class="btn btn--secondary" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>Udostępnij</button>
+</div>
+</section>
 </main>
-<dialog><form method="dialog"><h2>Bloomfy na telefonie</h2>
-<p><b>Android</b> — otwórz stronę w Chrome. W menu ⋮ wybierz „Dodaj do ekranu głównego” lub „Zainstaluj aplikację”.</p>
-<p><b>iPhone</b> — otwórz stronę w Safari. Wybierz „Udostępnij”, a następnie „Do ekranu początkowego”.</p>
-<button>Zamknij</button></form></dialog>
+<dialog class="sheet-dialog"><form method="dialog"><h2>Bloomfy na telefonie</h2>
+<p><b>Android:</b> w Chrome otwórz menu przeglądarki i wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.</p>
+<p><b>iPhone:</b> w Safari wybierz „Udostępnij”, a następnie „Do ekranu początkowego”.</p>
+<button class="btn btn--primary">Zamknij</button></form></dialog>
 </body></html>

@@ -82,7 +82,8 @@ h1{font-size:32px;margin:18px 0 18px}
 .sheet-dialog::backdrop{background:#2B1A1F66;backdrop-filter:blur(4px)}
 .sheet-dialog h2{font-size:28px;margin:0 40px 14px 0}
 .sheet-dialog p{margin:0 0 12px;color:var(--soft);font-size:15px}
-.sheet-dialog form{position:absolute;top:12px;right:12px}
+.sheet-dialog__close{position:absolute;top:12px;right:12px}
+.sheet-dialog .btn{margin-top:8px}
 
 /* ---------- Układ kreatora ---------- */
 .app{width:auto;max-width:1240px;margin:0 auto;padding:4px 20px 28px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"steps" "stage" "panel";gap:14px}
@@ -381,4 +382,28 @@ body:has(#reading[open]){overflow:hidden}
  .gift .studio{min-height:0}
  .gift #envelope{width:clamp(110px,28dvh,170px);bottom:4%}
  #full{right:auto;left:14px}
+}
+
+/* ---------- Kartki 2D ---------- */
+.cards{max-width:1240px;margin:0 auto;padding:8px 20px 32px;display:flex;flex-wrap:wrap;gap:24px 48px}
+.cards__form{flex:1 1 400px;max-width:440px;min-width:0}
+.cards__form h1{margin:4px 0 8px}
+.cards__lead{margin:0 0 22px;font-size:14px;color:var(--muted)}
+.cards__form .tile{min-height:48px;font-size:13px}
+.cards__preview{flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.cards__stage{display:grid;place-items:center;padding:24px;border-radius:24px;background:var(--stage)}
+.cards__stage canvas{display:block;width:min(100%,44dvh);height:auto;box-shadow:0 18px 40px #4A1E2629,0 2px 4px #4A1E261A}
+.cards__preview [role=status]{margin:0;font-size:14px;color:var(--bordo)}
+.cards__preview [role=status]:empty{display:none}
+.cards__preview .btn-row{margin:0;flex-wrap:wrap}
+.cards__preview #save{flex:2 1 220px}
+.cards__preview #share{flex:1 1 160px;min-height:56px;font-size:15px}
+.palettes{display:flex;gap:10px;flex-wrap:wrap}
+.palette{width:48px;height:48px;border-radius:50%}
+@media(max-width:480px){.cards__form .tiles--4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.palette[aria-pressed=true]{box-shadow:0 0 0 3px var(--ivory),0 0 0 5px var(--bordo)}
+@media(min-width:821px){
+ .cards{padding:32px}
+ .cards__stage{padding:32px;border-radius:32px;min-height:640px}
+ .cards__stage canvas{width:min(100%,440px)}
 }

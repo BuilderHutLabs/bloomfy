@@ -4,7 +4,7 @@ const ctx=canvas.getContext('2d')
 const fields=['title','body','from'].map(get)
 const templates={
   'Bukiet':['Dla Ciebie','Kilka kwiatów na dobry dzień.\nCieszę się, że jesteś!','Z miłością, Ola'],
-  'Kartka':['Sto lat, Aniu!','Niech każdy dzień przynosi Ci\nchoć jeden powód do uśmiechu.','Ściskam, Julia'],
+  'Życzenia':['Sto lat, Aniu!','Niech każdy dzień przynosi Ci\nchoć jeden powód do uśmiechu.','Ściskam, Julia'],
   'List':['Kochana Mamo,','Dziękuję za nasze długie rozmowy i za to, że zawsze masz dla mnie czas.\n\nJuż nie mogę się doczekać wspólnej kawy w niedzielę!','Twoja Zosia'],
   'Zaproszenie':['Anna i Jan','Zapraszamy na nasz ślub\n\n12 czerwca 2027, godz. 16:00\nOgród Różany w Krakowie','Do zobaczenia!']
 }
@@ -15,6 +15,7 @@ function choices(parent,options,select) {
     const b=document.createElement('button')
     b.setAttribute('aria-label',name)
     b.title=name
+    b.className=options===palettes?'palette':'tile'
     if(options===palettes) {
       const [a,d,e]=options[name]
       b.style.background='linear-gradient(120deg,'+a+' 44%,'+d+' 44% 72%,'+e+' 72%)'
@@ -60,7 +61,7 @@ function render(){
   let top=370,bottom=1190
   switch(mode){
     case 'Bukiet': flowers(600,415,1.08,-.06); top=941; bottom=1460; break
-    case 'Kartka': flowers(150,90,.93,2.38); flowers(1050,1470,.93,-.76); break
+    case 'Życzenia': flowers(150,90,.93,2.38); flowers(1050,1470,.93,-.76); break
     case 'List': flowers(978,105,.55,-2.5); top=315; bottom=1430; break
     case 'Zaproszenie': flowers(600,116,.55,Math.PI); flowers(600,1444,.55,0); break
   }
@@ -73,7 +74,7 @@ function render(){
     fields.forEach((field,i)=>{
       if(!field.value.trim()) return
       const fontSize=size*[letter?1.45:1.88,1,1.04][i]
-      const font=(i===1?'':'italic ')+fontSize+'px Georgia, serif'
+      const font=(i===1?'':'italic ')+fontSize+'px Fraunces, Georgia, serif'
       ctx.font=font
       const lines=wrap(field.value.trim(),946)
       const step=fontSize*1.27
@@ -100,7 +101,7 @@ fields.forEach((field,i)=>field.oninput=()=>{
   templates[mode][i]=field.value
   render()
 })
-choices(document.querySelector('nav'),templates,name=>{
+choices(document.querySelector('nav[aria-label="Rodzaj projektu"]'),templates,name=>{
   mode=name
   fields.forEach((field,i)=>field.value=templates[mode][i])
 })
@@ -120,4 +121,5 @@ get('share').onclick=()=>canvas.toBlob(async blob=>{
     if(e.name!=='AbortError') statusLine.textContent='Pobierz PNG i udostępnij obraz z telefonu.'
   }
 })
+Promise.all(['40px Fraunces','italic 40px Fraunces'].map(f=>document.fonts.load(f))).then(render,()=>{})
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn)
