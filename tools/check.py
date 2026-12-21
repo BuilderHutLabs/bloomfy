@@ -1,0 +1,84 @@
+"""Statyczne testy Bloomfy. Uruchom: python tools/check.py"""
+import json
+import re
+import sys
+from pathlib import Path
+
+DOCS = Path(__file__).resolve().parent.parent / 'docs'
+VENDOR = {'three.js', 'core.js', 'loader.js', 'orbit.js', 'exporter.js', 'geometry.js', 'skeleton.js'}
+failures = []
+
+
+def fail(msg):
+    failures.append(msg)
+
+
+def read(name):
+    return (DOCS / name).read_text(encoding='utf-8')
+
+
+def sw_files():
+    src = read('sw.js')
+    block = re.search(r"const files=\[(.*?)\]", src, re.S).group(1)
+    files = [f[2:] for f in re.findall(r"'(\./[^']*)'", block)]
+    if 'rose' in src:
+        files += [f'rose{s}{t}.webp' for s in (3, 7, 12) for t in range(3)]
+    return [f for f in files if f]
+
+
+def check_sw_files():
+    for f in sw_files():
+        if not (DOCS / f).is_file():
+            fail(f'sw.js lists missing file: {f}')
+
+
+def ids_in(page):
+    return set(re.findall(r'\bid="([^"]+)"', read(page)))
+
+
+def check_ids(page, ids):
+    present = ids_in(page)
+    for i in ids:
+        if i not in present:
+            fail(f'{page}: missing id="{i}"')
+
+
+def check_absent(page, needle):
+    if needle in read(page):
+        fail(f'{page}: must not contain {needle!r}')
+
+
+def check_no_external_urls():
+    for path in DOCS.iterdir():
+        if path.suffix not in ('.html', '.css', '.js') or path.name in VENDOR:
+            continue
+        text = path.read_text(encoding='utf-8')
+        text = re.sub(r'xmlns="http://www\.w3\.org/2000/svg"', '', text)
+        for m in re.finditer(r'https?://[^\s\'")]+', text):
+            fail(f'{path.name}: external URL {m.group(0)}')
+
+
+REQUIRED_IDS = {
+    'index.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
+                  'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
+                  'garden sheetSlot memory autograph switchView finish install guide'.split(),
+    'dlaciebie.html': 'desk stage petals skip reset hint envelope gift full reading garden sheetSlot memory '
+                      'autograph switchView finish'.split(),
+    'cards.html': 'title body from colors save share install'.split(),
+}
+
+
+def main():
+    check_sw_files()
+    check_no_external_urls()
+    for page, ids in REQUIRED_IDS.items():
+        check_ids(page, ids)
+    if failures:
+        for f in failures:
+            print('FAIL:', f)
+        sys.exit(1)
+    print('OK')
+
+
+if __name__ == '__main__':
+    main()
