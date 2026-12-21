@@ -207,7 +207,7 @@ function fit(){
  draw()
 }
 $('#reset').onclick=fit
-$('#save').onclick=async()=>{
+if($('#save'))$('#save').onclick=async()=>{
  const b=$('#save')
  b.disabled=true
  try{

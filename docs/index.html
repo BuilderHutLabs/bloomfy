@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf6">
+<script>if(/^#v[123]\./.test(location.hash))location.replace('dlaciebie.html'+location.hash)</script>
 <title>Bloomfy — bukiety 3D i listy</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="192.png"><link rel="apple-touch-icon" href="192.png">
@@ -62,25 +63,20 @@
 <button class="back" data-go="letter">← Edytuj list</button><div class="eyebrow">03 &nbsp; / &nbsp; 03 &emsp; PODGLĄD</div>
 <h1>Twój prezent</h1>
 <button class="primary" data-open>Otwórz list</button>
-<div class="extras"><button data-music>♫ Włącz muzykę</button><button data-replay>↻ Powtórz</button></div>
-<button class="secondary" id="copy">Kopiuj link do prezentu</button>
+<div class="extras"><button data-replay>↻ Powtórz</button><button data-pdf>↓ Pobierz PDF</button></div>
+<button class="link" id="inspect">Zobacz widok odbiorcy ↗</button><button class="secondary" id="copy">Kopiuj link do prezentu</button>
 <small>List jest zapisany w linku. Każdy, kto go otrzyma, może przeczytać wiadomość.</small>
-<small id="longLink" hidden>Zdjęcie lub podpis wydłuża link. Jeśli komunikator go skróci, otwórz list i pobierz strony jako PNG.</small>
+<small id="longLink" hidden>Zdjęcie lub podpis wydłuża link. Jeśli komunikator go skróci, wyślij pobrany PDF.</small>
 <input hidden id="url" aria-label="Link do prezentu" readonly>
 <p role="status"></p>
 </section>
-<section id="gift" hidden>
-<h1>Kwiaty dla Ciebie</h1>
-<button class="primary" data-open>Otwórz list</button>
-<div class="extras"><button data-music>♫ Włącz muzykę</button><button data-replay>↻ Powtórz</button></div>
-<a class="link" href="./">Stwórz własny bukiet</a>
-</section>
+
 </div>
 </main>
 <dialog id="reading"><form method="dialog"><button class="close" aria-label="Zamknij list">×</button></form>
 <div id="sheetSlot"></div>
 <article><div class="heart">❦</div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
-<div class="extras"><button id="switchView">Widok 3D</button><button data-music>♫ Włącz muzykę</button><button id="finish">Pokaż całość</button></div></dialog>
+<div class="extras"><button id="switchView">Widok 3D</button><button data-pdf>Pobierz PDF</button><button id="finish">Pokaż całość</button></div></dialog>
 <dialog id="guide"><form method="dialog"><button class="close" aria-label="Zamknij">×</button></form><h2>Bloomfy na telefonie</h2>
 <p>W Chrome na Androidzie otwórz menu ⋮ i wybierz dodanie strony do ekranu głównego lub instalację aplikacji.</p>
 <p>W Safari na iPhonie wybierz Udostępnij, a następnie Do ekranu początkowego.</p></dialog>

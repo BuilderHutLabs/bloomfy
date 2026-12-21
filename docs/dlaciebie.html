@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fcf5ec">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Kwiaty dla Ciebie</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="gift.css">
+<script type="module" src="gift.js"></script>
+</head>
+<body data-step="gift">
+<main><div class="studio">
+<div id="desk"></div>
+<div id="stage">Układam róże…</div>
+<div id="petals" aria-hidden="true"></div>
+<button id="skip" hidden>Pomiń</button>
+<button id="reset" title="Przywróć widok" aria-label="Przywróć widok">↺</button>
+<small id="hint">Przeciągnij, aby obrócić bukiet</small>
+<button id="envelope" aria-label="Otwórz list"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal">♥</span></button>
+</div>
+<div class="panel">
+<section id="gift">
+<h1>Kwiaty dla Ciebie</h1>
+<button class="primary" data-open>Otwórz list</button>
+<div class="extras"><button data-replay>↻ Powtórz</button><button data-pdf>↓ Pobierz PDF</button></div>
+<button id="full" hidden>⛶ Pełny ekran</button>
+</section>
+</div>
+</main>
+<dialog id="reading"><form method="dialog"><button class="close" aria-label="Zamknij list">×</button></form>
+<div id="sheetSlot"></div>
+<article><div class="heart">❦</div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
+<div class="extras"><button id="switchView">Widok 3D</button><button data-pdf>Pobierz PDF</button><button id="finish">Pokaż całość</button></div></dialog>
+</body></html>

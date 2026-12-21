@@ -23,7 +23,7 @@ export const extras={
 }
 function stamp(){
  $('.seal').textContent=initials||'♥'
- $('#longLink').hidden=!photo&&!strokes.length
+ if($('#longLink'))$('#longLink').hidden=!photo&&!strokes.length
 }
 async function decode(src){
  const image=new Image()

@@ -6,11 +6,11 @@ Wybierz 3, 7 lub 12 róż, ustaw kolor i napisz list. W podglądzie możesz otwo
 
 Treść listu i wybór bukietu są zakodowane w części linku po znaku #. Każdy z linkiem ma dostęp do treści. Link nie wygasa i może trafić do historii przeglądarki. Aplikacja nie przechowuje listów w bazie danych.
 
-Prezent rozpoczyna się od animacji bukietu i koperty. Możesz ją pominąć lub odtworzyć ponownie. Muzyka jest domyślnie wyłączona. Ustawienie ograniczenia ruchu w systemie pozwala od razu wyświetlić cały list. Krój Caveat jest dołączony z [licencją SIL OFL](docs/caveat.txt).
+Prezent rozpoczyna się od animacji bukietu i koperty. Możesz ją pominąć lub odtworzyć ponownie. Widok odbiorcy działa w przeglądarce bez instalacji i bez odsyłaczy do kreatora. List zajmuje całe okno. Przycisk pełnego ekranu jest dostępny w obsługujących go przeglądarkach. Ustawienie ograniczenia ruchu w systemie pozwala od razu wyświetlić cały list. Krój Caveat jest dołączony z [licencją SIL OFL](docs/caveat.txt).
 
 W edytorze listu wybierz papier, pismo i atrament. Przeciągnij kartkę 3D, by ją przechylić. Dłuższy tekst dzieli się na strony. Tryb czytania wyświetla cały tekst w przewijanym widoku. Na urządzeniach bez WebGL kartka jest płaska. Linki v2 zawierają ustawienia listu, a starsze linki v1 otwierają się w trybie czytania.
 
-Linki v3 mogą zawierać zdjęcie, suszone kwiaty, inicjały i odręczną parafkę. Zdjęcie jest zmniejszane lokalnie do maksymalnie 420 pikseli na dłuższym boku. Każdy z linkiem może skopiować zdjęcie i podpis. Jeśli komunikator ucina długi link, zapisz strony osobno przyciskiem „↓ PNG” pod kartką (900 × 1200 px).
+Linki v3 mogą zawierać zdjęcie, suszone kwiaty, inicjały i odręczną parafkę. Zdjęcie jest zmniejszane lokalnie do maksymalnie 420 pikseli na dłuższym boku. Każdy z linkiem może skopiować zdjęcie i podpis. Jeśli komunikator ucina długi link, pobierz i prześlij plik Dla-Ciebie.pdf. Plik zawiera statyczny widok bukietu oraz wszystkie strony listu jako obrazy. Działa bez sieci. Możesz też zapisać każdą stronę osobno przyciskiem „↓ PNG” pod kartką (900 × 1200 px).
 
 [Kartki 2D](https://builderhutlabs.github.io/bloomfy/cards.html) obsługują listy, zaproszenia i eksport PNG (1200 × 1560 px). Projekty robocze znikają po odświeżeniu. Po zakończeniu instalacji pamięci podręcznej aplikacja działa offline.
 

@@ -128,7 +128,7 @@ download.title='Pobierz bieżącą stronę'
 download.setAttribute('aria-label',download.title)
 download.onclick=()=>{
  const a=document.createElement('a')
- a.download='Bloomfy-list-'+(page+1)+'.png'
+ a.download='List-'+(page+1)+'.png'
  a.href=paper.toDataURL()
  a.click()
 }
@@ -223,7 +223,7 @@ function shape(){
  g.computeVertexNormals()
  mesh.rotation.set(.035,-.09,-.02)
 }
-function draw(){
+function draw(exportOnly=false){
  stopInk()
  lines=[]
  ctx.clearRect(0,0,900,1200)
@@ -258,6 +258,7 @@ function draw(){
    ctx.fillText(row.text,row.end?768:132,y+row.height*.77)
    y+=row.height
  }
+ if(exportOnly)return
  if(renderer){map.needsUpdate=true;paint()}
  $('#number').textContent=pages.length>1?(page+1)+' / '+pages.length:(renderer?'Przeciągnij, aby przechylić':'Podgląd listu')
  $('#prev').disabled=page===0
@@ -266,6 +267,15 @@ function draw(){
 }
 $('#prev').onclick=()=>{page--;draw()}
 $('#next').onclick=()=>{page++;draw()}
+export function visitPages(visit){
+ const current=page
+ try{
+   for(page=0;page<pages.length;page++){
+     draw(true)
+     visit(paper)
+   }
+ }finally{page=current;draw()}
+}
 function layout(){
  pages=[[]]
  let used=0

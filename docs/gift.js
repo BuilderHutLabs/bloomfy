@@ -1,8 +1,9 @@
-import {silence} from './music.js'
-import {renderLetter,startInk,stopInk} from './paper.js'
+import {renderLetter,startInk,stopInk,visitPages} from './paper.js'
+import {downloadGift} from './keepsake.js'
 import {extras,bindExtras} from './extras.js'
 const $=s=>document.querySelector(s)
-const fields=['to','message','from'].map(id=>$('#'+id))
+const recipient=!!$('#gift')
+const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
 const sizes=[3,7,12]
 let size=7,color=0,scene
 let settings=[0,0,0],legacy=false
@@ -12,12 +13,14 @@ function refresh(){
  document.querySelectorAll('#papers button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===settings[0])))
  renderLetter(values(),settings)
 }
+if(!recipient){
 document.querySelectorAll('#papers button').forEach((b,i)=>b.onclick=()=>{settings[0]=i;refresh()})
 for(const [i,id] of ['typeface','ink'].entries()){
  $('#'+id).onchange=e=>{settings[i+1]=e.target.selectedIndex;refresh()}
 }
 for(const field of fields)field.addEventListener('input',refresh)
 bindExtras(refresh)
+}
 function update(){
  for(const [id,index] of [['sizes',sizes.indexOf(size)],['colors',color]]){
    document.querySelectorAll('#'+id+' button').forEach((button,i)=>{
@@ -35,17 +38,19 @@ function show(step){
  document.body.dataset.step=step
  if(step==='letter')refresh()
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==step
- $('#url').hidden=true
- $('[role=status]').textContent=''
+ if(!recipient){
+   $('#url').hidden=true
+   $('[role=status]').textContent=''
+ }
  window.scrollTo(0,0)
  cancelPresentation()
  if(step==='preview'||step==='gift')present()
- else silence()
 }
 async function loadGift(){
- if(!/^#v[123]\./.test(location.hash))return
+ if(!recipient)return true
  legacy=location.hash.startsWith('#v1.')
  try{
+  if(!/^#v[123]\./.test(location.hash))throw Error()
   const [payload,...attachments]=location.hash.slice(4).split('.')
   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload),x=>x.charCodeAt(0))))
   if(!Array.isArray(data)||data.length!==(legacy?5:8)||!sizes.includes(data[0])||![0,1,2].includes(data[1])||
@@ -59,8 +64,10 @@ async function loadGift(){
   color=data[1]
   fields.forEach((f,i)=>f.value=data[i+2])
   show('gift')
+  return true
  }catch{
-  alert('Link do prezentu jest niepełny lub uszkodzony.')
+  $('main').textContent='Link do prezentu jest niepełny. Poproś nadawcę o pełny link lub PDF.'
+  return false
  }
 }
 const envelope=$('#envelope')
@@ -190,8 +197,9 @@ motion.onchange=()=>{
  if(openTimer)displayLetter()
  finishWriting()
 }
-await loadGift()
 window.addEventListener('hashchange',()=>location.reload())
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+if(await loadGift()){
 update()
 
 envelope.onclick=openLetter
@@ -200,13 +208,29 @@ for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>{
  if(button.dataset.go==='preview')fields.forEach((field,i)=>field.value=values()[i])
  show(button.dataset.go)
 }
-$('#install').onclick=()=>$('#guide').showModal()
-$('#copy').onclick=async()=>{
+function giftURL(){
  const bytes=new TextEncoder().encode(JSON.stringify([size,color,...values(),...settings]))
- const url=new URL('./',location.href)
+ const url=new URL('./dlaciebie.html',location.href)
  const attachments=extras.serialize()
  const payload=btoa(String.fromCharCode(...bytes))
  url.hash=attachments?'v3.'+payload+'.'+attachments:'v2.'+payload
+ return url
+}
+if(recipient){
+ const full=$('#full')
+ full.hidden=!document.fullscreenEnabled
+ full.onclick=async()=>{
+   try{
+     if(document.fullscreenElement)await document.exitFullscreen()
+     else await document.documentElement.requestFullscreen()
+   }catch{full.hidden=true}
+ }
+ document.onfullscreenchange=()=>{full.textContent=document.fullscreenElement?'↙ Zmniejsz':'⛶ Pełny ekran'}
+}else{
+$('#install').onclick=()=>$('#guide').showModal()
+$('#inspect').onclick=()=>window.open(giftURL().href,'_blank','noopener,noreferrer')
+$('#copy').onclick=async()=>{
+ const url=giftURL()
  try{
    await navigator.clipboard.writeText(url.href)
    $('[role=status]').textContent='Link skopiowany. Możesz go teraz wkleić do wiadomości.'
@@ -218,11 +242,27 @@ $('#copy').onclick=async()=>{
    $('[role=status]').textContent='Skopiuj zaznaczony link.'
  }
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+}
+for(const button of document.querySelectorAll('[data-pdf]'))button.onclick=async()=>{
+ const title=button.textContent
+ button.disabled=true
+ button.textContent='Zapisuję…'
+ try{
+   await document.fonts.ready
+   await downloadGift(size,color,visit=>{
+     finishWriting()
+     if(!dialog.open)renderLetter(values(),settings,true)
+     visitPages(visit)
+   })
+ }catch(error){
+   console.warn(error)
+   alert('Nie udało się zapisać PDF. Otwórz list i pobierz strony jako PNG.')
+ }finally{button.disabled=false;button.textContent=title}
+}
 try{
  scene=await import('./bouquet.js')
  update()
- $('#save').hidden=false
+ if(!recipient)$('#save').hidden=false
 }catch(err){
  console.warn(err)
  $('#reset').hidden=true
@@ -235,3 +275,4 @@ try{
 }
 
 if(waiting)present()
+}
