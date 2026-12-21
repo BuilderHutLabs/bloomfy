@@ -4,32 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf6">
-<title>Bloomfy — kreator kartek i bukietów</title>
+<title>Bloomfy — bukiety 3D i listy</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="192.png"><link rel="apple-touch-icon" href="192.png">
-<link rel="stylesheet" href="style.css">
-<script defer src="flowers.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="gift.css">
+<script type="module" src="gift.js"></script>
 </head>
-<body>
-<header><strong><img src="192.png" width="38" height="38" alt="">Bloomfy</strong>
-<button id="install">Jak zainstalować?</button></header>
+<body data-step="flowers">
+<header><a class="brand" href="./"><img src="192.png" alt="">Bloomfy</a>
+<nav><a href="cards.html">Kartki 2D</a><button id="install">Zainstaluj</button></nav></header>
 <main>
-<section>
-<h1>Stwórz coś pięknego</h1>
-<nav aria-label="Rodzaj projektu"></nav>
-<fieldset><legend>Paleta kwiatów</legend><div id="colors"></div></fieldset>
-<label for="title">Nagłówek</label><input id="title" maxlength="60">
-<label for="body">Wiadomość</label><textarea id="body" rows="4" maxlength="500"></textarea>
-<label for="from">Podpis</label><input id="from" maxlength="45">
+<div class="studio">
+<div id="stage">Układam róże…</div>
+<button id="reset" title="Przywróć widok" aria-label="Przywróć widok">↺</button>
+<small id="hint">Przeciągnij, aby obrócić bukiet</small>
+<button id="envelope" aria-label="Otwórz list"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal">♥</span></button>
+</div>
+<div class="panel">
+<section id="flowers">
+<div class="eyebrow">01 &nbsp; / &nbsp; 03 &emsp; BUKIET</div>
+<h1>Wybierz róże</h1>
+<fieldset><legend>Liczba kwiatów</legend><div class="row" id="sizes"><button>3 róże</button><button>7 róż</button><button>12 róż</button></div></fieldset>
+<fieldset><legend>Kolor płatków</legend><div class="row" id="colors"><button><i></i>Rubin</button><button><i></i>Pudrowy</button><button><i></i>Kremowy</button></div></fieldset>
+<button class="primary" data-go="letter">Napisz list &nbsp; →</button>
+<button id="save" class="link" hidden>Pobierz model 3D (.glb)</button>
 </section>
-<article>
-<div class="stage"><canvas width="1200" height="1560" aria-label="Podgląd projektu"></canvas></div>
+<section id="letter" hidden>
+<button class="back" data-go="flowers">← Bukiet</button><div class="eyebrow">02 &nbsp; / &nbsp; 03 &emsp; LIST</div>
+<h1>Dodaj kilka słów</h1>
+<label>Powitanie<input id="to" maxlength="60" placeholder="Kochana Aniu,"></label>
+<label>Wiadomość<textarea rows="5" id="message" maxlength="500" placeholder="Cieszę się, że jesteś!"></textarea></label>
+<label>Podpis<input id="from" maxlength="50" placeholder="Z miłością, Ola"></label>
+<button class="primary" data-go="preview">Zobacz prezent &nbsp; →</button>
+</section>
+<section id="preview" hidden>
+<button class="back" data-go="letter">← Edytuj list</button><div class="eyebrow">03 &nbsp; / &nbsp; 03 &emsp; PODGLĄD</div>
+<h1>Twój prezent</h1>
+<button class="primary" data-open>Otwórz list</button>
+<button class="secondary" id="copy">Kopiuj link do prezentu</button>
+<small>List jest zapisany w linku. Każdy, kto go otrzyma, może przeczytać wiadomość.</small>
+<input hidden id="url" aria-label="Link do prezentu" readonly>
 <p role="status"></p>
-<div class="actions"><button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pobierz PNG</button><button id="share" hidden>Udostępnij</button></div>
-</article>
+</section>
+<section id="gift" hidden>
+<h1>Kwiaty dla Ciebie</h1>
+<button class="primary" data-open>Otwórz list</button>
+<a class="link" href="./">Stwórz własny bukiet</a>
+</section>
+</div>
 </main>
-<dialog><form method="dialog"><h2>Bloomfy na telefonie</h2>
-<p><b>Android</b> — otwórz stronę w Chrome. W menu ⋮ wybierz „Dodaj do ekranu głównego” lub „Zainstaluj aplikację”.</p>
-<p><b>iPhone</b> — otwórz stronę w Safari. Wybierz „Udostępnij”, a następnie „Do ekranu początkowego”.</p>
-<button>Zamknij</button></form></dialog>
+<dialog id="reading"><form method="dialog"><button class="close" aria-label="Zamknij list">×</button></form>
+<article><div class="heart">❦</div><h2></h2><p></p><em></em></article></dialog>
+<dialog id="guide"><form method="dialog"><button class="close" aria-label="Zamknij">×</button></form><h2>Bloomfy na telefonie</h2>
+<p>W Chrome na Androidzie otwórz menu ⋮ i wybierz dodanie strony do ekranu głównego lub instalację aplikacji.</p>
+<p>W Safari na iPhonie wybierz Udostępnij, a następnie Do ekranu początkowego.</p></dialog>
 </body></html>

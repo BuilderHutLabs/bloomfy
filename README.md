@@ -2,13 +2,15 @@
 
 [Otwórz aplikację](https://builderhutlabs.github.io/bloomfy/)
 
-Polski kreator bukietów, listów, zaproszeń i kartek. Wybierz szablon i paletę, wpisz tekst i pobierz PNG (1200 × 1560 px). Na urządzeniach obsługujących udostępnianie plików możesz przekazać obraz bezpośrednio do innej aplikacji.
+Wybierz 3, 7 lub 12 róż, ustaw kolor i napisz list. W podglądzie możesz otworzyć kopertę i skopiować link do prezentu. Plik GLB zawiera sam bukiet. Urządzenia bez WebGL otrzymują nieruchomy podgląd.
 
-Treść pozostaje w pamięci karty przeglądarki do odświeżenia lub zamknięcia. Zapisz obraz przed wyjściem. Po pierwszym pełnym załadowaniu aplikacja działa również offline.
+Treść listu i wybór bukietu są zakodowane w części linku po znaku #. Każdy z linkiem ma dostęp do treści. Link nie wygasa i może trafić do historii przeglądarki. Aplikacja nie przechowuje listów w bazie danych.
+
+[Kartki 2D](https://builderhutlabs.github.io/bloomfy/cards.html) obsługują listy, zaproszenia i eksport PNG (1200 × 1560 px). Projekty robocze znikają po odświeżeniu. Po zakończeniu instalacji pamięci podręcznej aplikacja działa offline.
 
 ## Uruchomienie
 
-W katalogu repozytorium wykonaj `python -m http.server 8080 --directory docs --bind 127.0.0.1` i otwórz http://127.0.0.1:8080/. Aplikacja używa HTML, CSS i Canvas 2D bez zewnętrznych bibliotek.
+W katalogu repozytorium wykonaj `python -m http.server 8080 --directory docs --bind 127.0.0.1` i otwórz http://127.0.0.1:8080/. Pliki Three.js 0.188.0 z lokalnymi ścieżkami importu są w katalogu docs razem z [licencją MIT](docs/three.txt).
 
 GitHub Pages publikuje katalog `docs` z gałęzi `main`. Przy każdej zmianie plików zwiększ wersję pamięci podręcznej w `docs/sw.js`.
 
