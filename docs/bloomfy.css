@@ -118,7 +118,9 @@ h1{font-size:32px;margin:18px 0 18px}
  .site-nav a[aria-current=page]{display:none}
 }
 @media(max-width:360px){
- .site-nav{gap:12px;font-size:13px}
+ .site-nav{gap:10px;font-size:13px}
+ .site-nav .btn--sm{padding:0 12px;font-size:13px}
+ .brand span{font-size:22px}
  .stepper{gap:4px}
  .stepper li{gap:4px}
 }
@@ -347,7 +349,7 @@ body:has(#reading[open]){overflow:hidden}
 /* ---------- Widok odbiorcy ---------- */
 .eyebrow{margin:0;font-size:11px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:var(--bordo)}
 .gift{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "stage" "actions";padding:max(24px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));position:relative;overflow:hidden;background:var(--ivory)}
-.gift:not(:has(*)){display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;color:var(--soft);padding:32px}
+.gift:not(:has(*)){display:block;width:min(88%,420px);min-height:0;margin:30vh auto 0;padding:28px 24px;border-radius:20px;background:var(--paper);box-shadow:0 12px 32px #4A1E2620;text-align:center;font-size:16px;color:var(--soft)}
 .gift__head{grid-area:head;text-align:center;padding:36px 8px 0}
 .gift__head h1{font-style:italic;font-size:clamp(32px,9.5vw,40px);margin:10px auto 0;max-width:12ch}
 .gift__lead{display:none;margin:16px 0 0;font-size:16px;color:var(--soft)}
@@ -381,7 +383,6 @@ body:has(#reading[open]){overflow:hidden}
  .gift__head h1{font-size:28px;margin:6px 0 12px;max-width:none}
  .gift .studio{min-height:0}
  .gift #envelope{width:clamp(110px,28dvh,170px);bottom:4%}
- #full{right:auto;left:14px}
 }
 
 /* ---------- Kartki 2D ---------- */
