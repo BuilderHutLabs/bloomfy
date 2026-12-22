@@ -1,3 +1,4 @@
+import {modeFromHash} from './cardmode.js'
 const get = id => document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const ctx=canvas.getContext('2d')
@@ -10,7 +11,7 @@ const templates={
 }
 let mode='Bukiet', palette='Piwonia'
 const statusLine=document.querySelector('[role=status]')
-function choices(parent,options,select) {
+function choices(parent,options,select,initial) {
   for(const name of Object.keys(options)){
     const b=document.createElement('button')
     b.setAttribute('aria-label',name)
@@ -27,7 +28,7 @@ function choices(parent,options,select) {
     }
     parent.append(b)
   }
-  parent.firstChild.click()
+  ;([...parent.children].find(b=>b.title===initial)||parent.firstChild).click()
 }
 
 function wrap(value,width){
@@ -104,7 +105,7 @@ fields.forEach((field,i)=>field.oninput=()=>{
 choices(document.querySelector('nav[aria-label="Rodzaj projektu"]'),templates,name=>{
   mode=name
   fields.forEach((field,i)=>field.value=templates[mode][i])
-})
+},modeFromHash(location.hash,Object.keys(templates)))
 choices(get('colors'),palettes,name=>palette=name)
 get('install').onclick=()=>document.querySelector('dialog').showModal()
 get('save').onclick=()=>{
