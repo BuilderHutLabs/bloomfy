@@ -5,7 +5,7 @@ import {bindGallery} from './gallery.js'
 import {enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
-import {DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel} from './letterplace.js'
+import {DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor,HINT_DELAY} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
@@ -120,9 +120,36 @@ function placeLetter(){
  // Without a signature the page heading already says "Dla Ciebie".
  signoff.hidden=!!letter.mode||!fields[2].value.trim()
  signoff.textContent=fields[2].value.trim()
- open.querySelector('span:last-child').textContent=read?'Przeczytaj ponownie':
-   shown.open?'Dotknij listu, aby go przeczytać':
-   shown.mode===2?'Dotknij bilecika, aby przeczytać list':'Dotknij pieczęci, aby przeczytać list'
+ const hint=hintFor(shown,read)
+ open.setAttribute('aria-label',hint.label)
+ open.title=hint.label
+ open.querySelector('.scene-hint__text').textContent=hint.text
+ if(read)quietHint()
+ trackSeal()
+}
+// Until the letter is first opened its seal glows softly, and after a while
+// without a tap the small button names what to tap.
+let hintTimer=0
+function quietHint(){
+ clearTimeout(hintTimer)
+ hintTimer=0
+ $('[data-open]')?.classList.remove('told')
+}
+function armHint(){
+ quietHint()
+ if(recipient&&letter.mode&&!read)hintTimer=setTimeout(()=>$('[data-open]').classList.add('told'),HINT_DELAY)
+}
+function trackSeal(){
+ const glow=$('#beckon')
+ if(!glow)return
+ const spot=recipient&&!read&&!opening&&!dialog.open&&!$('.studio').matches('.showing,.ceremony')&&scene?.sealAt?.()
+ glow.hidden=!spot
+ if(!spot)return
+ // Measured against #stage: the glow's layer has the same box and drift.
+ const box=$('#stage').getBoundingClientRect(),ring=glow.firstChild
+ ring.style.left=spot.x-box.left+'px'
+ ring.style.top=spot.y-box.top+'px'
+ ring.style.setProperty('--r',Math.max(11,spot.r*1.2)+'px')
 }
 let lastPlace=DEFAULT_LETTER.mode
 const hasLetter=()=>letter.mode>0
@@ -275,6 +302,7 @@ function finishIntro(){
  $('.studio').classList.remove('showing')
  $('#petals').replaceChildren()
  $('#skip').hidden=true
+ if(recipient){armHint();trackSeal()}
 }
 function present(){
  read=false
@@ -373,6 +401,8 @@ async function openLetter(){
    return
  }
  opening=true
+ quietHint()
+ trackSeal()
  const mine=++generation
  try{
    const spot=await scene.liftLetter()
@@ -451,6 +481,8 @@ for(const button of document.querySelectorAll('[data-open]'))button.onclick=open
 // Tapping the letter in the scene opens it; dragging still turns the bouquet.
 {
  const stage=$('#stage')
+ stage.addEventListener('drawn',trackSeal)
+ addEventListener('resize',trackSeal)
  let down=null
  stage.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
  stage.addEventListener('pointerup',e=>{

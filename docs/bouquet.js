@@ -547,6 +547,7 @@ function draw(){
  }
  if(!backdropLayer.hidden&&!timer)flicker()
  renderer.render(scene,camera)
+ $('#stage').dispatchEvent(new Event('drawn'))
 }
 // ---------- The letter in the scene ----------
 // letter.mode: 0 none, 1 envelope by the bouquet, 2 tag on the ribbon, 3 note on the table.
@@ -629,6 +630,29 @@ export function letterAt(clientX,clientY){
  }
  const hit=ray.intersectObjects([bouquet,keepsake],true).find(h=>h.object.visible&&!h.object.material?.transparent)
  return !!hit?.object.userData.letter
+}
+// Where the seal is on screen (the tag's middle), in client pixels, or null
+// while the letter is away or hidden behind the flowers. r: the seal's radius.
+export function sealAt(){
+ if(!letter.mode||letterHidden||lifted)return null
+ const r=renderer.domElement.getBoundingClientRect()
+ let x,y,size
+ if(letter.mode===3){
+   if(!noteRect)return null
+   x=r.left+noteRect.cx*r.width;y=r.top+noteRect.cy*r.height
+   size=Math.hypot(noteRect.dx*r.width,noteRect.dy*r.height)*.1
+ }else{
+   const card=letter.mode===1?letterObjects.envelope:letterObjects.tagCard
+   const [w,h]=letter.mode===1?SIZE.envelope:SIZE.tag
+   // The envelope's seal sits on the flap's point, a tenth of its height below the middle.
+   const local=letter.mode===1?V(0,-.1*h,.03):V(0,0,.02)
+   card.updateWorldMatrix(true,true)
+   const at=p=>{const q=card.localToWorld(p).project(camera);return [r.left+(1+q.x)/2*r.width,r.top+(1-q.y)/2*r.height]}
+   ;[x,y]=at(local.clone())
+   const [ex,ey]=at(local.clone().add(V(.15*h,0,0)))
+   size=Math.hypot(ex-x,ey-y)
+ }
+ return letterAt(x,y)?{x,y,r:size}:null
 }
 // Bring the letter in front of the camera; the page dims it from there (bloomfy.css).
 // Resolves with the letter's place on screen so the DOM can take over.

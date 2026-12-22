@@ -552,9 +552,25 @@ body:has(#keepsake[open]){overflow:hidden}
 #keepsake:has(progress:not([hidden]))::backdrop{background:var(--ivory)}
 
 /* ---------- List w scenie ---------- */
-.gift .scene-hint{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:3;min-height:44px;padding:0 18px 0 14px;gap:10px;font-size:13px;font-weight:500;color:var(--ink);background:#FFFCF7e0;backdrop-filter:blur(6px);box-shadow:0 6px 18px #4A1E261f;transition:opacity .45s}
-.gift .scene-hint .mini-mail{scale:.8}
-.gift.admire .scene-hint{opacity:0;pointer-events:none}
+/* A small, quiet way in: an envelope in the corner; its words slide out only
+   when the recipient has not found the letter for a while (gift.js). */
+.gift .scene-hint{position:absolute;left:14px;bottom:calc(12% + 14px);z-index:3;display:flex;align-items:center;gap:0;height:36px;min-height:0;min-width:36px;padding:0 9px;border-radius:18px;box-sizing:border-box;font-size:12px;font-weight:500;color:var(--ink);background:#FFFCF7b3;backdrop-filter:blur(6px);box-shadow:0 2px 8px #4A1E2614;opacity:.82;transition:opacity .45s,gap .5s}
+.gift .scene-hint:is(:hover,:focus-visible){opacity:1}
+/* Small to the eye, still a full fingertip to tap. */
+.gift .scene-hint::after{content:'';position:absolute;inset:-4px}
+.gift .scene-hint .mini-mail{scale:.62;flex:none;margin:0 -5px}
+.gift .scene-hint__text{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .6s,opacity .6s}
+.gift .scene-hint.told{gap:8px;padding-right:13px;opacity:1}
+.gift .scene-hint.told .scene-hint__text{max-width:160px;opacity:1}
+/* Admiring hides the button, but not the overdue hint or the glow on the seal. */
+.gift.admire .scene-hint:not(.told){opacity:0;pointer-events:none}
+/* The seal breathes warm light until the letter is first opened. */
+/* Same box as #stage, so it drifts with the scene while admiring. */
+.gift #beckon{position:absolute;inset:0 0 12%;z-index:2;pointer-events:none}
+.gift.admire #beckon{animation:drift 9s ease-in-out infinite alternate}
+#beckon span{position:absolute;width:calc(var(--r,14px)*2);height:calc(var(--r,14px)*2);translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#ffe2ae00 40%,#ffd08a55 62%,transparent 72%);box-shadow:0 0 0 1.5px #e9b05fd9,0 0 12px 3px #ffc46f80;animation:beckon 2.8s ease-in-out infinite}
+@keyframes beckon{0%,100%{scale:.9;opacity:0}50%{scale:1.45;opacity:.95}}
+@media(prefers-reduced-motion:reduce){#beckon{display:none}}
 .gift #signoff{position:absolute;left:0;right:0;bottom:0;margin:0;text-align:center;font:italic 400 clamp(21px,5vw,28px)/1.2 var(--serif);color:var(--ink)}
 .gift #signoff::before{content:'';display:block;width:40px;height:1px;margin:0 auto 12px;background:var(--line)}
 /* The DOM envelope takes over where the lifted letter stopped. */
@@ -571,7 +587,7 @@ body:has(#keepsake[open]){overflow:hidden}
 @keyframes dim-in{from{opacity:0}}
 @keyframes dim-out{to{opacity:0}}
 #reading.inScene #garden::after{display:none}
-body:has(#reading.inScene[open]) :is(.gift__head,.gift__actions,#full,.scene-hint,#signoff),.gift:has(.studio.ceremony) #full{visibility:hidden}
+body:has(#reading.inScene[open]) :is(.gift__head,.gift__actions,#full,.scene-hint,#beckon,#signoff),.gift:has(.studio.ceremony) #full{visibility:hidden}
 @media(max-width:820px){#reading.inScene[open]{padding-top:36dvh}}
 @media(min-width:821px){#reading.inScene[open]{padding-left:46vw}}
 /* Creator: whether and where the letter lies */
