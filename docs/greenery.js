@@ -52,7 +52,28 @@ function leafMaterial(){
  return new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.64})
 }
 const leaves=leafMaterial()
-const petals=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78})
+// One shared petal surface for the whole bouquet, also embedded in the GLB.
+function petalMaterial(){
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=192
+ const ctx=tile.getContext('2d')
+ ctx.fillStyle='#fffefc'
+ ctx.fillRect(0,0,192,192)
+ for(let i=-21;i<=21;i++){
+   const x=96+i*4.6
+   ctx.beginPath()
+   ctx.moveTo(96+i*2.7,0)
+   ctx.bezierCurveTo(x+6*sin(i),52,x+4*cos(i*3),118,x,192)
+   ctx.strokeStyle=i%4?'#976e6210':'#a9847624'
+   ctx.lineWidth=i%4?.7:1.55
+   ctx.stroke()
+ }
+ const map=new T.CanvasTexture(tile)
+ map.flipY=false
+ map.colorSpace=T.SRGBColorSpace
+ return new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.72})
+}
+const petals=petalMaterial()
 const stalks=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.86})
 
 // Three shared buffers keep the fine details inexpensive to draw and export.
@@ -67,11 +88,15 @@ class PlantMesh{
  }
  quad(a,b,c,d){this.faces.push(a,b,c,a,c,d)}
  get next(){return this.positions.length/3}
- build(){
+ build(compact=false){
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(this.positions,3))
-   g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
-   if(this.uv.length)g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
+   // The small white petals need only eight bits per tint and UV component.
+   const attribute=(values,n)=>compact
+     ? new T.BufferAttribute(Uint8Array.from(values,v=>Math.round(255*Math.min(1,v))),n,true)
+     : new T.Float32BufferAttribute(values,n)
+   g.setAttribute('color',attribute(this.colors,3))
+   if(this.uv.length)g.setAttribute('uv',attribute(this.uv,2))
    g.setIndex(this.faces)
    g.computeVertexNormals()
    return g
@@ -172,44 +197,83 @@ export function greenery(R,count,mesh,crowns){
    }
    blade(1,tip,a+.51,.39,.17,.48)
  }
- // A bud has a green cup and folded ivory tips. Open flowers have two
- // staggered whorls, individually cupped petals and a warm central disc.
+ // Preserve the original draws from rand() so added folds and stamens
+ // cannot move later branches in a previously shared arrangement.
  function floret(p,direction,r,bud){
    const light=exposure(p)
    const axis=direction.normalize()
    const x=axis.clone().cross(V(0,0,1)).normalize()
    const y=axis.clone().cross(x)
    const phase=rand()*tau
-   const local=(u,v,h)=>p.clone().addScaledVector(x,r*u).addScaledVector(y,r*v).addScaledVector(axis,r*h)
-   const start=flowers.next
-   flowers.point(local(0,0,-.09),calyx,.63)
-   for(let j=0;j<5;j++){
-     const a=phase+j*tau/5
-     flowers.point(local(.42*cos(a),.42*sin(a),.32),calyx)
+   function point(a,rho,offset,h,color,tint,u=.5,v=.5){
+     const u1=r*(rho*cos(a)-offset*sin(a)),v1=r*(rho*sin(a)+offset*cos(a))
+     const pos=p.clone().addScaledVector(x,u1).addScaledVector(y,v1).addScaledVector(axis,r*h)
+     flowers.point(pos,color,light*tint)
+     flowers.uv.push(u,v)
    }
-   for(let j=0;j<5;j++)flowers.faces.push(start,start+1+(j+1)%5,start+1+j)
-   for(let j=0;j<(bud?5:10);j++){
-     const inner=j>=5,a=phase+j*tau/5+(inner ? .62 : 0)+.16*sin(j*8+phase)
-     const spread=(bud ? .27:inner ? .64:1)*(.89+.22*rand())
-     const height=(bud?1.32:inner ? .93:.56)+.24*rand()
-     for(let row=0;row<3;row++){
-       const t=row/2
-       for(let col=0;col<=4;col++){
-         const w=col*.5-1
-         const len=.09+spread*t*(1-.27*w**4)+.14*sin(t*PI)
-         const width=w*(.055+(.49*t+.24*sin(t*PI))*(bud ? .48:inner ? .8:1))
-         const h=.16+height*t*(1-.13*w**4)+.075*w*w*t-.08*sin(PI*t)
+   const cup=flowers.next
+   point(0,0,0,-.09,calyx,.55)
+   for(let j=0;j<10;j++){
+     const a=phase+j*tau/10
+     point(a,j%2 ? .28:.39,0,j%2 ? .23:.43,calyx,.76)
+   }
+   for(let j=0;j<10;j++)flowers.faces.push(cup,cup+1+(j+1)%10,cup+1+j)
+   const opening=.5+.5*sin(phase*3)
+   for(let j=0;j<(bud?5:14);j++){
+     const inner=j>=5,heart=j>=10
+     const a=phase+(heart?(j-10)*tau/4+.28:j*tau/5+(inner ? .62:0))+.14*sin(j*8+phase)
+     const spread=(bud ? .015:heart ? .34:inner ? .64:1)*(heart?1:.9+.2*rand())
+     const height=(bud?1.15:heart ? .92:inner ? .63:.36)+(heart ? .13*cos(j+phase):.18*rand())+.2*opening
+     // Double the sampling at the rim, where the outline is most visible.
+     const rows=4,baseCols=bud?2:inner?3:4
+     const twist=.17*sin(a*3+j)
+     for(let row=0;row<=rows;row++){
+       const cols=baseCols*(row<2?1:row<4?2:4)
+       const t=row/rows,arch=sin(PI*t),lip=t**4
+       for(let col=0;col<=cols;col++){
+         const w=2*col/cols-1
+         const fold=sin(8*w+j*2+phase)+.44*sin(13*w-phase)
+         const notch=bud?0:.095*Math.exp(-32*w*w)
+         const reach=t-lip*(.38*w**4+notch+.029*fold)
+         const len=.054+spread*reach+(bud ? .33:.08)*arch+(inner&&!bud ? .1*arch:0)
+         const width=w*(.061+.52*t+.235*arch)*(bud ? .55:heart ? .49:inner ? .8:1)
+         const h=.14+height*reach+.13*arch+.13*w*w*t+twist*w*t+.059*fold*t*t
+         const tint=.34+.61*t+.059*fold*t+(inner?-.035:0)
          const k=flowers.next
-         flowers.point(local(len*cos(a)-width*sin(a),len*sin(a)+width*cos(a),h),row?ivory:cream,light*(.43+.5*t))
-         if(row&&col)flowers.quad(k-6,k-1,k,k-5)
+         point(a+twist*t,len,width,h,row<2?cream:ivory,tint,col/cols,t)
+         if(!row||!col)continue
+         if(row===2||row===4){
+           if(col%2)continue
+           const prev=k-col-cols/2-1+col/2
+           flowers.faces.push(prev-1,k-2,k-1, prev-1,k-1,prev, prev,k-1,k)
+         }else flowers.quad(k-cols-2,k-1,k,k-cols-1)
        }
      }
    }
-   if(!bud){
-     const center=flowers.next
-     flowers.point(local(0,0,.98),cream)
-     for(let j=0;j<6;j++)flowers.point(local(.18*cos(j*tau/6),.18*sin(j*tau/6),.74),pollen)
-     for(let j=0;j<6;j++)flowers.faces.push(center,center+1+j,center+1+(j+1)%6)
+   if(bud)return
+   // A small receptacle closes the throat. Each filament ends in a pollen sac.
+   const center=flowers.next
+   point(0,0,0,.68,cream,.72)
+   for(let j=0;j<8;j++)point(j*tau/8,.29,0,.42,cream,.48)
+   for(let j=0;j<8;j++)flowers.faces.push(center,center+1+j,center+1+(j+1)%8)
+   for(let j=0;j<7;j++){
+     const a=phase+j*tau/7,tip=.94+.09*sin(3*j+phase)
+     const dist=.14+.052*cos(2*j+phase)
+     const start=flowers.next
+     for(let k=0;k<4;k++){
+       const radius=[.014,.011,.036,.03][k]
+       for(let l=0;l<5;l++){
+         const theta=l*tau/5
+         point(a,(k?dist:.07)+radius*cos(theta),1.25*radius*sin(theta),
+           k?tip+(k-2)*.032:.54,k<2?cream:pollen,k===3?1:.78)
+         if(k){
+           const n=start+(k-1)*5+l,m=start+(k-1)*5+(l+1)%5
+           flowers.quad(n,m,m+5,n+5)
+         }
+       }
+     }
+     point(a,dist,0,tip+.048,pollen,1.08)
+     for(let k=0;k<5;k++)flowers.faces.push(start+15+k,start+15+(k+1)%5,start+20)
    }
  }
  const sprays=count===3?10:count===7?13:16
@@ -259,5 +323,5 @@ export function greenery(R,count,mesh,crowns){
  }
  mesh(sprigs.build(),stalks).name='Sprigs'
  mesh(blades.build(),leaves).name='Leaves'
- mesh(flowers.build(),petals).name='Gypsophila'
+ mesh(flowers.build(true),petals).name='Gypsophila'
 }

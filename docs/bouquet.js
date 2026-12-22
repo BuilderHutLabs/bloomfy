@@ -54,10 +54,14 @@ function illuminate(evening){
 }
 // Scatter light through the back of thin surfaces. Use the actual lights
 // in view space, so rotating the camera doesn't rotate the light source.
-function translucent(mat,rose){
- mat.customProgramCacheKey=()=>rose?'rose-velvet':'leaf-blade'
+function translucent(mat,rose,gyps=false){
+ mat.customProgramCacheKey=()=>rose?'rose-velvet':gyps?'ivory-petal':'leaf-blade'
  mat.onBeforeCompile=shader=>{
-   const scatter=rose?`
+   const scatter=gyps?`
+     float edge=smoothstep(.22,1.,vMapUv.y);
+     outgoingLight+=diffuseColor.rgb*backlight*(.12+.26*edge);
+     outgoingLight+=vec3(.045,.044,.042)*edge;
+   `:rose?`
      float lip=1.-smoothstep(.0,.28,vNormalMapUv.y);
      float velvet=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
      outgoingLight-=totalSpecular*.32;
@@ -307,6 +311,7 @@ function arrange(){
  }
  greenery(R,count,mesh,crowns)
  translucent(bouquet.getObjectByName("Leaves").material,false)
+ translucent(bouquet.getObjectByName("Gypsophila").material,false,true)
  renderer.shadowMap.needsUpdate=true
 }
 function recolor(wrap,ribbon){
