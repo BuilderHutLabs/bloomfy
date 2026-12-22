@@ -587,3 +587,5 @@ body:has(#reading.inScene[open]) :is(.gift__head,.gift__actions,#full,.scene-hin
 .tile--place:disabled{opacity:.45;cursor:not-allowed}
 [data-step=letter][data-peek=scene] .studio>:not(#desk){visibility:visible}
 [data-step=letter][data-peek=scene] #desk{display:none}
+/* Without WebGL: the envelope rests beside the picture of the bouquet. */
+:is([data-step=gift],[data-step=preview]) .studio.flat-letter #envelope:not(.opening){display:block;pointer-events:auto;cursor:pointer;left:auto;right:8%;bottom:14%;width:clamp(110px,30%,170px);transform:rotate(7deg)}

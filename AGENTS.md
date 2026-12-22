@@ -23,6 +23,7 @@ Statyczny PWA w `docs/` (GitHub Pages z `main:/docs`). Bez builda, bez npm: czys
    - `v6.SCPW.<v2/v3/v4 wraz z danymi>`: sceneria, kolor róż, papier bukietu, wstążka. Model generuje Blender ze skryptu tools/table.py.
    - `v5.1.<v2/v3/v4 wraz z danymi>`: wariant przy świecy (evening.js). Atelier nadal generuje v2–v4.
    - `v4`: to samo co v3 plus 6. pole `('w'|'p')+base64`, czyli przezroczysty obraz podpisu.
+   - `v7.SCWRMOAA.<v2/v3/v4>`: sceneria, kolor róż, papier, wstążka, miejsce listu (0 brak, 1 przy bukiecie, 2 na wstążce, 3 na stole), otwieranie (0 z pieczęcią, 1 od razu), kąt 00–35. Logika i testy: `docs/letterplace.js`, `tools/letterplace.test.mjs`; obiekty 3D: `docs/letter3d.js`. Kreator wysyła v7 tylko dla ustawień listu innych niż domyślne.
    - Starsze linki (v1–v3) muszą dalej działać. Przykłady są w `specs/fixtures/links.json`.
 5. **Poprawki z przeglądu:** układ odbiorcy w poziomie, podgląd na niskich telefonach w trakcie pisania, Home/End w zakładkach, „Wyślij” mieszczący się na ekranie przy 320 px.
 
@@ -31,11 +32,11 @@ Liście i gipsówkę generuje docs/greenery.js, ze stałym ziarnem dla danego ro
 ## Zasady
 
 - **Service Worker** (`docs/sw.js`):
-  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v34`).
+  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v41`).
   - Nowy plik dopisz do listy w `sw.js`.
 - **Testy:**
   - `python tools/check.py` sprawdza listę plików SW, wymagane id, brak zewnętrznych URL-i i nazwę cache. Uruchom po każdej zmianie.
-  - `node --test tools/inkphoto.test.mjs` po zmianach w `inkphoto.js`.
+  - `node --test tools/inkphoto.test.mjs tools/letterplace.test.mjs` po zmianach w `inkphoto.js` lub `letterplace.js`.
 - **Bez zewnętrznych zasobów:** żadnych CDN-ów i zewnętrznych fontów. Wszystko leży lokalnie w `docs/`.
 - **Format linku:** zmiana formatu to nowa wersja (`v5`…). Starego parsowania się nie zmienia.
 - **Teksty w UI** są po polsku.

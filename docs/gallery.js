@@ -29,7 +29,7 @@ function copy(sheet){
  canvas.getContext('2d').drawImage(sheet,0,0)
  return canvas
 }
-export function bindGallery({scene,values,recipient,finishIntro,options,pages,replay}){
+export function bindGallery({scene,values,recipient,finishIntro,options,pages,replay,hasLetter=()=>true}){
  const trigger=$('[data-keep]')
  trigger.disabled=false
  trigger.innerHTML=icon('download')+(recipient?'Zachowaj prezent':'Zachowaj')
@@ -161,7 +161,7 @@ export function bindGallery({scene,values,recipient,finishIntro,options,pages,re
  const video=choice('movie','play','Film z prezentem',formats[0]?.includes('mp4')?'MP4':'WebM')
  if(!formats.length){video.disabled=true;video.querySelector('small').textContent='Niedostępny'}
  choice('photo','flower','Zdjęcie bukietu','PNG')
- choice('letter','letter','Zdjęcie listu','PNG')
+ const letterShot=choice('letter','letter','Zdjęcie listu','PNG')
  choice('pdf','file','Cały prezent','PDF')
  const model=choice('glb','cube','Model 3D bukietu','GLB')
  if(!scene.model){model.disabled=true;model.querySelector('small').textContent='Wymaga 3D'}
@@ -169,6 +169,8 @@ export function bindGallery({scene,values,recipient,finishIntro,options,pages,re
  trigger.onclick=()=>{
    if($('.opening'))return
    finishIntro()
+   // A gift without a letter has no pages for the film or the letter picture.
+   video.hidden=letterShot.hidden=!hasLetter()
    panel.scrollTop=0
    reset()
    panel.showModal()

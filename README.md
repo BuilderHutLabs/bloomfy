@@ -12,6 +12,8 @@ W kroku List są trzy zakładki: Treść, Wygląd (papier, pismo, atrament) i Do
 
 Linki v3 mogą zawierać zdjęcie, suszone kwiaty, inicjały i odręczną parafkę. Podpis można też dodać ze zdjęcia białej kartki (Dodatki → Podpis → Z kartki): aplikacja wyrównuje światło, usuwa papier i zostawia atrament w kolorze długopisu, a ramką przycinasz sam podpis. Taki podpis trafia do linku jako przezroczysty obraz i link dostaje wersję v4. Zdjęcie jest zmniejszane lokalnie do maksymalnie 420 pikseli na dłuższym boku. Każdy z linkiem może skopiować zdjęcie i podpis. Jeśli komunikator ucina długi link, pobierz i prześlij plik Dla-Ciebie.pdf. Plik zawiera statyczny widok bukietu oraz wszystkie strony listu jako obrazy. Działa bez sieci. Możesz też zapisać każdą stronę osobno przyciskiem „PNG” pod kartką (900 × 1200 px).
 
+List leży w scenie jako przedmiot: koperta przy bukiecie, bilecik na wstążce albo złożona kartka na stole (tylko przy świecy). Nadawca wybiera to w kroku List (Wygląd → Gdzie leży list, Jak się otwiera), może przeciągnąć kopertę na podglądzie albo wyłączyć list przełącznikiem „Dołącz list”. Odbiorca dotyka pieczęci: koperta podjeżdża, strona przygasa, pieczęć pęka i otwiera się list, a „Odłóż list” odkłada go na miejsce. Ustawienia inne niż domyślne trafiają do linku v7 (`v7.<sceneria><kolor><papier><wstążka><miejsce><otwieranie><kąt 00–35>.` i dalej zwykły prezent v2–v4). Starsze linki pokazują kopertę przy bukiecie.
+
 [Kartki 2D](https://builderhutlabs.github.io/bloomfy/cards.html) obsługują listy, zaproszenia i eksport PNG (1200 × 1560 px). Projekty robocze znikają po odświeżeniu. Po zakończeniu instalacji pamięci podręcznej aplikacja działa offline.
 
 ## Uruchomienie
@@ -20,7 +22,7 @@ W katalogu repozytorium wykonaj `python -m http.server 8080 --directory docs --b
 
 GitHub Pages publikuje katalog `docs` z gałęzi `main`. Przy każdej zmianie plików zwiększ wersję pamięci podręcznej w `docs/sw.js`. Wszystkie style są w `docs/bloomfy.css`.
 
-`python tools/check.py` sprawdza statycznie, czy pliki z listy pamięci podręcznej istnieją, czy strony mają wymagane identyfikatory i czy nie odwołują się do zewnętrznych adresów. `tools/make_assets.py` jednorazowo generuje fonty woff2 i ikony z pobranych plików OFL. Testy wycinania podpisu: `node --test tools/inkphoto.test.mjs`. Projekt redesignu i makiety są w katalogu `specs/`.
+`python tools/check.py` sprawdza statycznie, czy pliki z listy pamięci podręcznej istnieją, czy strony mają wymagane identyfikatory i czy nie odwołują się do zewnętrznych adresów. `tools/make_assets.py` jednorazowo generuje fonty woff2 i ikony z pobranych plików OFL. Testy: `node --test tools/inkphoto.test.mjs tools/letterplace.test.mjs`. Projekt redesignu i makiety są w katalogu `specs/`.
 
 ## Wersja mobilna
 

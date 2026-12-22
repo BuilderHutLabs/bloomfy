@@ -125,6 +125,7 @@ function placeLetter(){
    shown.mode===2?'Dotknij bilecika, aby przeczytać list':'Dotknij pieczęci, aby przeczytać list'
 }
 let lastPlace=DEFAULT_LETTER.mode
+const hasLetter=()=>letter.mode>0
 function refreshLetterOptions(){
  const on=letter.mode>0
  $('#withLetter').setAttribute('aria-checked',String(on))
@@ -524,6 +525,7 @@ for(const button of document.querySelectorAll('[data-pdf]'))button.onclick=async
  try{
    await document.fonts.ready
    await downloadGift(size,color,visit=>{
+     if(!hasLetter())return
      finishWriting()
      if(!dialog.open)renderLetter(values(),settings,true)
      visitPages(visit)
@@ -546,14 +548,21 @@ try{
  $('#stage').replaceChildren(image)
  scene={update:(s,c)=>image.src='./rose'+s+c+'.webp'}
  update()
+ // Without WebGL the envelope rests in a corner of the picture and opens as before.
+ if(recipient){
+   $('.studio').classList.toggle('flat-letter',letter.mode>0)
+   envelope.onclick=openLetter
+ }
 }
 
 bindGallery({
  scene,values,recipient,finishIntro,options:()=>({size,color,evening,settings}),
  pages(visit){
+   if(!hasLetter())return
    renderLetter(values(),settings,true)
    visitPages(visit)
  },
+ hasLetter,
  replay(){cancelPresentation();present()}
 })
 if(waiting)present()
