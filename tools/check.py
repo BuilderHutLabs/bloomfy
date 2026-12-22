@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v10'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v10'")
+    if "cacheName='bloomfy-v13'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v13'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:

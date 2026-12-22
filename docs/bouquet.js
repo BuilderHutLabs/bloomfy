@@ -13,6 +13,9 @@ controls.minDistance=5
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.shadowMap.autoUpdate=false
+const candle=new T.PointLight(0xffa04b,26,16)
+candle.position.set(4,4,4)
+scene.add(candle)
 scene.add(new T.HemisphereLight(0xfff8f3,0xecccb5,1.14))
 for(const [x,y,z,p] of [[-6,9,6,3],[3,7,-6,2.1],[5,1,3,.54]]){
  const light=new T.DirectionalLight(0xfff8f4,p)
@@ -238,7 +241,8 @@ if($('#save'))$('#save').onclick=async()=>{
 }
 
 $('#stage').replaceChildren(renderer.domElement)
-export function update(size,color){
+export function update(size,color,evening){
+  candle.visible=!!evening
   const rebuild=count!==size || !bouquet.children.length
   count=size
   tone=color

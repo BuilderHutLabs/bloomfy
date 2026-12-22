@@ -20,6 +20,7 @@ Statyczny PWA w `docs/` (GitHub Pages z `main:/docs`). Bez builda, bez npm: czys
 4. **Format linku** (dane prezentu są tylko w hashu URL, nic na serwerze):
    - `v2.<payload>`, gdzie payload to `[size,color,to,msg,from,paper,font,ink]`.
    - `v3.<payload>.<załączniki>`, gdzie załączniki to `sprig.initials.strokes.photo.format`.
+   - `v5.1.<v2/v3/v4 wraz z danymi>`: wariant przy świecy (evening.js). Atelier nadal generuje v2–v4.
    - `v4`: to samo co v3 plus 6. pole `('w'|'p')+base64`, czyli przezroczysty obraz podpisu.
    - Starsze linki (v1–v3) muszą dalej działać. Przykłady są w `specs/fixtures/links.json`.
 5. **Poprawki z przeglądu:** układ odbiorcy w poziomie, podgląd na niskich telefonach w trakcie pisania, Home/End w zakładkach, „Wyślij” mieszczący się na ekranie przy 320 px.
@@ -27,7 +28,7 @@ Statyczny PWA w `docs/` (GitHub Pages z `main:/docs`). Bez builda, bez npm: czys
 ## Zasady
 
 - **Service Worker** (`docs/sw.js`):
-  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v10`).
+  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v13`).
   - Nowy plik dopisz do listy w `sw.js`.
 - **Testy:**
   - `python tools/check.py` sprawdza listę plików SW, wymagane id, brak zewnętrznych URL-i i nazwę cache. Uruchom po każdej zmianie.

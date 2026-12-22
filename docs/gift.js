@@ -1,3 +1,4 @@
+import {setEvening} from './evening.js'
 import {renderLetter,startInk,stopInk,visitPages} from './paper.js'
 import {downloadGift} from './keepsake.js'
 import {clearNote,enterLetter} from './ambience.js'
@@ -7,7 +8,7 @@ const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
 const sizes=[3,7,12]
-let size=7,color=0,scene
+let size=7,color=0,evening=0,scene
 let settings=[0,0,0],legacy=false
 const fallback=['Dla Ciebie','Cieszę się, że jesteś!','']
 const values=()=>fields.map((field,i)=>field.value.trim()||fallback[i])
@@ -45,18 +46,49 @@ bindTabs()
 for(const field of fields)field.addEventListener('input',refresh)
 bindExtras(refresh)
 }
+const occasions=[
+ ['Urodziny',7,1,0,[3,0,3],'W dniu Twoich urodzin','Życzę Ci poranków bez pośpiechu, długich rozmów z bliskimi i odwagi do spełnienia tego jednego marzenia, o którym wciąż myślisz. Sto lat!'],
+ ['Rocznica',12,0,1,[2,0,1],'Kochanie,','Z naszych wspólnych dni najbardziej lubię te zwyczajne. Kiedy robimy kawę, opowiadamy sobie sny i jeszcze przez chwilę nigdzie się nie spieszymy. Chcę z Tobą wielu takich poranków.'],
+ ['Przepraszam',3,2,0,[0,1,0],'Dla Ciebie','Przepraszam za moje słowa. Wiem, że sprawiły Ci ból. Chcę Cię wysłuchać i zrozumieć, co mogę naprawić. Odezwij się, kiedy poczujesz, że to dobry moment.'],
+ ['Dzień Matki',7,2,0,[3,0,3],'Kochana Mamo,','Dziękuję za każde „zadzwoń, jak dojedziesz” i za to, że po głosie wiesz, kiedy potrzebuję rozmowy. Dziś te kwiaty są dla Ciebie. Kocham Cię!'],
+ ['Walentynki',12,1,1,[2,0,1],'Moja Miłości,','Kiedy przydarza mi się coś dobrego, od razu myślę o tym, jak Ci to opowiem. Uwielbiam ten moment, kiedy zaczynasz się uśmiechać. Kocham Cię.']
+]
+function bindOccasions(){
+ occasions.forEach(([name,n,c,light,style,to,message])=>{
+   const button=document.createElement('button')
+   button.className='chip'
+   button.textContent=name
+   $('#occasion').append(button)
+   button.onclick=()=>{
+     const written=fields[1].value.trim()
+     if(written&&written!==fallback[1]&&!occasions.some(o=>o[6]===written)&&
+        !confirm('Zestaw „'+name+'” zastąpi Twoją wiadomość. Kontynuować?'))return
+     if(!fields[0].value.trim()||fields[0].value===fallback[0]||occasions.some(o=>o[5]===fields[0].value))fields[0].value=to
+     fields[1].value=message
+     size=n
+     color=c
+     evening=light
+     settings=style.slice()
+     update()
+     refresh()
+     $('#occasionInfo').textContent='Zestaw „'+name+'” wczytany. Treść zmienisz w kroku „List”.'
+   }
+ })
+}
 function update(){
- for(const [id,index] of [['sizes',sizes.indexOf(size)],['colors',color]]){
+ for(const [id,index] of [['sizes',sizes.indexOf(size)],['colors',color],['scenes',evening]]){
    document.querySelectorAll('#'+id+' button').forEach((button,i)=>{
      button.setAttribute('aria-pressed',String(i===index))
      button.onclick=()=>{
        if(id==='sizes')size=sizes[i]
-       else color=i
+       else if(id==='colors')color=i
+       else evening=i
        update()
      }
    })
  }
- scene?.update(size,color)
+ setEvening(evening,color)
+ scene?.update(size,color,evening)
 }
 const order=['flowers','letter','preview']
 let reached=0
@@ -77,7 +109,7 @@ function show(step){
  if(step==='letter')refresh()
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==step
  if(!recipient){
-   if(step==='preview')$('#summary').textContent=size+' '+(size===3?'róże':'róż')+' · '+['Rubin','Pudrowy','Kremowy'][color]
+   if(step==='preview')$('#summary').textContent=size+' '+(size===3?'róże':'róż')+' · '+['Rubin','Pudrowy','Kremowy'][color]+(evening?' · Przy świecy':'')
    $('#url').hidden=true
    $('[role=status]').textContent=''
  }
@@ -87,10 +119,17 @@ function show(step){
 }
 async function loadGift(){
  if(!recipient)return true
- legacy=location.hash.startsWith('#v1.')
+ let hash=location.hash
+ legacy=hash.startsWith('#v1.')
  try{
-  if(!/^#v[1-4]\./.test(location.hash))throw Error()
-  const [payload,...attachments]=location.hash.slice(4).split('.')
+  // v5.1 carries a complete standard gift, including any v3/v4 attachments.
+  if(hash.startsWith('#v5.')){
+    if(!/^#v5\.1\.v[234]\./.test(hash))throw Error()
+    evening=1
+    hash='#'+hash.slice(6)
+  }
+  if(!/^#v[1-4]\./.test(hash))throw Error()
+  const [payload,...attachments]=hash.slice(4).split('.')
   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload),x=>x.charCodeAt(0))))
   if(!Array.isArray(data)||data.length!==(legacy?5:8)||!sizes.includes(data[0])||![0,1,2].includes(data[1])||
     fields.some((f,i)=>typeof data[i+2]!=='string'||data[i+2].length>f.maxLength))throw Error()
@@ -98,7 +137,7 @@ async function loadGift(){
     if(data.slice(5).some((n,i)=>!Number.isInteger(n)||n<0||n>=[4,3,4][i]))throw Error()
     settings=data.slice(5)
   }
-  if(/^#v[34]\./.test(location.hash))await extras.restore(decodeURIComponent(attachments.join('.')),location.hash.slice(1,3))
+  if(/^#v[34]\./.test(hash))await extras.restore(decodeURIComponent(attachments.join('.')),hash.slice(1,3))
   size=data[0]
   color=data[1]
   fields.forEach((f,i)=>f.value=data[i+2])
@@ -279,6 +318,7 @@ function giftURL(){
  const attachments=extras.serialize()
  const payload=btoa(String.fromCharCode(...bytes))
  url.hash=attachments?extras.version+'.'+payload+'.'+attachments:'v2.'+payload
+ if(evening)url.hash="v5.1."+url.hash.slice(1)
  return url
 }
 if(recipient){
@@ -294,6 +334,7 @@ if(recipient){
  label()
  document.onfullscreenchange=label
 }else{
+bindOccasions()
 $('#install').onclick=()=>$('#guide').showModal()
 $('#inspect').onclick=()=>window.open(giftURL().href,'_blank','noopener,noreferrer')
 async function copyLink(){
