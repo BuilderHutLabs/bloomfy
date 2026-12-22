@@ -553,7 +553,7 @@ function draw(){
 let letter={mode:0,open:0,angle:0},noteRect=null,lifted=null,letterHidden=false
 // Step 0 sits beside the ribbon tails rather than behind them.
 const LEAN_OFFSET=4,KNOT=V(0,-4.37,1.2)
-const ray=new T.Raycaster(),still=matchMedia('(prefers-reduced-motion: reduce)')
+const ray=new T.Raycaster()
 function poseLetter(){
  const {envelope,tag,tagCard,thread,note}=letterObjects
  envelope.visible=letter.mode===1&&!letterHidden

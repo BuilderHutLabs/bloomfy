@@ -22,7 +22,7 @@ W katalogu repozytorium wykonaj `python -m http.server 8080 --directory docs --b
 
 GitHub Pages publikuje katalog `docs` z gałęzi `main`. Przy każdej zmianie plików zwiększ wersję pamięci podręcznej w `docs/sw.js`. Wszystkie style są w `docs/bloomfy.css`.
 
-`python tools/check.py` sprawdza statycznie, czy pliki z listy pamięci podręcznej istnieją, czy strony mają wymagane identyfikatory i czy nie odwołują się do zewnętrznych adresów. `tools/make_assets.py` jednorazowo generuje fonty woff2 i ikony z pobranych plików OFL. Testy: `node --test tools/inkphoto.test.mjs tools/letterplace.test.mjs`. Projekt redesignu i makiety są w katalogu `specs/`.
+`python tools/check.py` sprawdza statycznie, czy pliki z listy pamięci podręcznej istnieją, czy strony mają wymagane identyfikatory i czy nie odwołują się do zewnętrznych adresów. `tools/make_assets.py` jednorazowo generuje fonty woff2 i ikony z pobranych plików OFL. Testy: `node --test tools/*.test.mjs` (w tym sprawdzenie składni wszystkich modułów w `docs/`). Projekt redesignu i makiety są w katalogu `specs/`.
 
 ## Wersja mobilna
 

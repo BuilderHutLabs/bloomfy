@@ -32,11 +32,11 @@ Liście i gipsówkę generuje docs/greenery.js, ze stałym ziarnem dla danego ro
 ## Zasady
 
 - **Service Worker** (`docs/sw.js`):
-  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v43`).
+  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v44`).
   - Nowy plik dopisz do listy w `sw.js`.
 - **Testy:**
   - `python tools/check.py` sprawdza listę plików SW, wymagane id, brak zewnętrznych URL-i i nazwę cache. Uruchom po każdej zmianie.
-  - `node --test tools/inkphoto.test.mjs tools/letterplace.test.mjs` po zmianach w `inkphoto.js` lub `letterplace.js`.
+  - `node --test tools/*.test.mjs` po każdej zmianie w `docs/*.js`. `syntax.test.mjs` parsuje każdy skrypt jako moduł ES: błąd składni (np. zdublowany `const` po scaleniu) po cichu przełącza stronę na nieruchomy podgląd 2D. Samo `node --check plik.js` tego nie wykrywa.
 - **Bez zewnętrznych zasobów:** żadnych CDN-ów i zewnętrznych fontów. Wszystko leży lokalnie w `docs/`.
 - **Format linku:** zmiana formatu to nowa wersja (`v5`…). Starego parsowania się nie zmienia.
 - **Teksty w UI** są po polsku.
