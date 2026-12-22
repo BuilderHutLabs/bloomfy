@@ -1,3 +1,4 @@
+import {photoCenter} from './letterplace.js'
 import {icon} from './icons.js'
 import * as T from './three.js'
 import {extras,signature,showAttachments,embellish} from './extras.js'
@@ -246,9 +247,8 @@ function draw(exportOnly=false){
      const photo=extras.photo
      const scale=Math.min(354/photo.width,218/photo.height)
      const w=photo.width*scale,h=photo.height*scale
-     // Lift the photo into unused space without moving the text or covering the header.
-     const lift=Math.min(80,Math.max(0,y-180))
-     ctx.save();ctx.translate(450,y+row.height/2-lift);ctx.rotate(-.05)
+     const [cx,cy]=photoCenter(extras.position,w,h,y,row.height)
+     ctx.save();ctx.translate(cx,cy);ctx.rotate(-.05)
      ctx.shadowColor='#43261750';ctx.shadowBlur=14;ctx.shadowOffsetY=6
      ctx.fillStyle='#fffcf6';ctx.fillRect(-w/2-12,-h/2-13,w+24,h+35)
      ctx.shadowColor='transparent';ctx.drawImage(photo,-w/2,-h/2,w,h)

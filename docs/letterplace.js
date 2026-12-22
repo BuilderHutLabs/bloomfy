@@ -39,3 +39,25 @@ export function aroundBouquet(angle,radius,y){
 export function hintFor(_letter,read){
  return read?'Przeczytaj ponownie':'Przeczytaj list'
 }
+
+// v8 wraps a photo gift, keeping the scene and attachments in their original format.
+export const defaultPhoto=Object.freeze({align:1,height:70})
+export function photoPrefix({align,height}){
+ return 'v8.'+align+height+'.'
+}
+export function parsePhoto(hash){
+ if(!hash.startsWith('#v8.'))return {position:null,rest:hash}
+ const match=hash.match(/^#v8\.([012])(100|[1-9]?\d)\.(?=v[3-7]\.)/)
+ if(!match)throw Error('Bad photo position')
+ return {position:{align:Number(match[1]),height:Number(match[2])},rest:'#'+hash.slice(match[0].length)}
+}
+
+// Coordinates on the 900 x 1200 sheet. Only use space above the greeting.
+export function photoCenter(position,width,height,top,rowHeight){
+ const center=top+rowHeight/2
+ if(!position)return [450,center-Math.min(80,Math.max(0,top-180))]
+ const x=450+(position.align-1)*(305-width/2)
+ const highest=180+height/2+32
+ const lowest=center+Math.max(0,(218-height)/2)
+ return [x,lowest-Math.max(0,lowest-highest)*position.height/100]
+}

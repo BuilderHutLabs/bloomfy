@@ -1,11 +1,14 @@
+import {defaultPhoto} from './letterplace.js'
 import {icon} from './icons.js'
 import {extractInk,inkBox,cropRgba,trimToInk,dragCrop,fitBox} from './inkphoto.js'
 const $=s=>document.querySelector(s)
 const pad=$('#pad')
+let position=defaultPhoto
 let strokes=[],photo=null,sprig=0,initials='',inked=null
 const letter=/^[A-ZĄĆĘŁŃÓŚŹŻ]{0,2}$/
 export const extras={
  get photo(){return photo},
+ get position(){return position},
  get initials(){return initials},
  get signed(){return strokes.length>0||!!inked},
  get version(){return inked?'v4':'v3'},
@@ -16,7 +19,7 @@ export const extras={
    if(inked)fields.push((inked.src.startsWith('data:image/webp')?'w':'p')+inked.src.split(',')[1])
    return fields.join('.')
  },
- async restore(data,version='v3'){
+ async restore(data,version='v3',placement=null){
    const [flowers,seal,packed,picture,format,...rest]=data.split('.')
    const ink=version==='v4'?rest.shift():''
    if(version==='v4'&&!/^[wp][A-Za-z0-9+/]+=*$/.test(ink||''))throw Error()
@@ -27,6 +30,8 @@ export const extras={
    if(image&&(image.width>480||image.height>480))throw Error()
    const inkImage=ink?await decode('data:image/'+(ink[0]==='w'?'webp':'png')+';base64,'+ink.slice(1)):null
    if(inkImage&&(inkImage.width>640||inkImage.height>200))throw Error()
+   if(placement&&!image)throw Error('Missing photo')
+   position=placement
    photo=image;strokes=paths;sprig=Number(flowers);initials=seal;inked=inkImage
    stamp()
  }
@@ -120,8 +125,18 @@ export function bindExtras(refresh){
    initials=e.target.value.toUpperCase().replace(/[^A-ZĄĆĘŁŃÓŚŹŻ]/g,'').slice(0,2)
    e.target.value=initials;changed()
  }
+ const place=$('#photoPlace'),slider=$('#photoHeight')
+ const align=[...document.querySelectorAll('#photoAlign button')]
+ function positionPhoto(next){
+   position=next
+   slider.value=position.height
+   align.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===position.align)))
+   refresh()
+ }
+ align.forEach((button,i)=>button.onclick=()=>positionPhoto({...position,align:i}))
+ slider.oninput=()=>positionPhoto({...position,height:slider.valueAsNumber})
  const file=$('#photo'),info=$('#photoInfo'),remove=$('#removePhoto'),next=$('[data-go=preview]')
- remove.onclick=()=>{version++;photo=null;file.value='';remove.hidden=true;next.disabled=false;info.textContent='Zdjęcie usunięte.';changed()}
+ remove.onclick=()=>{version++;photo=null;place.hidden=true;position=defaultPhoto;file.value='';remove.hidden=true;next.disabled=false;info.textContent='Zdjęcie usunięte.';changed()}
  file.onchange=async()=>{
    const selection=file.files[0]
    if(!selection)return
@@ -144,7 +159,9 @@ export function bindExtras(refresh){
      }while(src.length>22000)
      const img=await decode(src)
      if(key!==version)return
-     photo=img;remove.hidden=false;info.textContent='Zdjęcie dodane do pierwszej strony.';changed()
+     photo=img;remove.hidden=false;place.hidden=false
+     info.textContent='Zdjęcie dodane do pierwszej strony.'
+     stamp();positionPhoto(position)
    }catch{if(key===version)info.textContent='Nie udało się dodać zdjęcia. Wybierz JPG, PNG lub WebP.'}
    finally{URL.revokeObjectURL(url);if(key===version){next.disabled=false;file.value=''}}
  }

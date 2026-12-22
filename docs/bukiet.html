@@ -71,6 +71,11 @@
 <label class="btn btn--ghost attach__pick">Wybierz<input id="photo" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <button id="removePhoto" class="btn btn--ghost" hidden>Usuń</button>
 </div>
+<fieldset class="group" id="photoPlace" hidden>
+<legend>Położenie zdjęcia</legend>
+<div class="segmented" id="photoAlign"><button>Z lewej</button><button>Na środku</button><button>Z prawej</button></div>
+<label class="photo-height"><span>Niżej</span><input id="photoHeight" type="range" min="0" max="100" step="1" aria-label="Wysokość zdjęcia na kartce"><span>Wyżej</span></label>
+</fieldset>
 <fieldset class="group"><legend>Suszone kwiaty</legend><div class="chips" id="sprig"><button class="chip">Bez</button><button class="chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23V9" stroke="#8A9A82" stroke-width="1.6" fill="none"/><ellipse cx="12" cy="6" rx="2.6" ry="5" fill="#9C8BC4"/></svg>Lawenda</button><button class="chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff" stroke="#C9B8A6"><circle cx="12" cy="5" r="3.5"/><circle cx="19" cy="12" r="3.5"/><circle cx="12" cy="19" r="3.5"/><circle cx="5" cy="12" r="3.5"/></g><circle cx="12" cy="12" r="3.5" fill="#F2C14E"/></svg>Rumianek</button></div></fieldset>
 <div class="seal-row"><span class="seal-preview" id="sealPreview" aria-hidden="true"></span><label for="initials">Inicjały na pieczęci</label><input id="initials" maxlength="2" placeholder="AO" autocomplete="off"></div>
 <div class="field sig">

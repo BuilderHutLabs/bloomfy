@@ -5,7 +5,7 @@ import {bindGallery} from './gallery.js'
 import {enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
-import {DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
+import {parsePhoto,photoPrefix,DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
@@ -216,6 +216,8 @@ async function loadGift(){
  legacy=hash.startsWith('#v1.')
  try{
   // v7 adds the letter's place to the v6 scene; the rest is a standard gift.
+  const {position,rest}=parsePhoto(hash)
+  hash=rest
   const placed=parseV7(hash)
   if(placed){
     evening=placed.evening
@@ -242,7 +244,8 @@ async function loadGift(){
     if(data.slice(5).some((n,i)=>!Number.isInteger(n)||n<0||n>=[4,3,4][i]))throw Error()
     settings=data.slice(5)
   }
-  if(/^#v[34]\./.test(hash))await extras.restore(decodeURIComponent(attachments.join('.')),hash.slice(1,3))
+  if(position&&!/^#v[34]\./.test(hash))throw Error()
+  if(/^#v[34]\./.test(hash))await extras.restore(decodeURIComponent(attachments.join('.')),hash.slice(1,3),position)
   size=data[0]
   color=placed?placed.color:custom?Number(custom[2]):data[1]
   wrap=placed?placed.wrap:custom?Number(custom[3]):0
@@ -513,6 +516,7 @@ function giftURL(){
  if(!isDefaultLetter(shown))url.hash=v7Prefix({evening,color,wrap,ribbon},shown)+url.hash.slice(1)
  else if(color>2||wrap||ribbon!==color)url.hash='v6.'+evening+color+wrap+ribbon+'.'+url.hash.slice(1)
  else if(evening)url.hash="v5.1."+url.hash.slice(1)
+ if(shown.mode&&extras.photo)url.hash=photoPrefix(extras.position)+url.hash.slice(1)
  return url
 }
 if(recipient){
