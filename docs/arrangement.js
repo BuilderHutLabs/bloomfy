@@ -5,7 +5,13 @@ const {sin,cos,PI}=Math,tau=2*PI,up=V(0,1,0)
 const polar=(a,r,y)=>V(r*sin(a),y,r*cos(a))
 const offsets={
  7:[[0,.49,.35],[0,0,0],[.15,0,0],[.38,.05,-.55],[-.16,-.02,-.52],[-.16,0,.12]],
- 12:[[.15,.54,.08],[0,.28,.05],[-.22,.72,-.18],[.09,0,.19],[0,0,0],[.27,-.11,.22],[.18,.27,-.68],[-.36,-.09,-.36],[-.38,-.16,-.63],[-.39,-.15,.05],[0,0,0],[-.14,0,.22]]
+ 12:[[.15,.54,.08],[0,.28,.05],[-.22,.72,-.18],[.22,0,.31],[0,0,0],[.27,-.11,.22],[.18,.27,-.68],[-.36,-.09,-.36],[-.38,-.16,-.63],[-.39,-.15,.05],[0,0,0],[-.14,0,.22]]
+}
+// Seat the heads below the spray tips, allowing extra clearance at the front rim.
+const drop={
+ 3:[.32,.49,.59],
+ 7:[.6,.47,.47,.57,.58,.5,.61],
+ 12:[.6,.6,.62,0,.36,.4,.53,.52,.56,.62,.4,.29]
 }
 export const bouquetRadius=count=>({3:2.88,7:3.57,12:4.22}[count])
 export function arrangeRoses(count,heads,add){
@@ -24,10 +30,12 @@ export function arrangeRoses(count,heads,add){
    // Reserve space around the petals before placing the sprays.
    const radius={Bud:.77,Half:1.04,Open:1.44}[type]*scale
    const center=V(0,1.12*scale,0).applyQuaternion(o.quaternion).add(p)
-   crowns.push({center,radius})
+   const index=crowns.length
+   crowns.push({center,radius,drop:drop[count][index]})
    // Keep the original spray anchors and seed sequence when spacing roses.
-   const shift=offsets[count]?.[crowns.length-1]
+   const shift=offsets[count]?.[index]
    if(shift)o.position.add(V(...shift))
+   o.position.y-=drop[count][index]
    add(o,polar(a,.07,-4.58),o.position.clone().add(V(0,.13,0)))
  }
  if(count===3){

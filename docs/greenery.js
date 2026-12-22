@@ -178,12 +178,14 @@ export function greenery(R,count,mesh,crowns,fit){
    return at
  }
  // Serrated rose leaflets, waxy oval eucalyptus and narrow paired spray leaves.
- function blade(kind,base,a,length,width,lift){
+ function blade(kind,at,anchor,a,length,width,lift){
    const color=greens[kind][Math.floor(rand()*4)]
    const roll=rand()*1.45-.72,bend=(rand()-.5)*.38,phase=rand()*tau
    const droop=length*(.13+.2*rand())
    const tint=.84+.32*rand()
-   pending.push((target,turn=0,tilt=0,twist=0)=>{
+   pending.push((target,turn=0,tilt=0,twist=0,slide=0)=>{
+     // Move a crowded leaf along its own stem without detaching its base.
+     const base=at(Math.min(1,anchor+slide))
      drawBlade(target,kind,base,a+turn,length,width,lift+tilt*length,color,roll+twist,bend,phase,droop,tint)
    })
  }
@@ -214,27 +216,42 @@ export function greenery(R,count,mesh,crowns,fit){
      }
    }
  }
+ // Pull crowded stems down and inward beneath the lowered flower heads.
+ // The falloff leaves the taller sprays in the gaps between roses intact.
+ function settle(tip,outer=false){
+   let depth=0
+   for(const c of crowns){
+     const x=tip.x-c.center.x,z=tip.z-c.center.z
+     const weight=T.MathUtils.smoothstep(Math.hypot(x,z)/c.radius,.95,1.68)
+     depth=Math.max(depth,c.drop*(1-weight))
+   }
+   const shift=V(-tip.x,0,-tip.z).normalize().multiplyScalar((outer ? .88 : .25)*depth)
+   shift.y=-(outer ? .94 : .62)*depth
+   return shift
+ }
  // Lower the front collar where a full bloom leans over the paper.
  const lower=a=>count===3 ? .59*Math.max(0,cos(a))**3 : 0
  for(let i=0;i<18;i++){
    const a=tau*(i+.22)/18
    const top=radial(a,R*(.68+.09*sin(i*7)),.82-.58*cos(a)+.21*sin(i*4)-lower(a))
+   top.add(settle(top))
    const at=branch(radial(a,.41,-2.4),top,.037,.014,bark,radial(a+PI/2,.12,0))
-   for(let j=0;j<3;j++)blade(0,at(.56+.22*j),a+[1.24,-1.21,.42][j],.7+.26*rand(),.32+.12*rand(),.58+.42*rand())
+   for(let j=0;j<3;j++)blade(0,at,.56+.22*j,a+[1.24,-1.21,.42][j],.7+.26*rand(),.32+.12*rand(),.58+.42*rand())
  }
  for(let i=0;i<19;i++){
    const a=tau*(i+.56)/19
    // Keep the front eucalyptus inside the tall fold of the large wrapper.
    const inset=count===12&&i===18 ? .49 : 0
    const tip=radial(a,R-.34-inset-(i%2)*.98+.15*sin(i*7),1.36-.9*cos(a)-(i%2)*.5+.34*sin(i*2)-lower(a))
+   if(!inset)tip.add(settle(tip,i%2===0))
    const at=branch(radial(a,.48,-2.5),tip,.031,.011,sage,radial(a+PI,.16,.17))
    for(let j=0;j<3;j++){
      for(const side of [-1,1]){
        const dir=a+side*(1.12+.32*rand())+.34*sin(j*3+i)
-       blade(1,at(.58+.18*j+side*.009),dir,.57+.22*rand(),.19+rand()*.1,.28+.36*rand())
+       blade(1,at,.58+.18*j+side*.009,dir,.57+.22*rand(),.19+rand()*.1,.28+.36*rand())
      }
    }
-   blade(1,tip,a+.51,.39,.17,.48)
+   blade(1,at,1,a+.51,.39,.17,.48)
  }
  // Preserve the original draws from rand() so added folds and stamens
  // cannot move later branches in a previously shared arrangement.
@@ -374,11 +391,14 @@ export function greenery(R,count,mesh,crowns,fit){
    const base=radial(a,R*.22,-2.36)
    // Shorten individual sprays that would emerge through a rose.
    for(let j=0;j<7&&crowns.some(c=>tip.distanceTo(c.center)<c.radius+.13);j++)tip.lerp(base,.075)
+   const shift=settle(tip,true)
+   tip.add(shift)
+   base.add(shift)
    const at=branch(base,tip,.025,.009,herb,radial(a+2.42,.26,.18),7)
    for(let j=0;j<4;j++){
      const p=at(.62+j*.115),s=j%2?1:-1
      const dir=a+s*(1.08+rand()*.45)
-     for(const sign of [-1,1])blade(2,at(.62+j*.115+sign*.009),a+sign*1.35,.49-.063*j,.077-.01*j,.49-.07*j)
+     for(const sign of [-1,1])blade(2,at,.62+j*.115+sign*.009,a+sign*1.35,.49-.063*j,.077-.01*j,.49-.07*j)
      const end=p.clone().add(radial(dir,.46-.07*j,.29+.16*rand()))
      const fork=branch(p,end,.012,.006,herb,radial(dir,.06,-.035),3)
      for(let k=0;k<3;k++){
@@ -386,7 +406,9 @@ export function greenery(R,count,mesh,crowns,fit){
        const toward=radial(dir+(k-1)*1.75,.13+.14*rand(),.13+.19*rand())
        const head=q.clone().add(toward)
        const bud=rand()<.22
-       if(crowns.some(c=>head.distanceTo(c.center)<c.radius+.095))continue
+       // Test the original anchor to preserve floret counts and random draws.
+       const anchor=head.clone().sub(shift)
+       if(crowns.some(c=>anchor.distanceTo(c.center)<c.radius+.095))continue
        const stem=branch(q,head,.007,.004,sage,radial(dir,.024,-.016),2)
        floret(head,toward.addScaledVector(up,.04),bud ? .061:.092+.044*rand(),bud,stem,q)
      }
@@ -399,8 +421,8 @@ export function greenery(R,count,mesh,crowns,fit){
      const at=branch(V(.27*side,-2.8,.47),V(.18*side,1.53,2.29),.033,.012,bark,V(.14*side,.06,.18))
      for(let j=0;j<4;j++){
        const p=at(.62+j*.12)
-       blade(0,p,side*(j%2?1.67:-1.17),.66,.33,.51)
-       blade(1,p,side*.37,.51,.22,.33)
+       blade(0,at,.62+j*.12,side*(j%2?1.67:-1.17),.66,.33,.51)
+       blade(1,at,.62+j*.12,side*.37,.51,.22,.33)
        if(j===3&&side===1){
          for(let k=0;k<4;k++){
            const tip=p.clone().add(V(side*(.135*cos(k*2)-.058),.07+.097*k,.23+.14*sin(k*2)))

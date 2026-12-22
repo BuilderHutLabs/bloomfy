@@ -90,12 +90,17 @@ const choices=[]
 for(const a of [0,.28,-.28,.6,-.6,.96,-.96])
  for(const b of [0,.28,-.28,.62,-.62,-.96])
    for(const c of [0,.56,-.56])choices.push([a,b,c])
-const penalty=([a,b,c])=>a*a+b*b+c*c*.4
+const penalty=([a,b,c,slide=0])=>a*a+b*b+c*c*.4+12*slide*slide
 choices.sort((a,b)=>penalty(a)-penalty(b))
 // Only use a larger bend when every gentle option intersects something.
 for(const a of [0,.45,-.45,1.22,-1.22])
  for(const b of [0,.88,-.75])
    for(const c of [-1,1])choices.push([a,b,c])
+// Alternative attachment points help when the base itself is inside a rose.
+const leafChoices=choices.slice()
+for(const slide of [-.04,.04,-.085,-.14,-.205])
+ for(const pose of choices.slice(0,32))leafChoices.push([...pose,slide])
+leafChoices.sort((a,b)=>penalty(a)-penalty(b))
 const result={},sprays={}
 for(const count of [3,7,12]){
  const R=bouquetRadius(count),paper=paperTree(R)
@@ -108,7 +113,7 @@ for(const count of [3,7,12]){
  })
  const pairs=[]
  roses.forEach((a,i)=>roses.slice(0,i).forEach((b,j)=>{if(crosses(a,b))pairs.push([j,i])}))
- if(process.argv.includes("--roses")){console.log(count,pairs);continue}
+ if(process.argv.includes("--roses")){console.log(count,pairs,"paper",roses.map((r,i)=>crosses(r,paper)?i:null).filter(i=>i!==null));continue}
  const placed=[]
  sprays[count]={}
  let florets
@@ -132,7 +137,7 @@ for(const count of [3,7,12]){
    flowers(g){florets=tree(g)},
    leaf(build){
      let best=Infinity,selected,candidate
-     for(const params of choices){
+     for(const params of leafChoices){
        const blade=tree(build(params))
        let cost=penalty(params)
        if(crosses(blade,paper))cost+=30
@@ -156,4 +161,4 @@ for(const count of [3,7,12]){
  console.log(count,angles.length,'leaves, rose overlaps',pairs)
 }
 if(!process.argv.includes("--roses"))writeFileSync(new URL('../docs/spacing.js',import.meta.url),
- '// Generated with node tools/fit-plants.mjs. Entries are [turn, lift, roll] or null for unchanged leaves.\nexport const leafAngles='+JSON.stringify(result)+'\nexport const sprayAngles='+JSON.stringify(sprays)+'\n')
+ '// Generated with node tools/fit-plants.mjs. Entries are [turn, lift, roll, optional stem offset] or null for unchanged leaves.\nexport const leafAngles='+JSON.stringify(result)+'\nexport const sprayAngles='+JSON.stringify(sprays)+'\n')
