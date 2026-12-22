@@ -337,7 +337,7 @@ function displayLetter(){
  skipButton.hidden=true
  const parts=values()
  // With the 3D scene the dimmed bouquet stays visible behind the letter.
- const inScene=!!scene?.liftLetter
+ const inScene=recipient&&!!scene?.liftLetter
  dialog.classList.toggle('inScene',inScene)
  // The dialog's backdrop takes over the dimming from the stage.
  $('.studio').classList.remove('ceremony','leaving')
@@ -436,13 +436,17 @@ const animating=()=>!!openTimer||$('.studio').classList.contains('showing')
 $('.studio').addEventListener('pointerdown',()=>{if(animating())skipAnimation()},true)
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&animating())skipAnimation()})
 $('#finish').onclick=finishWriting
+// A tap skips handwriting without adding a permanent control over the page.
+dialog.addEventListener('click',e=>{
+ if(!$('#finish').hidden&&e.target.closest('#surface,article,.pagebar'))finishWriting()
+})
 dialog.onclose=async()=>{
  read=true
  finishWriting()
  garden.replaceChildren()
  placeLetter()
  dialog.classList.remove('fade')
- if(dialog.classList.contains('inScene')){
+ if(scene?.restLetter){
    const studio=$('.studio')
    studio.classList.add('ceremony','leaving')
    putting=true

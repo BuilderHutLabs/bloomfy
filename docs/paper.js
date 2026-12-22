@@ -194,7 +194,9 @@ try{
    if(!w||!h)return
    renderer.setSize(w,h)
    camera.aspect=w/h
-   camera.position.z=Math.max(2.24,1.74/camera.aspect)/Math.tan(16*PI/180)
+   const reading=$('#sheetSlot').contains(panel)
+   const fit=reading?Math.max(2.14,1.62/camera.aspect):Math.max(2.24,1.74/camera.aspect)
+   camera.position.z=fit/Math.tan(16*PI/180)
    camera.updateProjectionMatrix()
    paint()
  }).observe($('#surface'))
@@ -338,6 +340,7 @@ export function renderLetter(text,settings,reading=false){
  parts=text;style=settings;page=0
  if(reading)showAttachments(inks[style[2]])
  const host=reading?$('#sheetSlot'):$('#desk')
+ download.innerHTML=icon('download')+(reading?'Strona listu · PNG':'PNG')
  if(reading)$('#switchView').after(download)
  else {download.hidden=false;panel.querySelector('.pagebar').append(download)}
  if(panel.parentNode!==host){
@@ -354,6 +357,7 @@ export function renderLetter(text,settings,reading=false){
    }
    shape()
  }
+ if(reading&&renderer)mesh.rotation.set(.012,-.025,-.008)
  document.body.dataset.paper=theme
  $('#reading').style.setProperty('--pen',inks[style[2]])
  $('#reading').style.setProperty('--face',fonts[style[1]])

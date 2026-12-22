@@ -6,12 +6,38 @@ const garden=document.querySelector('#garden')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const tilt=document.createElement('button')
 tilt.id='tilt'
-tilt.className='pill-btn';tilt.textContent='Włącz przechylanie'
+tilt.textContent='Włącz przechylanie'
 tilt.setAttribute('aria-pressed','false')
 const status=document.createElement('small')
 status.id='sensorStatus'
 status.setAttribute('role','status')
-dialog.append(tilt,status)
+const tools=dialog.querySelector('.letter-tools')
+const toggle=tools.querySelector('[aria-controls]')
+const options=tools.querySelector('#letterOptions')
+toggle.onclick=()=>{
+ options.hidden=!options.hidden
+ toggle.setAttribute('aria-expanded',String(!options.hidden))
+}
+tools.querySelector('[data-pdf]').before(tilt)
+dialog.append(status)
+function closeTools(focus=false){
+ if(options.hidden)return
+ options.hidden=true
+ toggle.setAttribute('aria-expanded','false')
+ if(focus)toggle.focus({preventScroll:true})
+}
+dialog.addEventListener('pointerdown',e=>{
+ if(!tools.contains(e.target))closeTools()
+})
+options.addEventListener('click',e=>{
+ if(e.target.closest('button'))closeTools(true)
+})
+dialog.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!options.hidden){
+   e.preventDefault()
+   closeTools(true)
+ }
+})
 let hideTimer,permissionTimer,session=0,origin,tracking=false,returning=false
 let frame=0,x=0,y=0,targetX=0,targetY=0
 const clamp=n=>Math.min(1,Math.max(-1,n))
@@ -23,7 +49,7 @@ function wake(){
  if(motion.matches)return
  hideTimer=setTimeout(()=>{
    if(!dialog.open)return
-   if(!dialog.querySelector('#finish').hidden||dialog.querySelector('button:focus-visible')||dialog.querySelector('[data-pdf]:disabled')){
+   if(!options.hidden||dialog.querySelector(':focus-visible:not(dialog)')||dialog.querySelector('[data-pdf]:disabled')){
      wake()
      return
    }
@@ -113,6 +139,7 @@ export function enterLetter(color){
  wake()
 }
 function cleanup(){
+ closeTools()
  clearTimeout(hideTimer)
  disableTilt()
  dialog.classList.remove('quiet','returning')
@@ -128,6 +155,7 @@ motion.addEventListener('change',()=>{
 window.addEventListener('pagehide',disableTilt)
 async function putDown(event){
  event.preventDefault()
+ if(event.type==='cancel'&&!options.hidden){closeTools(true);return}
  if(returning)return
  returning=true
  clearTimeout(hideTimer)
