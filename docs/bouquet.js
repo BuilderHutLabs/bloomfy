@@ -1,3 +1,5 @@
+import {arrangeRoses,bouquetRadius} from './arrangement.js'
+import {paperSheets} from './wrapping.js'
 import * as T from './three.js'
 import {GLTFLoader} from './loader.js'
 import {OrbitControls} from './orbit.js'
@@ -54,10 +56,14 @@ function illuminate(evening){
 }
 // Scatter light through the back of thin surfaces. Use the actual lights
 // in view space, so rotating the camera doesn't rotate the light source.
-function translucent(mat,rose){
- mat.customProgramCacheKey=()=>rose?'rose-velvet':'leaf-blade'
+function translucent(mat,rose,gyps=false){
+ mat.customProgramCacheKey=()=>rose?'rose-velvet':gyps?'ivory-petal':'leaf-blade'
  mat.onBeforeCompile=shader=>{
-   const scatter=rose?`
+   const scatter=gyps?`
+     float edge=smoothstep(.22,1.,vMapUv.y);
+     outgoingLight+=diffuseColor.rgb*backlight*(.12+.26*edge);
+     outgoingLight+=vec3(.045,.044,.042)*edge;
+   `:rose?`
      float lip=1.-smoothstep(.0,.28,vNormalMapUv.y);
      float velvet=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
      outgoingLight-=totalSpecular*.32;
@@ -155,11 +161,13 @@ function surface(n,m,fn,mat){
  g.computeVertexNormals()
  return mesh(g,mat)
 }
-function line(a,b,r,mat=stem){
- const obj=mesh(new T.CylinderGeometry(r*.86,r,a.distanceTo(b),7),mat)
- obj.position.lerpVectors(a,b,.5)
- obj.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize())
- return obj
+function roseStem(start,end){
+ // Gather the stems under the ribbon, then open out inside the wrapper.
+ surface(10,8,(t,v)=>{
+   const p=start.clone().lerp(end,t*t*(2-t))
+   p.y=start.y+(end.y-start.y)*t
+   return p.add(polar(v*tau,.065*(1-.14*t),0))
+ },stem)
 }
 function polar(a,r,y){return V(r*sin(a),y,r*cos(a))}
 // A tile of fine fibres in paper, or closely spaced threads in satin.
@@ -193,30 +201,11 @@ satin.map=weave(true)
 satin.sheen=.68
 satin.roughness=.29
 function wrapping(R){
- // Stagger the corners of overlapping sheets, gathered at the waist.
- for(let layer=0;layer<3;layer++){
-   const n=layer===1?6:5
-   for(let j=0;j<n;j++){
-     const phase=j*2.39+layer*1.72
-     const sheet=(t,v)=>{
-       const u=2*t-1
-       const a=tau*(j+.5)/n+layer*.57+u*(PI/n+.115)+(.17+.08*sin(phase))*v
-       const corner=1-Math.abs(u-.19*sin(phase))
-       const crease=.093*sin(3*PI*t+phase)+.042*sin(7*PI*t+.6*phase)
-       const h=4.18-layer*.44-1.1*cos(a)+Math.max(0,R-2.85)*1.12*Math.max(0,cos(a))**3
-       const height=h+.14*layer*Math.max(0,cos(a))**4+.91*corner+.19*sin(phase)+.14*u+.06*sin(4*PI*t)
-       const radius=.49+layer*.042+(R+.225*layer-.8)*v**1.95
-         +crease*(.44+.74*v)+(.19*corner+.15*u)*v**4
-       return polar(a,radius,-4.42+height*v)
-     }
-     surface(32,16,sheet,paper[layer])
-     surface(32,1,(t,v)=>sheet(t,1+.005*v),gold)
-   }
- }
+ paperSheets(R,surface,polar,paper,gold)
  surface(160,12,(t,v)=>{
    const a=t*tau+.12*v
    const gather=.15*sin(a*11)+.052*sin(a*22+.6)+.047*cos(a*7)
-   return polar(a,.56+.75*v+gather*(.23+v),-4.4-v*(2.2+.22*sin(t*tau*5)+.1*cos(a*8)))
+   return polar(a,.56+.75*v+gather*(.23+v),-4.43-v*(2.2+.22*sin(t*tau*5)+.1*cos(a*8)))
  },paper[2])
  surface(96,10,(t,v)=>polar(t*tau,.705+.035*sin(v*PI)+.015*cos(5*PI*v+t*tau),-4.72+.65*v+.04*sin(t*tau*2)),satin)
  // Both sides of each loop return to the knot. The ribbon narrows and
@@ -271,42 +260,17 @@ function batch(){
 function arrange(){
  for(const o of bouquet.children)if(o.isMesh)o.geometry.dispose()
  bouquet.clear()
- const R={3:2.88,7:3.57,12:4.22}[count]
+ const R=bouquetRadius(count)
  wrapping(R)
  batch()
- const crowns=[]
- function flower(type,a,r,y,scale,twist){
-   const o=gltf.scene.getObjectByName(type).clone()
-   const p=polar(a,r,y)
-   o.position.copy(p)
-   o.scale.set(scale*(1+.045*sin(twist*3)),scale,scale*(1-.04*sin(twist*3)))
-   o.quaternion.setFromUnitVectors(up,polar(a,r*.16,1).normalize())
-   o.rotateOnWorldAxis(V(1,0,0),.41-.19*cos(a)+.075*sin(twist*5))
-   o.rotateOnWorldAxis(V(0,0,1),.09*cos(twist*3))
-   o.rotateY(twist)
+ const crowns=arrangeRoses(count,gltf.scene,(o,start,end)=>{
    o.traverse(child=>{if(child.isMesh&&child.material.name!=='Dew')child.castShadow=child.receiveShadow=true})
    bouquet.add(o)
-   // Reserve space around the petals before placing the sprays.
-   const radius={Bud:.77,Half:1.04,Open:1.44}[type]*scale
-   const center=V(0,1.12*scale,0).applyQuaternion(o.quaternion).add(p)
-   crowns.push({center,radius})
-   line(polar(a,.07,-4.58),p.clone().add(V(0,.13,0)),.065)
- }
- if(count===3){
-   flower('Open',0,1.12,.54,.91,.2)
-   flower('Half',-2.12,1.76,1.16,1.04,-.2)
-   flower('Bud',2.08,1.93,1.58,1.22,.7)
- }else{
-   if(count===7)flower('Open',0,0,1.36,.89,1)
-   else for(let j=0;j<3;j++)flower(j===1?'Half':'Open',j*tau/3+.12,1.39,1.24+.12*j,.77,j)
-   const n=count===7?6:9
-   for(let j=0;j<n;j++){
-     const a=tau*(j+.43)/n+.058*sin(j*4.3)+(count===7?.24:0)
-     flower(['Half','Bud','Half','Open','Bud','Half','Bud','Half','Bud'][j],a,R-1.23+.14*cos(j*2.7),1.24-.67*cos(a)+.24*sin(j*4),(1.04+.05*sin(j*3.4))*(count===12?.93:1),j*1.97)
-   }
- }
+   roseStem(start,end)
+ })
  greenery(R,count,mesh,crowns)
  translucent(bouquet.getObjectByName("Leaves").material,false)
+ translucent(bouquet.getObjectByName("Gypsophila").material,false,true)
  renderer.shadowMap.needsUpdate=true
 }
 function recolor(wrap,ribbon){
@@ -446,6 +410,22 @@ function breeze(t,seed){
  const a=noise(i)
  return a+(noise(i+1)-a)*f*f*(3-2*f)
 }
+function flameAt(t){
+ const gust=breeze(t*.83,1)
+ const flutter=breeze(t*4.6,2)
+ const sway=.21*gust+.092*flutter+.046*breeze(t*8,3)
+ const pulse=.47*breeze(t*1.7,4)+.26*flutter+.15*breeze(t*7,5)-.38*Math.abs(gust)
+ return {sway,pulse,level:Math.max(-1,Math.min(1,pulse+.15))}
+}
+function lightBouquet(level){
+ candle.intensity=48*(1+.58*level)
+ // Warm fill reflected by the tabletop reaches the lower ribbon.
+ bounce.intensity=.5+.19*level
+}
+function shadowAt(t){
+ const {sway,pulse}=flameAt(t)
+ return {x:-.028-.013*sway,y:.036+.004*pulse}
+}
 // Cache the defocused table. Only repaint a small square around the wick.
 function captureTable(canvas){
  const {width:w,height:h}=canvas
@@ -488,10 +468,7 @@ function captureTable(canvas){
    ctx.save()
    ctx.translate(cx,cy)
    ctx.scale(u,u)
-   const gust=breeze(t*.83,1)
-   const flutter=breeze(t*4.6,2)
-   const sway=.21*gust+.092*flutter+.046*breeze(t*8,3)
-   const pulse=.47*breeze(t*1.7,4)+.26*flutter+.15*breeze(t*7,5)-.38*Math.abs(gust)
+   const {sway,pulse}=flameAt(t)
    ctx.globalCompositeOperation='lighter'
    function glow(dx,dy,r,color,amount){
      const gradient=ctx.createRadialGradient(dx,dy,0,dx,dy,r)
@@ -522,17 +499,49 @@ function captureTable(canvas){
    ctx.restore()
  }
 }
+// Once the camera settles, cache two exposures with identical geometry.
+const lit=document.createElement('canvas')
+lit.style.pointerEvents='none'
+lit.hidden=true
+let settle,filming=false
+function cacheLight(){
+ if(backdropLayer.hidden||filming||still.matches||document.hidden||!visible)return
+ const src=renderer.domElement
+ lit.width=src.width
+ lit.height=src.height
+ try{
+   lightBouquet(1)
+   renderer.render(scene,camera)
+   lit.getContext('2d').drawImage(src,0,0)
+   lightBouquet(-1)
+   renderer.render(scene,camera)
+   lit.hidden=false
+ }finally{lightBouquet(0)}
+ flicker()
+}
 function flicker(){
  clearTimeout(timer);timer=0
- if(!background||!visible||document.hidden||backdropLayer.hidden)return
- background(still.matches?0:performance.now()/1000)
+ if(!background||!visible||document.hidden||backdropLayer.hidden||filming)return
+ const t=still.matches?0:performance.now()/1000
+ background(t)
+ const {x,y}=shadowAt(t)
+ const style=renderer.domElement.style
+ style.setProperty('--cast-x',100*x+'cqw')
+ style.setProperty('--cast-y',100*y+'cqw')
+ if(!lit.hidden)lit.style.opacity=(1+flameAt(t).level)/2
  if(!still.matches)timer=setTimeout(flicker,50)
 }
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;flicker()}).observe($('#stage'))
-document.addEventListener('visibilitychange',flicker)
-still.addEventListener('change',flicker)
+function resume(){
+ if(visible&&!document.hidden&&!filming&&!backdropLayer.hidden)draw()
+ else flicker()
+}
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume()}).observe($('#stage'))
+document.addEventListener('visibilitychange',resume)
+still.addEventListener('change',resume)
 let lastTone
 function draw(){
+ clearTimeout(settle)
+ lit.hidden=true
  const src=renderer.domElement
  backdropLayer.hidden=!candle.visible||!tablePass
  if(!backdropLayer.hidden&&(lastTone!==tone||backdropLayer.width!==src.width||backdropLayer.height!==src.height)){
@@ -545,8 +554,15 @@ function draw(){
    lastTone=tone
    background(0)
  }
- if(!backdropLayer.hidden&&!timer)flicker()
+ if(!backdropLayer.hidden&&!filming){
+   if(!timer)flicker()
+   if(!still.matches){
+     settle=setTimeout(cacheLight,160)
+     lightBouquet(flameAt(performance.now()/1000).level)
+   }
+ }else if(lit.width)lit.width=0
  renderer.render(scene,camera)
+ if(candle.visible)lightBouquet(0)
  $('#stage').dispatchEvent(new Event('drawn'))
 }
 // ---------- The letter in the scene ----------
@@ -749,26 +765,36 @@ export async function tablePhoto(width,height){
    draw()
  }
 }
-export function castShadow(ctx){
+export function castShadow(ctx,t=0){
+ const {x,y}=shadowAt(t)
  const width=ctx.canvas.width
  ctx.shadowColor='#110303cf'
- ctx.shadowOffsetX=-.028*width
- ctx.shadowOffsetY=.036*width
+ ctx.shadowOffsetX=x*width
+ ctx.shadowOffsetY=y*width
  ctx.shadowBlur=.046*width
 }
 export function filmCamera(){
+ filming=true
+ lit.hidden=true
+ clearTimeout(settle)
+ clearTimeout(timer);timer=0
  const lens=new T.PerspectiveCamera(29,820/980,.1,120)
  const target=V(0,-1.23,0)
  const distance=count===12?30:26
  renderer.setSize(820/renderer.getPixelRatio(),980/renderer.getPixelRatio(),false)
  return {
-   frame(angle){
+   frame(angle,t=0){
+     if(candle.visible)lightBouquet(flameAt(t).level)
      lens.position.set(.03,.68,1).normalize().multiplyScalar(distance).applyAxisAngle(up,angle).add(target)
      lens.lookAt(target)
      renderer.render(scene,lens)
      return renderer.domElement
    },
-   finish:fit
+   finish(){
+     filming=false
+     if(candle.visible)lightBouquet(0)
+     fit()
+   }
  }
 }
 export function portrait(){
@@ -841,7 +867,7 @@ if($('#save'))$('#save').onclick=async()=>{
  finally{b.disabled=false}
 }
 
-$('#stage').replaceChildren(renderer.domElement,backdropLayer)
+$('#stage').replaceChildren(renderer.domElement,backdropLayer,lit)
 export function update(size,color,evening,wrap,ribbon){
   const changed=candle.visible!==!!evening
   if(evening)prepareTable()
