@@ -51,6 +51,7 @@ export async function recordGift({scene,sheets,size,color,theme,evening,text,sig
    }
    g.fillStyle=bg;g.fillRect(0,0,1080,1920)
    if(table){
+     table.flicker(t)
      g.drawImage(table,0,0)
      g.fillStyle='rgba(20,6,10,'+(.34*reading)+')'
      g.fillRect(0,0,1080,1920)
@@ -60,6 +61,7 @@ export async function recordGift({scene,sheets,size,color,theme,evening,text,sig
    const scale=1.2+.11*ease(t/5)-.26*reading
    g.scale(scale,scale)
    g.globalAlpha=ease(t/.85)*(1-.84*reading)*(1-ease((t-total+1)/1))
+   if(table)scene.castShadow(g)
    g.drawImage(poster,-410,-490)
    g.restore()
    if(t<7.5){

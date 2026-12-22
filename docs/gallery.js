@@ -116,7 +116,7 @@ export function bindGallery({scene,values,recipient,finishIntro,options,pages,re
        ctx.fillStyle='#f6f1e9'
        ctx.fillRect(0,0,900,1200)
        const table=await scene.tablePhoto?.(900,1200)
-       if(table)ctx.drawImage(table,0,0)
+       if(table){ctx.drawImage(table,0,0);scene.castShadow(ctx)}
        ctx.drawImage(image,0,62,900,1076)
        blob=await png(photo)
        name='Bukiet.png'

@@ -337,10 +337,8 @@ function makeTable(root){
  key.position.set(-5,8,2)
  room.add(board,key,new T.HemisphereLight(0xffe7d4,0x522927,.85))
  board.rotation.y=.18
- const flame=root.getObjectByName('Flame')
- flame.scale.y=1.48
- flame.position.y=-.63
- flame.material=new T.MeshBasicMaterial({color:0xffffdc})
+ // Paint the moving flame at the projected wick, independently of WebGL.
+ root.getObjectByName('Flame').visible=false
  const wax=root.getObjectByName('Wax').material
  wax.emissive.set(0x8c4217)
  wax.color.multiplyScalar(.83)
@@ -368,8 +366,6 @@ function makeTable(root){
  halo.scale.setScalar(2.9)
  root.add(halo)
  shade(root,-.18,.2,3.8,3.4)
- shade(room,-.7,-1,10,12)
- shade(room,-.2,4.6,4,8)
  const points=[[.12,.33],[.25,.12],[.14,.69],[.2,.77],[.85,.56],[.79,.65],[.86,.83],[.33,.92]]
  const petals=points.map((_,i)=>{
    const group=new T.Group()
@@ -394,19 +390,97 @@ function makeTable(root){
      petals[i].scale.setScalar(.68+i%3*.13)
    })
    renderer.render(room,lens)
+   const tip=root.localToWorld(V(0,1.37,0)).project(lens)
+   return {x:(1+tip.x)/2,y:(1-tip.y)/2,unit:1/w}
  }
 }
 let tablePass,loadingTable
+const backdropLayer=document.createElement('canvas')
+backdropLayer.className='walnut'
+backdropLayer.hidden=true
+const still=matchMedia('(prefers-reduced-motion: reduce)')
+let visible=false,timer,background
+// Cache the defocused table. Only repaint a small square around the wick.
+function captureTable(canvas){
+ const {width:w,height:h}=canvas
+ const pose=tablePass(w/h)
+ const ctx=canvas.getContext('2d')
+ const u=w*pose.unit,x=w*pose.x,y=h*pose.y
+ const blur=Math.max(.6,u*.016),edge=Math.ceil(blur*3)
+ ctx.filter='blur('+blur+'px)'
+ ctx.drawImage(renderer.domElement,-edge,-edge,w+2*edge,h+2*edge)
+ ctx.filter='none'
+ // Keep the central band of wood in focus.
+ const sharp=document.createElement('canvas')
+ sharp.width=w;sharp.height=h
+ const mask=sharp.getContext('2d')
+ mask.drawImage(renderer.domElement,-edge,-edge,w+2*edge,h+2*edge)
+ mask.globalCompositeOperation='destination-in'
+ const focus=mask.createLinearGradient(0,0,0,h)
+ for(const [at,color] of [[0,'transparent'],[.2,'#0002'],[.52,'black'],[.73,'black'],[1,'transparent']])focus.addColorStop(at,color)
+ mask.fillStyle=focus
+ mask.fillRect(0,0,w,h)
+ ctx.drawImage(sharp,0,0)
+ const patch=document.createElement('canvas')
+ const left=Math.floor(x-u*1.6),top=Math.floor(y-u*2.1)
+ patch.width=patch.height=Math.ceil(u*3.2)
+ patch.getContext('2d').drawImage(canvas,-left,-top)
+ return t=>{
+   ctx.drawImage(patch,left,top)
+   ctx.save()
+   ctx.translate(x+(1-2*pose.x)*edge,y+(1-2*pose.y)*edge)
+   ctx.scale(u,u)
+   const sway=.09*Math.sin(3*t)+.046*Math.sin(7.7*t)+.025*Math.cos(13*t)
+   const pulse=.6*Math.sin(5.3*t)+.4*Math.cos(11.8*t)
+   const glow=ctx.createRadialGradient(sway,-.45,0,sway,-.45,1.43)
+   glow.addColorStop(0,'#ffb545aa')
+   glow.addColorStop(1,'#ff8b1800')
+   ctx.globalCompositeOperation='lighter'
+   ctx.globalAlpha=.48+.16*pulse
+   ctx.fillStyle=glow
+   ctx.fillRect(-1.6,-2,3.2,3.1)
+   ctx.globalAlpha=1
+   ctx.globalCompositeOperation='source-over'
+   ctx.scale(1-.04*pulse,1+.07*pulse)
+   const fire=ctx.createLinearGradient(0,0,0,-.92)
+   fire.addColorStop(0,'#ac78c8aa')
+   fire.addColorStop(.15,'#fff8c4')
+   fire.addColorStop(.52,'#ffffee')
+   fire.addColorStop(1,'#ffb13999')
+   ctx.fillStyle=fire
+   ctx.beginPath()
+   ctx.moveTo(0,0)
+   ctx.bezierCurveTo(-.31,-.17,-.06+sway,-.57,sway,-.92)
+   ctx.bezierCurveTo(.04+sway,-.63,.32,-.17,0,0)
+   ctx.fill()
+   ctx.restore()
+ }
+}
+function flicker(){
+ clearTimeout(timer);timer=0
+ if(!background||!visible||document.hidden||backdropLayer.hidden)return
+ background(still.matches?0:performance.now()/1000)
+ if(!still.matches)timer=setTimeout(flicker,80)
+}
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;flicker()}).observe($('#stage'))
+document.addEventListener('visibilitychange',flicker)
+still.addEventListener('change',flicker)
+let lastTone
 function draw(){
- if(!candle.visible||!tablePass)return renderer.render(scene,camera)
- const pending=renderer.shadowMap.needsUpdate
- renderer.shadowMap.needsUpdate=false
- tablePass()
- renderer.shadowMap.needsUpdate=pending
- renderer.autoClear=false
- renderer.clearDepth()
+ const src=renderer.domElement
+ backdropLayer.hidden=!candle.visible||!tablePass
+ if(!backdropLayer.hidden&&(lastTone!==tone||backdropLayer.width!==src.width||backdropLayer.height!==src.height)){
+   backdropLayer.width=src.width
+   backdropLayer.height=src.height
+   const pending=renderer.shadowMap.needsUpdate
+   renderer.shadowMap.needsUpdate=false
+   try{background=captureTable(backdropLayer)}
+   finally{renderer.shadowMap.needsUpdate=pending}
+   lastTone=tone
+   background(0)
+ }
+ if(!backdropLayer.hidden&&!timer)flicker()
  renderer.render(scene,camera)
- renderer.autoClear=true
 }
 function prepareTable(){
  if(loadingTable)return
@@ -428,13 +502,20 @@ export async function tablePhoto(width,height){
  const ratio=renderer.getPixelRatio()
  try{
    renderer.setSize(width/ratio,height/ratio,false)
-   tablePass(width/height)
-   photo.getContext('2d').drawImage(renderer.domElement,0,0,width,height)
+   photo.flicker=captureTable(photo)
+   photo.flicker(0)
    return photo
  }finally{
    renderer.setSize(size.x,size.y,false)
    draw()
  }
+}
+export function castShadow(ctx){
+ const width=ctx.canvas.width
+ ctx.shadowColor='#110303cf'
+ ctx.shadowOffsetX=-.028*width
+ ctx.shadowOffsetY=.036*width
+ ctx.shadowBlur=.046*width
 }
 export function filmCamera(){
  const lens=new T.PerspectiveCamera(29,820/980,.1,120)
@@ -521,7 +602,7 @@ if($('#save'))$('#save').onclick=async()=>{
  finally{b.disabled=false}
 }
 
-$('#stage').replaceChildren(renderer.domElement)
+$('#stage').replaceChildren(renderer.domElement,backdropLayer)
 export function update(size,color,evening,wrap,ribbon){
   const changed=candle.visible!==!!evening
   if(evening)prepareTable()

@@ -57,19 +57,29 @@ petal=mesh('Petal',verts,faces,material('Silk',(.5,.015,.04)))
 petal.data.materials[0].use_backface_culling=False
 
 # Walnut figure: annular growth bands, fine longitudinal pores and staggered boards.
-h,w=1024,1536
+h,w=1536,2048
 rng=np.random.default_rng(42)
 y,x=np.mgrid[:h,:w]
-b=y//128
-phase=rng.uniform(0,6,8)[b]
-v=y+7*np.sin(x*.008+phase)+3*np.sin(.021*x+y*.04)+1.2*np.sin(x*.033+y*.11)
-rings=np.sqrt((v-128*b-64)**2+(.044*(x-830-350*np.sin(phase)))**2)
-f=.92+.07*np.sin(phase)+.055*np.sin(rings*.88)+.026*np.sin(v*2)+.04*np.sin(3*rings)
-f+=rng.normal(0,.039,(h,w))+rng.normal(0,.049,(h,96))[np.clip(v.astype(int),0,h-1),x//16]
-f[y%128==0]*=.33
-f[y%128==1]*=1.19
+b=y//256
+phase=rng.uniform(0,6,6)[b]
+def noise(rows,cols):
+    # Interpolate along the grain, with independent fibres across the plank.
+    grid=rng.standard_normal((rows,cols))
+    u=np.linspace(0,w-1,cols)
+    lines=np.array([np.interp(np.arange(w),u,row) for row in grid])
+    return lines[np.arange(h)*rows//h]
+v=y%256-124+10*np.sin(.005*x+phase)+3*np.sin(.014*x+.032*y)+1.2*np.sin(.027*x+.12*y)
+d=x-1010-440*np.sin(phase)
+v+=17*np.sin(.05*v)*np.exp(-((d/150)**2+(v/55)**2))
+rings=np.hypot(v,.062*d)+.8*np.sin(.32*v+.012*x)
+f=1+.09*np.sin(phase)+.055*np.sin(.16*rings)+.032*np.sin(.63*rings)
+f-=.14*np.exp(-6*(1+np.cos(.69*rings+.5*np.sin(v*.12))))
+idx=np.clip((v+124+b*256).astype(int),0,h-1)
+f+=.077*noise(h,145)[idx,x]+.038*noise(h,22)[idx,x]+rng.normal(0,.034,(h,w))
+f[y%256<2]*=.48
+f[y%256==2]*=1.16
 img=bpy.data.images.new('Walnut',w,h,alpha=False)
-img.pixels.foreach_set(np.stack([.21*f**2,.081*f**2,.045*f**2,np.ones_like(f)],axis=-1).astype('f').ravel())
+img.pixels.foreach_set(np.stack([.285*f,.137*f**1.25,.078*f**1.36,np.ones_like(f)],axis=-1).astype('f').ravel())
 img.file_format='JPEG'
 img.pack()
 wood=material('Walnut',(.22,.09,.04))
