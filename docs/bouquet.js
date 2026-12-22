@@ -36,14 +36,40 @@ const bouquet=new T.Group()
 scene.add(bouquet)
 let count=7,tone=0
 const material=(color,roughness=.65,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
-const sage=material(0x608675),mint=material(0x91aa89),stem=material(0x50623a),white=material(0xfff9ea)
+const sage=material(0x456750),mint=material(0x78966c),stem=material(0x50623a),white=material(0xfff9ea)
 const paper=[material(0xb88178),material(0xf6dfc7),material(0xe6b8a8)],gold=material(0xdeae66,.34,.45)
 const satin=new T.MeshPhysicalMaterial({color:0x871637,side:T.DoubleSide,roughness:.34,sheen:1,sheenColor:0xff9ca2,sheenRoughness:.44})
 const originals=new Map()
 gltf.scene.traverse(o=>{
+ // Tiny drops need bright specular highlights without another transmission pass.
+ if(o.isMesh&&o.material.name!=='Velvet'){
+   o.geometry.deleteAttribute('color')
+   o.material=new T.MeshPhysicalMaterial({
+     name:'Dew',color:0xfffaff,transparent:true,opacity:.115,depthWrite:false,
+     roughness:.125,ior:1.333,clearcoat:1,clearcoatRoughness:.1
+   })
+ }
  if(o.material?.name==='Velvet'){
    originals.set(o.geometry,o.geometry.attributes.color.array.slice())
    o.material.shadowSide=T.DoubleSide
+   o.material.roughness=.68
+   o.material.normalScale.set(.62,-.62)
+   // Thin petals scatter light at the rim. Use the existing normal-map UVs
+   // and the back light in view space, without a second transmission pass.
+   o.material.onBeforeCompile=shader=>{
+     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+       float lip = 1.0 - smoothstep(0.0, .32, vNormalMapUv.y);
+       float facing = abs(dot(normal, normalize(vViewPosition)));
+       vec3 sun = normalize(mat3(viewMatrix)*vec3(3.,7.,-6.));
+       float through = max(0.,dot(-normal,sun));
+       float velvet = pow(1.0-facing,3.0);
+       vec3 pigment = diffuseColor.rgb;
+       outgoingLight += pigment * vec3(1.,.72,.59) * through * (.11+.26*lip);
+       outgoingLight += sqrt(pigment) * (.023+.15*lip) * velvet;
+       outgoingLight *= 1.0 + .022*sin(211.*vNormalMapUv.x+4.*vNormalMapUv.y);
+       #include <opaque_fragment>
+     `)
+   }
  }
 })
 function mesh(g,m){
@@ -101,7 +127,32 @@ function wrapping(R){
  knot.scale.set(.28,.29,.49);knot.position.set(0,-4.35,1.17)
 }
 import {mergeGeometries} from './geometry.js'
+const forest=material(0x264930),olive=material(0x436132)
+// Folded, toothed rose leaflets between the stems and the outer eucalyptus.
+function leaflets(R){
+ for(let i=0;i<18;i++){
+   const a=tau*(i+.22)/18
+   const base=polar(a,.52,-2.4)
+   const top=polar(a,R*(.69+.11*sin(i*7)),.74-.55*cos(a)+.21*sin(i*4))
+   line(base,top,.032)
+   for(let j=0;j<3;j++){
+     const p=base.clone().lerp(top,.54+.185*j)
+     const dir=a+(j===2?.72:(j?1.18:-1.18))
+     const d=polar(dir,.81+.28*sin(i+j),.76+.18*cos(i*3))
+     const span=polar(dir+PI/2,.45,.12*sin(i+j))
+     const shape=(t,v)=>{
+       const u=2*v-1, arch=sin(PI*t)
+       const width=(1+.044*cos(18*PI*t))*arch**.72
+       return p.clone().addScaledVector(d,t).addScaledVector(span,u*width)
+         .add(V(0,arch*(.18+.16*Math.abs(u))-.24*t*t,0))
+     }
+     surface(18,6,shape,(i+j)%3?forest:olive)
+     for(let k=0;k<4;k++)line(shape(k/4,.5),shape((k+1)/4,.5),.012-.002*k,sage)
+   }
+ }
+}
 function foliage(R){
+ leaflets(R)
  for(let i=0;i<22;i++){
    const a=tau*(i+.54)/22
    const base=polar(a,R*.25,-2.5),end=polar(a,R+.29-(i%2)*1.46+.25*sin(i*7),1.25-1.22*cos(a)-(i%2)*.57+.32*sin(i*2))
@@ -116,13 +167,15 @@ function foliage(R){
    }
  }
  for(let i=0;i<13;i++){
-   const a=tau*(i+.09)/13
-   const base=polar(a,R*.33,-2),tip=polar(a,R-.48-(i%2)*.61,1.96-1.12*cos(a)+.29*sin(5*i))
+   const a=tau*(i+.09)/13+.08*sin(4*i)
+   if(count===3&&cos(a)>.74)continue
+   const base=polar(a,R*.33,-2),tip=polar(a,R-.17-(i%2)*.38,1.65-1.27*cos(a)+.31*sin(5*i))
    line(base,tip,.018)
    for(let j=0;j<9;j++){
      const p=base.clone().lerp(tip,.69+.035*j)
      const e=p.clone().add(polar(j*2.4+i,.36+.17*sin(j),.25+.28*cos(i+j)))
-     line(p,e,.012)
+     if(count===3&&e.z>.65&&Math.abs(e.x)<1.9)continue
+     line(p,e,.009)
      for(let k=0;k<4;k++){
        const floret=mesh(new T.IcosahedronGeometry(.058+.016*sin(i*j+k),0),white)
        floret.position.copy(e).add(polar(k*2,.056,.04*sin(k*3.6)))
@@ -159,9 +212,11 @@ function arrange(){
    const o=gltf.scene.getObjectByName(type).clone()
    const p=polar(a,r,y)
    o.position.copy(p)
-   o.scale.setScalar(scale)
+   o.scale.set(scale*(1+.045*sin(twist*3)),scale,scale*(1-.04*sin(twist*3)))
    o.quaternion.setFromUnitVectors(up,polar(a,r*.16,1).normalize())
-   o.rotateOnWorldAxis(V(1,0,0),.41-.19*cos(a)); o.rotateY(twist)
+   o.rotateOnWorldAxis(V(1,0,0),.41-.19*cos(a)+.075*sin(twist*5))
+   o.rotateOnWorldAxis(V(0,0,1),.09*cos(twist*3))
+   o.rotateY(twist)
    o.traverse(child=>{if(child.isMesh&&child.material.name!=='Dew')child.castShadow=child.receiveShadow=true})
    bouquet.add(o)
    line(polar(a,.07,-4.58),p.clone().add(V(0,.13,0)),.065)
@@ -175,8 +230,8 @@ function arrange(){
    else for(let j=0;j<3;j++)flower(j===1?'Half':'Open',j*tau/3+.12,1.39,1.24+.12*j,.77,j)
    const n=count===7?6:9
    for(let j=0;j<n;j++){
-     const a=tau*(j+.43)/n
-     flower(['Half','Bud','Half','Open','Bud','Half','Bud','Half','Bud'][j],a,R-1.22,1.29-.61*cos(a)+.15*sin(j*4),(1.04+.05*sin(j*3.4))*(count===12?.93:1),j*1.97)
+     const a=tau*(j+.43)/n+.058*sin(j*4.3)+(count===7?.24:0)
+     flower(['Half','Bud','Half','Open','Bud','Half','Bud','Half','Bud'][j],a,R-1.23+.14*cos(j*2.7),1.24-.67*cos(a)+.24*sin(j*4),(1.04+.05*sin(j*3.4))*(count===12?.93:1),j*1.97)
    }
  }
  renderer.shadowMap.needsUpdate=true
@@ -187,13 +242,17 @@ function recolor(wrap,ribbon){
    [0x47604d,0xc0cfad,0x829783],[0x2a1c29,0x754254,0x392937]
  ]
  paper.forEach((p,i)=>p.color.set(sheets[wrap][i]))
- const tint=[[0],[1.37,.58,.71],[1.49,1.24,.94],[1.57,1.52,1.46],[1.51,.64,.34],[.95,.49,1.32]][tone]
+ const tint=[[0],[1.42,.61,.79],[1.46,1.18,.88],[1.52,1.52,1.52],[1.51,.64,.34],[.95,.49,1.32]][tone]
  for(const [geometry,source] of originals){
    const attr=geometry.attributes.color
    for(let k=0;k<attr.count;k++){
-     const i=k*attr.itemSize,x=source[i],v=Math.pow(x,.72)
-     if(!tone)attr.setXYZ(k,x,source[i+1],source[i+2])
-     else attr.setXYZ(k,tint[0]*v,tint[1]*v,tint[2]*v)
+     const i=k*attr.itemSize,x=source[i],v=Math.pow(x,.76)
+     const depth=1-Math.min(1,x*2.2)
+     if(!tone)attr.setXYZ(k,x*(1-.28*depth),source[i+1],source[i+2])
+     else{
+       const warmth=tone===2 ? .24 : tone===3 ? .09 : .075
+       attr.setXYZ(k,tint[0]*v*(1+depth*.09),tint[1]*v*(1-depth*warmth),tint[2]*v*(1-depth*warmth*1.35))
+     }
    }
    attr.needsUpdate=true
  }

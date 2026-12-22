@@ -171,7 +171,7 @@ function frameBouquet(){
    garden.replaceChildren(canvas)
  }else{
    const image=new Image()
-   image.src='./rose'+size+fallbackTone()+'.webp'
+   image.src='./rose'+size+color+'.webp'
    garden.replaceChildren(image)
  }
 }
@@ -381,7 +381,7 @@ for(const button of document.querySelectorAll('[data-pdf]'))button.onclick=async
  button.textContent='Zapisuję…'
  try{
    await document.fonts.ready
-   await downloadGift(size,fallbackTone(),visit=>{
+   await downloadGift(size,color,visit=>{
      finishWriting()
      if(!dialog.open)renderLetter(values(),settings,true)
      visitPages(visit)
@@ -398,11 +398,11 @@ try{
 }catch(err){
  console.warn(err)
  $('#reset').hidden=true
- $('#hint').textContent='Podgląd 2D · kolory i opakowanie są przybliżone'
+ $('#hint').textContent='Podgląd 2D · opakowanie jest przykładowe'
  const image=new Image()
  image.alt='Bukiet róż'
  $('#stage').replaceChildren(image)
- scene={update:(s,c)=>image.src='./rose'+s+fallbackTone()+'.webp'}
+ scene={update:(s,c)=>image.src='./rose'+s+c+'.webp'}
  update()
 }
 

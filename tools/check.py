@@ -22,13 +22,13 @@ def sw_files():
     block = re.search(r"const files=\[(.*?)\]", src, re.S).group(1)
     files = [f[2:] for f in re.findall(r"'(\./[^']*)'", block)]
     if 'rose' in src:
-        files += [f'rose{s}{t}.webp' for s in (3, 7, 12) for t in range(3)]
+        files += [f'rose{s}{t}.webp' for s in (3, 7, 12) for t in range(6)]
     return [f for f in files if f]
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v17'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v17'")
+    if "cacheName='bloomfy-v21'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v21'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
