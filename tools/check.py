@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v58'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v58'")
+    if "cacheName='bloomfy-v59'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v59'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -188,6 +188,9 @@ def main():
     check_absent('bloomfy.css', '.gift .scene-hint{position:absolute;left:50%')
     check_contains('bloomfy.css', '@keyframes beckon')
     check_absent('dlaciebie.html', 'id="skip"')
+    check_contains('dlaciebie.html', 'id="again" hidden')
+    check_contains('dlaciebie.html', 'Obejrzyj jeszcze raz')
+    check_contains('bloomfy.css', '#reading .again{')
     check_absent('dlaciebie.html', 'scene-hint__text')
     check_absent('bloomfy.css', '.scene-hint.told')
     check_absent('dlaciebie.html', 'cards.html')

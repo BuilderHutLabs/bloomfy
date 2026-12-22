@@ -332,12 +332,25 @@ function finishWriting(){
  clearTimeout(writingTimer)
  dialog.classList.remove('writing')
  $('#finish').hidden=true
+ showAgain()
 }
+// The recipient's quiet "watch again" line: once the writing ends, on the last page.
+const again=$('#again')
+function showAgain(){
+ if(!again)return
+ const next=$('#next')
+ const last=!dialog.classList.contains('sheetMode')||!next||next.hidden||next.disabled
+ again.hidden=!$('#finish').hidden||!last
+}
+for(const id of ['prev','next'])$('#'+id)?.addEventListener('click',showAgain)
+let replaying=false
+if(again)again.onclick=()=>{replaying=true;dialog.close()}
 function displayLetter(){
  clearTimeout(openTimer)
  openTimer=null
  envelope.classList.remove('opening','from-scene','note')
  skipButton.hidden=true
+ if(again)again.hidden=true
  const parts=values()
  // With the 3D scene the dimmed bouquet stays visible behind the letter.
  const inScene=recipient&&!!scene?.liftLetter
@@ -447,6 +460,12 @@ dialog.onclose=async()=>{
  read=true
  finishWriting()
  garden.replaceChildren()
+ if(replaying){
+   // Straight back to the bouquet's entrance, without putting the letter down first.
+   replaying=false
+   dialog.classList.remove('fade')
+   return replayGift()
+ }
  placeLetter()
  dialog.classList.remove('fade')
  if(scene?.restLetter){
@@ -459,11 +478,12 @@ dialog.onclose=async()=>{
    $('[data-open]')?.focus({preventScroll:true})
  }
 }
-for(const button of document.querySelectorAll('[data-replay]'))button.onclick=()=>{
+function replayGift(){
  cancelPresentation()
  window.scrollTo(0,0)
  present()
 }
+for(const button of document.querySelectorAll('[data-replay]'))button.onclick=replayGift
 motion.onchange=()=>{
  if(!motion.matches)return
  finishIntro()

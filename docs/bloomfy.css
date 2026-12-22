@@ -333,6 +333,14 @@ body:has(#reading[open]){overflow:hidden}
 #reading .extras :is(#savePage,[data-pdf]){color:var(--bordo);font-weight:500}
 #reading .extras [data-pdf] .icon{width:15px;height:15px}
 #reading .pagebar{align-self:center;background:#fffcf7ed;border-radius:32px;box-shadow:var(--shadow);margin:0 auto 4px;gap:8px}
+/* A quiet line under the last page: watch the bouquet arrive again. */
+#reading .again{align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:2px auto 0;padding:0 14px;border-radius:18px;background:none;color:#5b3a33;font:500 13px var(--sans);opacity:.72;transition:opacity .3s}
+#reading .again:is(:hover,:focus-visible){opacity:1}
+#reading.inScene .again{color:#fff8ef;opacity:.85;text-shadow:0 1px 6px #2a1210a6}
+#reading .again .icon{width:14px;height:14px}
+#reading .again[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){#reading .again:not([hidden]){animation:again-in .6s ease-out both}}
+@keyframes again-in{from{opacity:0}}
 #garden{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #garden canvas,#garden img{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:112vmax;height:auto;filter:blur(3px) saturate(.88)}
 #garden img{width:125vmax;top:66%}
