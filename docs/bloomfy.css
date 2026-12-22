@@ -597,7 +597,7 @@ body:has(#reading.inScene[open]) :is(.gift__head,.gift__actions,#full,.scene-hin
 .start h1{margin:0;font:400 clamp(32px,9vw,40px)/1.05 var(--serif);letter-spacing:-.8px}
 .start h1 em{color:var(--bordo)}
 .start .lead{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--soft)}
-.kinds{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}
+.kinds{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .kind{display:flex;align-items:center;gap:16px;min-height:120px;padding:8px 16px 8px 8px;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
 a.kind:hover{border-color:var(--bordo);box-shadow:var(--shadow)}
 a.kind:focus-visible{outline:2px solid var(--bordo);outline-offset:2px}
@@ -617,12 +617,13 @@ a.kind:focus-visible{outline:2px solid var(--bordo);outline-offset:2px}
 .mini-invite{width:64px;height:82px;gap:4px;border:1px solid #D9C29A}
 .mini-invite i{font:italic 11px var(--serif)}
 .mini-invite__rule{width:28px;height:1px;background:#C9A86A}
+ @media (max-width:359px){.kind{gap:12px}.kind__art{width:88px;height:88px}.kind__art--bouquet img{height:96px}.kind__text b{font-size:20px}}
 .mini-invite small{font-size:6.5px;letter-spacing:1px;color:var(--muted)}
 @media (min-width:768px){
  .start{max-width:1040px;padding:40px 32px 64px}
  .start h1{font-size:56px}
  .start .lead{font-size:17px}
- .kinds{grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
+ .kinds{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:32px}
  .kind{min-height:152px}
  .kind__art{width:136px;height:136px}
  .kind__art--bouquet img{height:146px}

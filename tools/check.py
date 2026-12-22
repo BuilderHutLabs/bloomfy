@@ -92,7 +92,24 @@ START_TEXT = [
 ]
 
 
+def check_sw_fresh_install():
+    # addAll goes through the HTTP cache (GitHub Pages: max-age=600), so a new
+    # release could store the previous index.html. Fetch every file fresh.
+    if "new Request(f,{cache:'reload'})" not in read('sw.js'):
+        fail("sw.js must install files with new Request(f,{cache:'reload'})")
+
+
+def check_start_columns():
+    css = read('bloomfy.css')
+    one = re.search(r'\.kinds\{[^}]*grid-template-columns:minmax\(0,1fr\)', css)
+    two = re.search(r'\.kinds\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)', css)
+    if not (one and two):
+        fail('bloomfy.css: .kinds columns must use minmax(0,1fr) so long names wrap at 320px')
+
+
 def check_start():
+    check_sw_fresh_install()
+    check_start_columns()
     for needle in START_TEXT:
         check_contains('index.html', needle)
     for needle in ('gift.js', 'bouquet.js', 'three.js'):
