@@ -74,7 +74,28 @@ function petalMaterial(){
  return new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.72})
 }
 const petals=petalMaterial()
-const stalks=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.86})
+// Fine lengthwise fibres, shared by stems and sepals in the scene and GLB.
+function stalkMaterial(){
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=128
+ const ctx=tile.getContext('2d')
+ ctx.fillStyle='#fffef9'
+ ctx.fillRect(0,0,128,128)
+ for(let i=0;i<32;i++){
+   const x=i*4+sin(i*13)
+   ctx.beginPath()
+   ctx.moveTo(x,0)
+   ctx.quadraticCurveTo(x+2*sin(i*7),64,x+sin(i),128)
+   ctx.strokeStyle=i%3?'#29380522':'#49662a49'
+   ctx.lineWidth=i%3?.8:1.6
+   ctx.stroke()
+ }
+ const map=new T.CanvasTexture(tile)
+ map.flipY=false
+ map.colorSpace=T.SRGBColorSpace
+ return new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.76})
+}
+const stalks=stalkMaterial()
 
 // Three shared buffers keep the fine details inexpensive to draw and export.
 class PlantMesh{
@@ -91,7 +112,7 @@ class PlantMesh{
  build(compact=false){
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(this.positions,3))
-   // The small white petals need only eight bits per tint and UV component.
+   // Stems and small petals need only eight bits per tint and UV component.
    const attribute=(values,n)=>compact
      ? new T.BufferAttribute(Uint8Array.from(values,v=>Math.round(255*Math.min(1,v))),n,true)
      : new T.Float32BufferAttribute(values,n)
@@ -108,7 +129,7 @@ const greens=[
  palette([0x73957d,0x749581,0x5c866f,0x87a17d]),
  palette([0x738b42,0x769958,0x5e803a,0x839951])
 ]
-const [bark,sage,herb,calyx,ivory,cream,pollen]=palette([0x466039,0x7d9161,0x809047,0x758635,0xfffcf1,0xffefcf,0xc79738])
+const [bark,sage,herb,calyx,ivory,cream,pollen]=palette([0x466039,0x7d9161,0x809047,0x81994e,0xfffcf1,0xffefcf,0xc79738])
 export function greenery(R,count,mesh,crowns){
  const blades=new PlantMesh(),sprigs=new PlantMesh(),flowers=new PlantMesh()
  // Approximate the fraction of sky blocked by nearby flower heads.
@@ -127,20 +148,29 @@ export function greenery(R,count,mesh,crowns){
  let seed=875+count
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  function branch(start,end,r0,r1,color,bend,steps=4){
-   const axis=end.clone().sub(start).normalize()
-   const x=axis.clone().cross(V(0,0,1)).normalize()
-   const z=axis.clone().cross(x)
+   const delta=end.clone().sub(start)
+   const normal=delta.clone().cross(bend).normalize()
    const at=t=>start.clone().lerp(end,t).addScaledVector(bend,t*(1-t)*4)
-   for(let j=0;j<=steps;j++){
-     const t=j/steps,r=r0+(r1-r0)*t,p=at(t)
+   const sides=8
+   const rings=steps+3
+   for(let j=0;j<=rings;j++){
+     const t=j/rings,p=at(t)
+     // Keep every cross section perpendicular to the local tangent.
+     const tangent=delta.clone().addScaledVector(bend,4-8*t).normalize()
+     const across=tangent.cross(normal)
+     const radius=(r0+(r1-r0)*t)*(1+.17*(1-t)**10+.23*t**9)
      const base=sprigs.next
-     for(let i=0;i<5;i++){
-       const a=i*tau/5
-       sprigs.point(p.clone().addScaledVector(x,r*cos(a)).addScaledVector(z,r*sin(a)),color,.58+.42*t)
-       const k=base+i,l=base+(i+1)%5
-       if(j)sprigs.quad(k-5,l-5,l,k)
+     for(let i=0;i<sides;i++){
+       const a=i*tau/sides
+       const q=p.clone().addScaledVector(normal,radius*cos(a)).addScaledVector(across,radius*sin(a))
+       sprigs.point(q,color,(.68+.36*t)*(1+.095*cos(3*a+.6*t)))
+       sprigs.uv.push(.5+.5*cos(a),t)
+       const k=base+i,l=base+(i+1)%sides
+       if(j)sprigs.quad(k-sides,l-sides,l,k)
      }
    }
+   at.tangent=delta.addScaledVector(bend,-4).normalize()
+   at.radius=1.23*r1
    return at
  }
  // Serrated rose leaflets, waxy oval eucalyptus and narrow paired spray leaves.
@@ -199,7 +229,7 @@ export function greenery(R,count,mesh,crowns){
  }
  // Preserve the original draws from rand() so added folds and stamens
  // cannot move later branches in a previously shared arrangement.
- function floret(p,direction,r,bud){
+ function floret(p,direction,r,bud,stem){
    const light=exposure(p)
    const axis=direction.normalize()
    const x=axis.clone().cross(V(0,0,1)).normalize()
@@ -211,13 +241,48 @@ export function greenery(R,count,mesh,crowns){
      flowers.point(pos,color,light*tint)
      flowers.uv.push(u,v)
    }
-   const cup=flowers.next
-   point(0,0,0,-.09,calyx,.55)
-   for(let j=0;j<10;j++){
-     const a=phase+j*tau/10
-     point(a,j%2 ? .28:.39,0,j%2 ? .23:.43,calyx,.76)
+   // Five fused sepals taper into separate tips below the corolla.
+   // Their shared base wraps around the end of the pedicel.
+   const joint=new T.Quaternion().setFromUnitVectors(axis,stem.tangent)
+   const neck=stem.radius/r
+   function sepal(a,rho,h,u,v,tint){
+     const offset=axis.clone().multiplyScalar(r*h)
+       .addScaledVector(x,r*rho*cos(a)).addScaledVector(y,r*rho*sin(a))
+     if(h<0)offset.applyQuaternion(joint)
+     sprigs.point(offset.add(p),calyx,tint*light)
+     sprigs.uv.push(u,v)
    }
-   for(let j=0;j<10;j++)flowers.faces.push(cup,cup+1+(j+1)%10,cup+1+j)
+   const cup=sprigs.next
+   const profile=[[neck*.78,-.19],[neck+.055,-.085],[.225,.025],[.29,.135]]
+   for(let row=0;row<profile.length;row++){
+     const [radius,h]=profile[row]
+     for(let i=0;i<20;i++){
+       const a=phase+i*tau/20
+       const rib=cos(5*(a-phase))
+       const k=cup+20*row+i,l=cup+20*row+(i+1)%20
+       sepal(a,radius*(1+.075*rib),h,.5+.5*rib,row*.14,.78+.032*row+.12*rib)
+       if(row)sprigs.quad(k-20,l-20,l,k)
+     }
+   }
+   for(let j=0;j<5;j++){
+     const angle=phase+j*tau/5
+     const length=(bud ? .44:.25)+.052*sin(angle*3)
+     for(let row=1;row<=3;row++){
+       const t=row/3
+       for(let col=0;col<=4;col++){
+         const w=col*.5-1
+         const a=angle+PI/5*w*(1-.96*t**1.55)+.095*t*sin(angle)
+         const radius=.29+(bud? .112:.225)*t+.038*sin(PI*t)+.024*(1-w*w)
+         const k=sprigs.next
+         sepal(a,radius,.135+length*t-.035*w*w*t,1-Math.abs(w),.42+.58*t,
+           .79+.14*t+.32*(1-Math.abs(w))+.06*sin(angle))
+         if(col){
+           const prev=i=>row===1?cup+20*(profile.length-1)+(4*j+i+18)%20:k-5-col+i
+           sprigs.quad(prev(col-1),prev(col),k,k-1)
+         }
+       }
+     }
+   }
    const opening=.5+.5*sin(phase*3)
    for(let j=0;j<(bud?5:14);j++){
      const inner=j>=5,heart=j>=10
@@ -297,11 +362,11 @@ export function greenery(R,count,mesh,crowns){
        const head=q.clone().add(toward)
        const bud=rand()<.22
        if(crowns.some(c=>head.distanceTo(c.center)<c.radius+.095))continue
-       branch(q,head,.007,.004,sage,radial(dir,.024,-.016),2)
-       floret(head,toward.addScaledVector(up,.04),bud ? .061:.092+.044*rand(),bud)
+       const stem=branch(q,head,.007,.004,sage,radial(dir,.024,-.016),2)
+       floret(head,toward.addScaledVector(up,.04),bud ? .061:.092+.044*rand(),bud,stem)
      }
    }
-   floret(tip,radial(a,.4,.68),.075,true)
+   floret(tip,radial(a,.4,.68),.075,true,at)
  }
  // Fill the low opening between the two front roses, behind the spray.
  if(count===7){
@@ -314,14 +379,14 @@ export function greenery(R,count,mesh,crowns){
        if(j===3&&side===1){
          for(let k=0;k<4;k++){
            const tip=p.clone().add(V(side*(.135*cos(k*2)-.058),.07+.097*k,.23+.14*sin(k*2)))
-           branch(p,tip,.011,.005,herb,V(.03*side,0,.03),3)
-           floret(tip,V(.52*cos(k*2),.85,.67),k===3 ? .058 : .106,k===3)
+           const stem=branch(p,tip,.011,.005,herb,V(.03*side,0,.03),3)
+           floret(tip,V(.52*cos(k*2),.85,.67),k===3 ? .058 : .106,k===3,stem)
          }
        }
      }
    }
  }
- mesh(sprigs.build(),stalks).name='Sprigs'
+ mesh(sprigs.build(true),stalks).name='Sprigs'
  mesh(blades.build(),leaves).name='Leaves'
  mesh(flowers.build(true),petals).name='Gypsophila'
 }
