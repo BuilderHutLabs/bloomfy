@@ -51,12 +51,10 @@ test('aroundBouquet turns clockwise from the front in 10 degree steps',()=>{
   close(aroundBouquet(9,2,1),[2,1,0])
 })
 
-test('hintFor names what to tap and stays quiet once the letter was read',async()=>{
-  const {hintFor,HINT_DELAY}=await import('../docs/letterplace.js')
-  assert.equal(HINT_DELAY,10000)
-  assert.deepEqual(hintFor({mode:1,open:0},false),{label:'Przeczytaj list',text:'Dotknij pieczęci'})
-  assert.deepEqual(hintFor({mode:3,open:0},false),{label:'Przeczytaj list',text:'Dotknij pieczęci'})
-  assert.deepEqual(hintFor({mode:2,open:0},false),{label:'Przeczytaj list',text:'Dotknij bilecika'})
-  assert.deepEqual(hintFor({mode:1,open:1},false),{label:'Przeczytaj list',text:'Dotknij listu'})
-  assert.deepEqual(hintFor({mode:1,open:0},true),{label:'Przeczytaj ponownie',text:''})
+test('hintFor only names the quiet button: read, or read again',async()=>{
+  const lp=await import('../docs/letterplace.js')
+  assert.equal(lp.HINT_DELAY,undefined)
+  assert.equal(lp.hintFor({mode:1,open:0},false),'Przeczytaj list')
+  assert.equal(lp.hintFor({mode:2,open:1},false),'Przeczytaj list')
+  assert.equal(lp.hintFor({mode:1,open:0},true),'Przeczytaj ponownie')
 })

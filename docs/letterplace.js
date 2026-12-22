@@ -35,10 +35,7 @@ export function aroundBouquet(angle,radius,y){
  const a=angle*Math.PI/18
  return [radius*Math.sin(a),y,radius*Math.cos(a)]
 }
-// The small button by the scene: its name for screen readers, and the short
-// text it shows once the recipient has not found the letter for a while.
-export const HINT_DELAY=10000
-export function hintFor({mode,open},read){
- if(read)return {label:'Przeczytaj ponownie',text:''}
- return {label:'Przeczytaj list',text:open?'Dotknij listu':mode===2?'Dotknij bilecika':'Dotknij pieczęci'}
+// The small envelope button by the scene: its name for screen readers.
+export function hintFor(_letter,read){
+ return read?'Przeczytaj ponownie':'Przeczytaj list'
 }

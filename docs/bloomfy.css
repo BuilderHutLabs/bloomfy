@@ -552,18 +552,13 @@ body:has(#keepsake[open]){overflow:hidden}
 #keepsake:has(progress:not([hidden]))::backdrop{background:var(--ivory)}
 
 /* ---------- List w scenie ---------- */
-/* A small, quiet way in: an envelope in the corner; its words slide out only
-   when the recipient has not found the letter for a while (gift.js). */
-.gift .scene-hint{position:absolute;left:14px;bottom:calc(12% + 14px);z-index:3;display:flex;align-items:center;gap:0;height:36px;min-height:0;min-width:36px;padding:0 9px;border-radius:18px;box-sizing:border-box;font-size:12px;font-weight:500;color:var(--ink);background:#FFFCF7b3;backdrop-filter:blur(6px);box-shadow:0 2px 8px #4A1E2614;opacity:.82;transition:opacity .45s,gap .5s}
+/* A small, quiet way in: an envelope in the corner, never more than that. */
+.gift .scene-hint{position:absolute;left:14px;bottom:calc(12% + 14px);z-index:3;display:flex;align-items:center;justify-content:center;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;box-sizing:border-box;background:#FFFCF7b3;backdrop-filter:blur(6px);box-shadow:0 2px 8px #4A1E2614;opacity:.82;transition:opacity .45s}
 .gift .scene-hint:is(:hover,:focus-visible){opacity:1}
 /* Small to the eye, still a full fingertip to tap. */
 .gift .scene-hint::after{content:'';position:absolute;inset:-4px}
-.gift .scene-hint .mini-mail{scale:.62;flex:none;margin:0 -5px}
-.gift .scene-hint__text{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .6s,opacity .6s}
-.gift .scene-hint.told{gap:8px;padding-right:13px;opacity:1}
-.gift .scene-hint.told .scene-hint__text{max-width:160px;opacity:1}
-/* Admiring hides the button, but not the overdue hint or the glow on the seal. */
-.gift.admire .scene-hint:not(.told){opacity:0;pointer-events:none}
+.gift .scene-hint .mini-mail{scale:.62;flex:none}
+.gift.admire .scene-hint{opacity:0;pointer-events:none}
 /* The seal breathes warm light until the letter is first opened. */
 /* Same box as #stage, so it drifts with the scene while admiring. */
 .gift #beckon{position:absolute;inset:0 0 12%;z-index:2;pointer-events:none}

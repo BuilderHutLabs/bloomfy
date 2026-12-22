@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v52'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v52'")
+    if "cacheName='bloomfy-v53'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v53'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -160,7 +160,7 @@ REQUIRED_IDS = {
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
                   'garden sheetSlot memory autograph switchView finish install guide stepper tabText tabLook tabExtras messageCount extrasBadge '
                   'sealPreview typeface ink send summary sigMode sigCrop sigScan sigPhoto sigApply sigRecrop sigInfo withLetter places opening placeHint'.split(),
-    'dlaciebie.html': 'desk stage petals skip reset hint envelope gift full reading garden sheetSlot memory '
+    'dlaciebie.html': 'desk stage petals reset hint envelope gift full reading garden sheetSlot memory '
                       'autograph switchView finish signoff'.split(),
     'cards.html': 'title body from colors save share install'.split(),
 }
@@ -187,6 +187,9 @@ def main():
     check_contains('dlaciebie.html', 'id="beckon" aria-hidden="true"')
     check_absent('bloomfy.css', '.gift .scene-hint{position:absolute;left:50%')
     check_contains('bloomfy.css', '@keyframes beckon')
+    check_absent('dlaciebie.html', 'id="skip"')
+    check_absent('dlaciebie.html', 'scene-hint__text')
+    check_absent('bloomfy.css', '.scene-hint.told')
     check_absent('dlaciebie.html', 'cards.html')
     check_absent('dlaciebie.html', 'href="./"')
     check_no_glyph_icons('dlaciebie.html')

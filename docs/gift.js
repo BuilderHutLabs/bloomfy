@@ -5,7 +5,7 @@ import {bindGallery} from './gallery.js'
 import {enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
-import {DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor,HINT_DELAY} from './letterplace.js'
+import {DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
@@ -120,25 +120,12 @@ function placeLetter(){
  // Without a signature the page heading already says "Dla Ciebie".
  signoff.hidden=!!letter.mode||!fields[2].value.trim()
  signoff.textContent=fields[2].value.trim()
- const hint=hintFor(shown,read)
- open.setAttribute('aria-label',hint.label)
- open.title=hint.label
- open.querySelector('.scene-hint__text').textContent=hint.text
- if(read)quietHint()
+ const label=hintFor(shown,read)
+ open.setAttribute('aria-label',label)
+ open.title=label
  trackSeal()
 }
-// Until the letter is first opened its seal glows softly, and after a while
-// without a tap the small button names what to tap.
-let hintTimer=0
-function quietHint(){
- clearTimeout(hintTimer)
- hintTimer=0
- $('[data-open]')?.classList.remove('told')
-}
-function armHint(){
- quietHint()
- if(recipient&&letter.mode&&!read)hintTimer=setTimeout(()=>$('[data-open]').classList.add('told'),HINT_DELAY)
-}
+// Until the letter is first opened its seal glows softly (#beckon).
 function trackSeal(){
  const glow=$('#beckon')
  if(!glow)return
@@ -294,6 +281,8 @@ $('#switchView').onclick=()=>{
 }
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let introTimer,openTimer,writingTimer,waiting=false,read=false
+// Only the creator's preview has a skip button; elsewhere a stand-in keeps the calls simple.
+const skipButton=$('#skip')||{hidden:true}
 function finishIntro(){
  waiting=false
  $('.studio').classList.remove('waiting')
@@ -301,8 +290,8 @@ function finishIntro(){
  scene?.stop?.()
  $('.studio').classList.remove('showing')
  $('#petals').replaceChildren()
- $('#skip').hidden=true
- if(recipient){armHint();trackSeal()}
+ skipButton.hidden=true
+ if(recipient)trackSeal()
 }
 function present(){
  read=false
@@ -313,7 +302,7 @@ function present(){
  const palette=[['#ff8992','#b00738'],['#ffded9','#df748e'],['#fffdf3','#dfb67c'],['#ffffff','#eee1d4'],['#ffdbc3','#f48252'],['#e9ccff','#985abd']][color]
  const studio=$('.studio')
  studio.classList.add('showing')
- $('#skip').hidden=false
+ skipButton.hidden=false
  scene.reveal?.()
  const height=studio.clientHeight
  for(let i=0;i<19;i++){
@@ -345,7 +334,7 @@ function displayLetter(){
  clearTimeout(openTimer)
  openTimer=null
  envelope.classList.remove('opening','from-scene','note')
- $('#skip').hidden=true
+ skipButton.hidden=true
  const parts=values()
  // With the 3D scene the dimmed bouquet stays visible behind the letter.
  const inScene=!!scene?.liftLetter
@@ -396,12 +385,11 @@ async function openLetter(){
    // 2D fallback: the DOM envelope opens over the picture, as before.
    if(read||motion.matches)return displayLetter()
    envelope.classList.add('opening')
-   $('#skip').hidden=false
+   skipButton.hidden=false
    openTimer=setTimeout(displayLetter,1480)
    return
  }
  opening=true
- quietHint()
  trackSeal()
  const mine=++generation
  try{
@@ -418,7 +406,7 @@ async function openLetter(){
      envelope.classList.add('opening','from-scene')
      $('.studio').classList.add('ceremony')
      scene.hideLetter()
-     $('#skip').hidden=false
+     skipButton.hidden=false
      openTimer=setTimeout(displayLetter,1480)
    }else{
      scene.hideLetter()
@@ -436,12 +424,17 @@ function cancelPresentation(){
  openTimer=null
  envelope.classList.remove('opening','from-scene','note')
 }
-$('#skip').onclick=()=>{
+function skipAnimation(){
  if(!openTimer)return finishIntro()
  displayLetter()
  finishWriting()
  dialog.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().iterations!==Infinity).forEach(a=>a.finish())
 }
+skipButton.onclick=skipAnimation
+// A tap on the scene, or Escape, ends the bouquet's entrance or the seal breaking.
+const animating=()=>!!openTimer||$('.studio').classList.contains('showing')
+$('.studio').addEventListener('pointerdown',()=>{if(animating())skipAnimation()},true)
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&animating())skipAnimation()})
 $('#finish').onclick=finishWriting
 dialog.onclose=async()=>{
  read=true
