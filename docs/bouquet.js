@@ -446,6 +446,22 @@ function breeze(t,seed){
  const a=noise(i)
  return a+(noise(i+1)-a)*f*f*(3-2*f)
 }
+function flameAt(t){
+ const gust=breeze(t*.83,1)
+ const flutter=breeze(t*4.6,2)
+ const sway=.21*gust+.092*flutter+.046*breeze(t*8,3)
+ const pulse=.47*breeze(t*1.7,4)+.26*flutter+.15*breeze(t*7,5)-.38*Math.abs(gust)
+ return {sway,pulse,level:Math.max(-1,Math.min(1,pulse+.15))}
+}
+function lightBouquet(level){
+ candle.intensity=48*(1+.58*level)
+ // Warm fill reflected by the tabletop reaches the lower ribbon.
+ bounce.intensity=.5+.19*level
+}
+function shadowAt(t){
+ const {sway,pulse}=flameAt(t)
+ return {x:-.028-.013*sway,y:.036+.004*pulse}
+}
 // Cache the defocused table. Only repaint a small square around the wick.
 function captureTable(canvas){
  const {width:w,height:h}=canvas
@@ -488,10 +504,7 @@ function captureTable(canvas){
    ctx.save()
    ctx.translate(cx,cy)
    ctx.scale(u,u)
-   const gust=breeze(t*.83,1)
-   const flutter=breeze(t*4.6,2)
-   const sway=.21*gust+.092*flutter+.046*breeze(t*8,3)
-   const pulse=.47*breeze(t*1.7,4)+.26*flutter+.15*breeze(t*7,5)-.38*Math.abs(gust)
+   const {sway,pulse}=flameAt(t)
    ctx.globalCompositeOperation='lighter'
    function glow(dx,dy,r,color,amount){
      const gradient=ctx.createRadialGradient(dx,dy,0,dx,dy,r)
@@ -522,17 +535,49 @@ function captureTable(canvas){
    ctx.restore()
  }
 }
+// Once the camera settles, cache two exposures with identical geometry.
+const lit=document.createElement('canvas')
+lit.style.pointerEvents='none'
+lit.hidden=true
+let settle,filming=false
+function cacheLight(){
+ if(backdropLayer.hidden||filming||still.matches||document.hidden||!visible)return
+ const src=renderer.domElement
+ lit.width=src.width
+ lit.height=src.height
+ try{
+   lightBouquet(1)
+   renderer.render(scene,camera)
+   lit.getContext('2d').drawImage(src,0,0)
+   lightBouquet(-1)
+   renderer.render(scene,camera)
+   lit.hidden=false
+ }finally{lightBouquet(0)}
+ flicker()
+}
 function flicker(){
  clearTimeout(timer);timer=0
- if(!background||!visible||document.hidden||backdropLayer.hidden)return
- background(still.matches?0:performance.now()/1000)
+ if(!background||!visible||document.hidden||backdropLayer.hidden||filming)return
+ const t=still.matches?0:performance.now()/1000
+ background(t)
+ const {x,y}=shadowAt(t)
+ const style=renderer.domElement.style
+ style.setProperty('--cast-x',100*x+'cqw')
+ style.setProperty('--cast-y',100*y+'cqw')
+ if(!lit.hidden)lit.style.opacity=(1+flameAt(t).level)/2
  if(!still.matches)timer=setTimeout(flicker,50)
 }
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;flicker()}).observe($('#stage'))
-document.addEventListener('visibilitychange',flicker)
-still.addEventListener('change',flicker)
+function resume(){
+ if(visible&&!document.hidden&&!filming&&!backdropLayer.hidden)draw()
+ else flicker()
+}
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume()}).observe($('#stage'))
+document.addEventListener('visibilitychange',resume)
+still.addEventListener('change',resume)
 let lastTone
 function draw(){
+ clearTimeout(settle)
+ lit.hidden=true
  const src=renderer.domElement
  backdropLayer.hidden=!candle.visible||!tablePass
  if(!backdropLayer.hidden&&(lastTone!==tone||backdropLayer.width!==src.width||backdropLayer.height!==src.height)){
@@ -545,8 +590,15 @@ function draw(){
    lastTone=tone
    background(0)
  }
- if(!backdropLayer.hidden&&!timer)flicker()
+ if(!backdropLayer.hidden&&!filming){
+   if(!timer)flicker()
+   if(!still.matches){
+     settle=setTimeout(cacheLight,160)
+     lightBouquet(flameAt(performance.now()/1000).level)
+   }
+ }else if(lit.width)lit.width=0
  renderer.render(scene,camera)
+ if(candle.visible)lightBouquet(0)
 }
 // ---------- The letter in the scene ----------
 // letter.mode: 0 none, 1 envelope by the bouquet, 2 tag on the ribbon, 3 note on the table.
@@ -725,26 +777,36 @@ export async function tablePhoto(width,height){
    draw()
  }
 }
-export function castShadow(ctx){
+export function castShadow(ctx,t=0){
+ const {x,y}=shadowAt(t)
  const width=ctx.canvas.width
  ctx.shadowColor='#110303cf'
- ctx.shadowOffsetX=-.028*width
- ctx.shadowOffsetY=.036*width
+ ctx.shadowOffsetX=x*width
+ ctx.shadowOffsetY=y*width
  ctx.shadowBlur=.046*width
 }
 export function filmCamera(){
+ filming=true
+ lit.hidden=true
+ clearTimeout(settle)
+ clearTimeout(timer);timer=0
  const lens=new T.PerspectiveCamera(29,820/980,.1,120)
  const target=V(0,-1.23,0)
  const distance=count===12?30:26
  renderer.setSize(820/renderer.getPixelRatio(),980/renderer.getPixelRatio(),false)
  return {
-   frame(angle){
+   frame(angle,t=0){
+     if(candle.visible)lightBouquet(flameAt(t).level)
      lens.position.set(.03,.68,1).normalize().multiplyScalar(distance).applyAxisAngle(up,angle).add(target)
      lens.lookAt(target)
      renderer.render(scene,lens)
      return renderer.domElement
    },
-   finish:fit
+   finish(){
+     filming=false
+     if(candle.visible)lightBouquet(0)
+     fit()
+   }
  }
 }
 export function portrait(){
@@ -817,7 +879,7 @@ if($('#save'))$('#save').onclick=async()=>{
  finally{b.disabled=false}
 }
 
-$('#stage').replaceChildren(renderer.domElement,backdropLayer)
+$('#stage').replaceChildren(renderer.domElement,backdropLayer,lit)
 export function update(size,color,evening,wrap,ribbon){
   const changed=candle.visible!==!!evening
   if(evening)prepareTable()

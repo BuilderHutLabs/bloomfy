@@ -47,7 +47,7 @@ export async function recordGift({scene,sheets,size,color,theme,evening,text,sig
    const reading=ease((t-5.2)/2.3)*(1-ease((t-end)/1.1))
    if(frame&&(t<6.4||t>end)){
      brush.clearRect(0,0,820,980)
-     brush.drawImage(frame(.47*Math.sin((Math.min(t,6.4)/6.4-.5)*Math.PI)),0,0,820,980)
+     brush.drawImage(frame(.47*Math.sin((Math.min(t,6.4)/6.4-.5)*Math.PI),t),0,0,820,980)
    }
    g.fillStyle=bg;g.fillRect(0,0,1080,1920)
    if(table){
@@ -61,7 +61,7 @@ export async function recordGift({scene,sheets,size,color,theme,evening,text,sig
    const scale=1.2+.11*ease(t/5)-.26*reading
    g.scale(scale,scale)
    g.globalAlpha=ease(t/.85)*(1-.84*reading)*(1-ease((t-total+1)/1))
-   if(table)scene.castShadow(g)
+   if(table)scene.castShadow(g,t)
    g.drawImage(poster,-410,-490)
    g.restore()
    if(t<7.5){
