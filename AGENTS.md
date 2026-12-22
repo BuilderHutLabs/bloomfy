@@ -26,12 +26,12 @@ Statyczny PWA w `docs/` (GitHub Pages z `main:/docs`). Bez builda, bez npm: czys
    - Starsze linki (v1–v3) muszą dalej działać. Przykłady są w `specs/fixtures/links.json`.
 5. **Poprawki z przeglądu:** układ odbiorcy w poziomie, podgląd na niskich telefonach w trakcie pisania, Home/End w zakładkach, „Wyślij” mieszczący się na ekranie przy 320 px.
 
-Modele róż generuje Blender przez tools/heads.py. Podglądy 2D to 18 ujęć portrait() z bouquet.js (3 rozmiary × 6 kolorów).
+Liście i gipsówkę generuje docs/greenery.js, ze stałym ziarnem dla danego rozmiaru. Modele róż generuje Blender przez tools/heads.py. Podglądy 2D to 18 ujęć portrait() z bouquet.js (3 rozmiary × 6 kolorów).
 
 ## Zasady
 
 - **Service Worker** (`docs/sw.js`):
-  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v26`).
+  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v31`).
   - Nowy plik dopisz do listy w `sw.js`.
 - **Testy:**
   - `python tools/check.py` sprawdza listę plików SW, wymagane id, brak zewnętrznych URL-i i nazwę cache. Uruchom po każdej zmianie.

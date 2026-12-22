@@ -1,5 +1,5 @@
-const cacheName='bloomfy-v26'
-const files=['./','./ambience.js','./evening.js','./extras.js','./paper.js','./dlaciebie.html','./keepsake.js','./caveat.ttf','./cards.html','./gift.js','./gallery.js','./movie.js','./bouquet.js','./heads.glb','./table.glb','./core.js','./three.js','./loader.js','./geometry.js','./skeleton.js','./orbit.js','./exporter.js','./index.html','./flowers.js','./app.js','./192.png','./512.png','./app.webmanifest','./bloomfy.css','./icons.js','./inkphoto.js','./logo.svg','./fibres.svg','./favicon.svg','./fraunces.woff2','./fraunces-italic.woff2','./inter.woff2','./maskable-512.png']
+const cacheName='bloomfy-v31'
+const files=['./','./ambience.js','./evening.js','./extras.js','./paper.js','./dlaciebie.html','./keepsake.js','./caveat.ttf','./cards.html','./gift.js','./gallery.js','./movie.js','./bouquet.js','./greenery.js','./heads.glb','./table.glb','./core.js','./three.js','./loader.js','./geometry.js','./skeleton.js','./orbit.js','./exporter.js','./index.html','./flowers.js','./app.js','./192.png','./512.png','./app.webmanifest','./bloomfy.css','./icons.js','./inkphoto.js','./logo.svg','./fibres.svg','./favicon.svg','./fraunces.woff2','./fraunces-italic.woff2','./inter.woff2','./maskable-512.png']
 for(const size of [3,7,12])for(const tone of [0,1,2,3,4,5])files.push('./rose'+size+tone+'.webp')
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(cacheName).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())
