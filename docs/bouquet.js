@@ -98,11 +98,7 @@ scene.add(bouquet)
 const keepsake=new T.Group(),letterObjects=createLetterObjects(T)
 keepsake.add(letterObjects.envelope,letterObjects.tag)
 scene.add(keepsake)
-// A dark sheet just behind a lifted letter dims everything else in view.
-const veil=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x140805,transparent:true,opacity:0,depthWrite:false}))
-veil.renderOrder=5
-veil.visible=false
-scene.add(veil)
+
 let count=7,tone=0
 const material=(color,roughness=.65,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
 const stem=material(0x435535)
@@ -421,11 +417,6 @@ function makeTable(root){
 }
 let tablePass,loadingTable
 function draw(){
- if(veil.visible){
-   veil.position.copy(camera.position).addScaledVector(camera.getWorldDirection(V()),liftDistance+.8)
-   veil.quaternion.copy(camera.quaternion)
-   veil.scale.setScalar(liftDistance*5)
- }
  if(!candle.visible||!tablePass)return renderer.render(scene,camera)
  const pending=renderer.shadowMap.needsUpdate
  renderer.shadowMap.needsUpdate=false
@@ -438,7 +429,7 @@ function draw(){
 }
 // ---------- The letter in the scene ----------
 // letter.mode: 0 none, 1 envelope by the bouquet, 2 tag on the ribbon, 3 note on the table.
-let letter={mode:0,open:0,angle:0},noteRect=null,lifted=null,letterHidden=false,liftDistance=8
+let letter={mode:0,open:0,angle:0},noteRect=null,lifted=null,letterHidden=false
 // Step 0 sits beside the ribbon tails rather than behind them.
 const LEAN_OFFSET=4,KNOT=V(0,-4.37,1.2)
 const ray=new T.Raycaster(),still=matchMedia('(prefers-reduced-motion: reduce)')
@@ -450,7 +441,8 @@ function poseLetter(){
  if(letter.mode===1&&!lifted){
    const [x,y,z]=aroundBouquet(letter.angle+LEAN_OFFSET,2.15,-6.25)
    envelope.position.set(x,y,z)
-   envelope.lookAt(2*x,y,2*z)
+   // Face outwards, turned towards the front so its address stays readable.
+   envelope.lookAt(x+x/2.15,y,z+z/2.15+.9)
    envelope.rotateX(-.3)
  }
  if(letter.mode===2&&!lifted){
@@ -512,17 +504,16 @@ export function letterAt(clientX,clientY){
  const hit=ray.intersectObjects([bouquet,keepsake],true).find(h=>h.object.visible&&!h.object.material?.transparent)
  return !!hit?.object.userData.letter
 }
-// Bring the letter in front of the camera and dim the rest of the scene.
+// Bring the letter in front of the camera; the page dims it from there (bloomfy.css).
 // Resolves with the letter's place on screen so the DOM can take over.
 export async function liftLetter(){
  stop()
  controls.enabled=false
- veil.visible=true
  if(letter.mode===3){
    const box=noteRect
    letterHidden=true
    poseLetter()
-   await tween(500,t=>veil.material.opacity=.5*t)
+   draw()
    return box?toClient(box):null
  }
  const card=letter.mode===1?letterObjects.envelope:letterObjects.tagCard
@@ -530,7 +521,7 @@ export async function liftLetter(){
  lifted={card,position:card.position.clone(),quaternion:card.quaternion.clone()}
  letterObjects.thread.visible=false
  const forward=camera.getWorldDirection(V())
- liftDistance=w/(.55*2*Math.tan(PI*camera.fov/360)*Math.min(camera.aspect,1.25))
+ const liftDistance=w/(.55*2*Math.tan(PI*camera.fov/360)*Math.min(camera.aspect,1.25))
  const pose=new T.Object3D()
  pose.position.copy(camera.position).addScaledVector(forward,liftDistance)
  pose.quaternion.copy(camera.quaternion)
@@ -538,7 +529,6 @@ export async function liftLetter(){
  await tween(800,t=>{
    card.position.lerpVectors(lifted.position,pose.position,t)
    card.quaternion.slerpQuaternions(lifted.quaternion,pose.quaternion,t)
-   veil.material.opacity=.5*t
  })
  return toClient(screenBox(card,w,h,camera))
 }
@@ -554,16 +544,13 @@ export async function restLetter(){
    await tween(700,t=>{
      card.position.lerpVectors(p,position,t)
      card.quaternion.slerpQuaternions(q,quaternion,t)
-     veil.material.opacity=.5*(1-t)
    })
    lifted=null
    letterObjects.thread.visible=true
  }else{
    letterHidden=false
    poseLetter()
-   await tween(450,t=>veil.material.opacity=.5*(1-t))
  }
- veil.visible=false
  controls.enabled=true
  renderer.shadowMap.needsUpdate=true
  draw()

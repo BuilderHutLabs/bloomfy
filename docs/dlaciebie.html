@@ -23,15 +23,16 @@
 <button id="skip" class="pill-btn" hidden>Pomiń</button>
 <button id="reset" class="icon-btn" title="Przywróć widok" aria-label="Przywróć widok"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></button>
 <small id="hint">Przeciągnij, aby obrócić bukiet</small>
+<button class="pill-btn scene-hint" data-open><span class="mini-mail" aria-hidden="true"></span><span>Dotknij pieczęci, aby przeczytać list</span></button>
+<p id="signoff" hidden></p>
 <button id="envelope" aria-label="Otwórz list"><span class="paper"></span><span class="pocket"></span><span class="flap"></span><span class="seal"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5"/></svg></span></button>
 </div>
 <section id="gift" class="gift__actions">
-<button class="btn btn--primary" data-open><span class="mini-mail" aria-hidden="true"></span><span id="openLabel">Otwórz list</span></button>
 <div class="gift__more"><button class="btn btn--ghost" data-keep disabled>Zachowaj prezent</button></div>
 </section>
 <button id="full" class="pill-btn" hidden></button>
 </main>
-<dialog id="reading"><form method="dialog"><button class="icon-btn close" aria-label="Zamknij list"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+<dialog id="reading"><form method="dialog"><button class="icon-btn close" aria-label="Odłóż list" title="Odłóż list"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
 <div id="garden" aria-hidden="true"></div><div id="sheetSlot"></div>
 <article><div class="heart"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5"/></svg></div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
 <div class="extras"><button id="switchView">Widok 3D</button><button data-pdf aria-label="Pobierz cały prezent jako PDF"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button><button id="finish" class="pill-btn">Pokaż całość</button></div></dialog>

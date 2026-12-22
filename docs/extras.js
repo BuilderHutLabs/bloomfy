@@ -6,6 +6,7 @@ let strokes=[],photo=null,sprig=0,initials='',inked=null
 const letter=/^[A-ZĄĆĘŁŃÓŚŹŻ]{0,2}$/
 export const extras={
  get photo(){return photo},
+ get initials(){return initials},
  get signed(){return strokes.length>0||!!inked},
  get version(){return inked?'v4':'v3'},
  serialize(){

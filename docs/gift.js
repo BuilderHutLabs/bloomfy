@@ -5,11 +5,14 @@ import {bindGallery} from './gallery.js'
 import {enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
+import {DEFAULT_LETTER,parseV7,normalizeLetter,envelopeLabel} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
 const sizes=[3,7,12]
 let size=7,color=0,evening=0,wrap=0,ribbon=0,scene
+// Whether the gift has a letter, where it lies and how it opens (see letterplace.js).
+let letter={...DEFAULT_LETTER}
 const fallbackTone=()=>[0,1,2,2,1,1][color]
 const roseNames=['Rubin','Pudrowy','Kremowy','Biel','Brzoskwinia','Bez']
 let settings=[0,0,0],legacy=false
@@ -96,6 +99,20 @@ function update(){
  }
  setEvening(evening,color)
  scene?.update(size,color,evening,wrap,ribbon)
+ placeLetter()
+}
+function placeLetter(){
+ letter=normalizeLetter(letter,evening)
+ scene?.setLetter?.(letter,envelopeLabel(values()[0]),extras.initials,settings[0])
+ if(!recipient)return
+ const open=$('[data-open]'),signoff=$('#signoff')
+ open.hidden=!letter.mode
+ // Without a signature the page heading already says "Dla Ciebie".
+ signoff.hidden=!!letter.mode||!fields[2].value.trim()
+ signoff.textContent=fields[2].value.trim()
+ open.querySelector('span:last-child').textContent=read?'Przeczytaj ponownie':
+   letter.open?'Dotknij listu, aby go przeczytać':
+   letter.mode===2?'Dotknij bilecika, aby przeczytać list':'Dotknij pieczęci, aby przeczytać list'
 }
 const order=['flowers','letter','preview']
 let reached=0
@@ -130,6 +147,13 @@ async function loadGift(){
  let hash=location.hash
  legacy=hash.startsWith('#v1.')
  try{
+  // v7 adds the letter's place to the v6 scene; the rest is a standard gift.
+  const placed=parseV7(hash)
+  if(placed){
+    evening=placed.evening
+    letter=normalizeLetter(placed.letter,evening)
+    hash=placed.rest
+  }
   // v5.1 carries a complete standard gift, including any v3/v4 attachments.
   const custom=hash.match(/^#v6\.([01])([0-5])([0-3])([0-4])\.(?=v[234]\.)/)
   if(custom){
@@ -152,9 +176,9 @@ async function loadGift(){
   }
   if(/^#v[34]\./.test(hash))await extras.restore(decodeURIComponent(attachments.join('.')),hash.slice(1,3))
   size=data[0]
-  color=custom?Number(custom[2]):data[1]
-  wrap=custom?Number(custom[3]):0
-  ribbon=custom?Number(custom[4]):color
+  color=placed?placed.color:custom?Number(custom[2]):data[1]
+  wrap=placed?placed.wrap:custom?Number(custom[3]):0
+  ribbon=placed?placed.ribbon:custom?Number(custom[4]):color
   fields.forEach((f,i)=>f.value=data[i+2])
   show('gift')
   return true
@@ -200,7 +224,7 @@ function finishIntro(){
 }
 function present(){
  read=false
- if(recipient)$('#openLabel').textContent='Otwórz list'
+ if(recipient)placeLetter()
  finishIntro()
  if(motion.matches)return
  if(!scene){waiting=true;$('.studio').classList.add('waiting');return}
@@ -238,10 +262,16 @@ function finishWriting(){
 function displayLetter(){
  clearTimeout(openTimer)
  openTimer=null
- envelope.classList.remove('opening')
+ envelope.classList.remove('opening','from-scene','note')
  $('#skip').hidden=true
  const parts=values()
- frameBouquet()
+ // With the 3D scene the dimmed bouquet stays visible behind the letter.
+ const inScene=!!scene?.liftLetter
+ dialog.classList.toggle('inScene',inScene)
+ // The dialog's backdrop takes over the dimming from the stage.
+ $('.studio').classList.remove('ceremony','leaving')
+ if(inScene)garden.replaceChildren()
+ else frameBouquet()
  renderLetter(parts,settings,true)
  sheetMode(!legacy)
  const length=parts.join('').length
@@ -275,20 +305,46 @@ function displayLetter(){
  dialog.scrollTop=0
  $('article').scrollTop=0
 }
-function openLetter(){
- if(openTimer||dialog.open)return
+let opening=false
+async function openLetter(){
+ if(opening||openTimer||dialog.open||!letter.mode)return
  finishIntro()
- if(read)return displayLetter()
- if(motion.matches)return displayLetter()
- envelope.classList.add('opening')
- $('#skip').hidden=false
- openTimer=setTimeout(displayLetter,1480)
+ if(!scene?.liftLetter){
+   // 2D fallback: the DOM envelope opens over the picture, as before.
+   if(read||motion.matches)return displayLetter()
+   envelope.classList.add('opening')
+   $('#skip').hidden=false
+   openTimer=setTimeout(displayLetter,1480)
+   return
+ }
+ opening=true
+ try{
+   const spot=await scene.liftLetter()
+   // A sealed envelope or note breaks its seal; a tag or an open letter goes straight to reading.
+   if(spot&&!read&&!motion.matches&&!letter.open&&letter.mode!==2){
+     const studio=$('.studio').getBoundingClientRect()
+     envelope.style.setProperty('--x',spot.x-studio.left+'px')
+     envelope.style.setProperty('--y',spot.y-studio.top+'px')
+     envelope.style.setProperty('--w',spot.width+'px')
+     envelope.style.setProperty('--a',spot.angle+'rad')
+     envelope.classList.toggle('note',letter.mode===3)
+     envelope.classList.add('opening','from-scene')
+     $('.studio').classList.add('ceremony')
+     scene.hideLetter()
+     $('#skip').hidden=false
+     openTimer=setTimeout(displayLetter,1480)
+   }else{
+     scene.hideLetter()
+     dialog.classList.add('fade')
+     displayLetter()
+   }
+ }finally{opening=false}
 }
 function cancelPresentation(){
  finishIntro()
  clearTimeout(openTimer)
  openTimer=null
- envelope.classList.remove('opening')
+ envelope.classList.remove('opening','from-scene','note')
 }
 $('#skip').onclick=()=>{
  if(!openTimer)return finishIntro()
@@ -297,11 +353,19 @@ $('#skip').onclick=()=>{
  dialog.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().iterations!==Infinity).forEach(a=>a.finish())
 }
 $('#finish').onclick=finishWriting
-dialog.onclose=()=>{
+dialog.onclose=async()=>{
  read=true
- if(recipient)$('#openLabel').textContent='Przeczytaj ponownie'
  finishWriting()
  garden.replaceChildren()
+ placeLetter()
+ dialog.classList.remove('fade')
+ if(dialog.classList.contains('inScene')){
+   const studio=$('.studio')
+   studio.classList.add('ceremony','leaving')
+   await scene.restLetter()
+   studio.classList.remove('ceremony','leaving')
+   $('[data-open]')?.focus({preventScroll:true})
+ }
 }
 for(const button of document.querySelectorAll('[data-replay]'))button.onclick=()=>{
  cancelPresentation()
@@ -322,6 +386,21 @@ update()
 envelope.tabIndex=-1
 envelope.setAttribute('aria-hidden','true')
 for(const button of document.querySelectorAll('[data-open]'))button.onclick=openLetter
+// Tapping the letter in the scene opens it; dragging still turns the bouquet.
+{
+ const stage=$('#stage')
+ let down=null
+ stage.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
+ stage.addEventListener('pointerup',e=>{
+   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return
+   down=null
+   if(recipient&&scene?.letterAt?.(e.clientX,e.clientY))openLetter()
+ })
+ stage.addEventListener('pointermove',e=>{
+   if(e.buttons||!scene?.letterAt)return
+   stage.style.cursor=recipient&&scene.letterAt(e.clientX,e.clientY)?'pointer':''
+ })
+}
 function go(step){
  if(step==='preview'){
    if($('#letter [data-go=preview]')?.disabled)return
