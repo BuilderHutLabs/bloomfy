@@ -96,9 +96,9 @@ REQUIRED_IDS = {
     'index.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
                   'garden sheetSlot memory autograph switchView finish install guide stepper tabText tabLook tabExtras messageCount extrasBadge '
-                  'sealPreview typeface ink send summary sigMode sigCrop sigScan sigPhoto sigApply sigRecrop sigInfo'.split(),
+                  'sealPreview typeface ink send summary sigMode sigCrop sigScan sigPhoto sigApply sigRecrop sigInfo withLetter places opening placeHint'.split(),
     'dlaciebie.html': 'desk stage petals skip reset hint envelope gift full reading garden sheetSlot memory '
-                      'autograph switchView finish'.split(),
+                      'autograph switchView finish signoff'.split(),
     'cards.html': 'title body from colors save share install'.split(),
 }
 

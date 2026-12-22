@@ -572,3 +572,18 @@ body:has(#keepsake[open]){overflow:hidden}
 body:has(#reading.inScene[open]) :is(.gift__head,.gift__actions,#full,.scene-hint,#signoff),.gift:has(.studio.ceremony) #full{visibility:hidden}
 @media(max-width:820px){#reading.inScene[open]{padding-top:36dvh}}
 @media(min-width:821px){#reading.inScene[open]{padding-left:46vw}}
+/* Creator: whether and where the letter lies */
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 0 14px;margin-bottom:14px;border-bottom:1px solid var(--line-soft,#EDE4D8)}
+.switch-row b{display:block;font-size:15px}
+.switch-row small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+[role=switch]{flex:none;position:relative;width:52px;height:32px;border-radius:16px;background:#CDBFB1;transition:background .2s}
+[role=switch] span{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px #2B1A1F33;transition:transform .2s}
+[role=switch][aria-checked=true]{background:var(--bordo)}
+[role=switch][aria-checked=true] span{transform:translateX(20px)}
+[role=switch]:focus-visible{outline:2px solid var(--bordo);outline-offset:3px}
+#tabText[data-letter="0"] :is(.field:has(#to),.field:has(#message)){display:none}
+#tabLook[data-letter="0"] .letter-only{display:none}
+.tile--place .icon{width:40px;height:26px}
+.tile--place:disabled{opacity:.45;cursor:not-allowed}
+[data-step=letter][data-peek=scene] .studio>:not(#desk){visibility:visible}
+[data-step=letter][data-peek=scene] #desk{display:none}

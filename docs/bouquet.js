@@ -484,9 +484,11 @@ function tween(ms,step){
    requestAnimationFrame(tick)
  })
 }
+let painted=''
 export async function setLetter(next,text='',initials='',paper=0){
  letter={mode:next.mode,open:next.open,angle:next.angle}
- await letterObjects.paint(text,initials,paper)
+ const key=JSON.stringify([text,initials,paper])
+ if(key!==painted){painted=key;await letterObjects.paint(text,initials,paper)}
  poseLetter()
  draw()
 }

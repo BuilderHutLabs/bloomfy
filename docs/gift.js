@@ -5,7 +5,7 @@ import {bindGallery} from './gallery.js'
 import {enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
-import {DEFAULT_LETTER,parseV7,normalizeLetter,envelopeLabel} from './letterplace.js'
+import {DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
@@ -19,15 +19,23 @@ let settings=[0,0,0],legacy=false
 const fallback=['Dla Ciebie','Cieszę się, że jesteś!','']
 const values=()=>fields.map((field,i)=>field.value.trim()||fallback[i])
 const choiceGroups=['papers','typeface','ink']
+// In the letter step the preview shows the page; choosing where the letter lies shows the scene.
+function peekScene(on){
+ if(on)document.body.dataset.peek='scene'
+ else delete document.body.dataset.peek
+}
 function refresh(){
+ peekScene(false)
  choiceGroups.forEach((id,group)=>document.querySelectorAll('#'+id+' button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===settings[group]))))
  const count=$('#messageCount')
  if(count)count.textContent=fields[1].value.length+' / '+fields[1].maxLength
  renderLetter(values(),settings)
+ if(!recipient)placeLetter()
 }
 function bindTabs(){
  const tabs=[...document.querySelectorAll('[role=tab]')]
  const select=tab=>{
+   peekScene(false)
    for(const t of tabs){
      const on=t===tab
      t.setAttribute('aria-selected',String(on))
@@ -50,6 +58,7 @@ if(!recipient){
 choiceGroups.forEach((id,group)=>document.querySelectorAll('#'+id+' button').forEach((b,i)=>b.onclick=()=>{settings[group]=i;refresh()}))
 bindTabs()
 for(const field of fields)field.addEventListener('input',refresh)
+bindLetterOptions()
 bindExtras(refresh)
 }
 const occasions=[
@@ -101,18 +110,62 @@ function update(){
  scene?.update(size,color,evening,wrap,ribbon)
  placeLetter()
 }
+// The sender's choice is kept as is; the table needs the candlelit scene to show.
 function placeLetter(){
- letter=normalizeLetter(letter,evening)
- scene?.setLetter?.(letter,envelopeLabel(values()[0]),extras.initials,settings[0])
- if(!recipient)return
+ const shown=normalizeLetter(letter,evening)
+ scene?.setLetter?.(shown,envelopeLabel(values()[0]),extras.initials,settings[0])
+ if(!recipient)return refreshLetterOptions()
  const open=$('[data-open]'),signoff=$('#signoff')
  open.hidden=!letter.mode
  // Without a signature the page heading already says "Dla Ciebie".
  signoff.hidden=!!letter.mode||!fields[2].value.trim()
  signoff.textContent=fields[2].value.trim()
  open.querySelector('span:last-child').textContent=read?'Przeczytaj ponownie':
-   letter.open?'Dotknij listu, aby go przeczytać':
-   letter.mode===2?'Dotknij bilecika, aby przeczytać list':'Dotknij pieczęci, aby przeczytać list'
+   shown.open?'Dotknij listu, aby go przeczytać':
+   shown.mode===2?'Dotknij bilecika, aby przeczytać list':'Dotknij pieczęci, aby przeczytać list'
+}
+let lastPlace=DEFAULT_LETTER.mode
+function refreshLetterOptions(){
+ const on=letter.mode>0
+ $('#withLetter').setAttribute('aria-checked',String(on))
+ $('#tabText').dataset.letter=$('#tabLook').dataset.letter=on?'1':'0'
+ document.querySelectorAll('#places button').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',String(letter.mode===i+1))
+   b.disabled=i===2&&!evening
+ })
+ document.querySelectorAll('#opening button').forEach((b,i)=>b.setAttribute('aria-pressed',String(letter.open===i)))
+ $('#placeHint').textContent=letter.mode===3&&!evening?'Na stole leży tylko przy świecy. Wybierz sceneria „Przy świecy” w kroku Bukiet.':
+   letter.mode===2?'Bilecik wisi przy kokardzie.':'Przeciągnij list na podglądzie, aby go przesunąć.'
+}
+function bindLetterOptions(){
+ $('#withLetter').onclick=()=>{
+   if(letter.mode){lastPlace=letter.mode;letter={...letter,mode:0}}
+   else letter={...letter,mode:lastPlace}
+   peekScene(true)
+   placeLetter()
+ }
+ document.querySelectorAll('#places button').forEach((b,i)=>b.onclick=()=>{letter={...letter,mode:i+1};peekScene(true);placeLetter()})
+ document.querySelectorAll('#opening button').forEach((b,i)=>b.onclick=()=>{letter={...letter,open:i};peekScene(true);placeLetter()})
+ // Drag the letter on the preview to move it around the bouquet or along the table.
+ const stage=$('#stage')
+ let drag=null
+ stage.addEventListener('pointerdown',e=>{
+   const shown=normalizeLetter(letter,evening)
+   if(!(shown.mode===1||shown.mode===3)||!scene?.letterAt?.(e.clientX,e.clientY))return
+   e.stopPropagation()
+   e.preventDefault()
+   drag={x:e.clientX,angle:letter.angle,id:e.pointerId}
+   stage.setPointerCapture(e.pointerId)
+ },{capture:true})
+ stage.addEventListener('pointermove',e=>{
+   if(!drag||e.pointerId!==drag.id)return
+   const step=Math.round((e.clientX-drag.x)/12)
+   const angle=normalizeLetter(letter,evening).mode===3?Math.max(0,Math.min(35,drag.angle+step)):((drag.angle+step)%36+36)%36
+   if(angle!==letter.angle){letter={...letter,angle};placeLetter()}
+ })
+ const end=e=>{if(drag&&e.pointerId===drag.id){stage.releasePointerCapture?.(e.pointerId);drag=null}}
+ stage.addEventListener('pointerup',end)
+ stage.addEventListener('pointercancel',end)
 }
 const order=['flowers','letter','preview']
 let reached=0
@@ -411,12 +464,16 @@ function go(step){
 for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>go(button.dataset.go)
 for(const button of document.querySelectorAll('[data-nav]'))button.onclick=()=>go(button.dataset.nav)
 function giftURL(){
- const bytes=new TextEncoder().encode(JSON.stringify([size,fallbackTone(),...values(),...settings]))
+ const shown=normalizeLetter(letter,evening)
+ // Without a letter only the signature travels.
+ const text=shown.mode?values():['','',values()[2]]
+ const bytes=new TextEncoder().encode(JSON.stringify([size,fallbackTone(),...text,...settings]))
  const url=new URL('./dlaciebie.html',location.href)
  const attachments=extras.serialize()
  const payload=btoa(String.fromCharCode(...bytes))
  url.hash=attachments?extras.version+'.'+payload+'.'+attachments:'v2.'+payload
- if(color>2||wrap||ribbon!==color)url.hash='v6.'+evening+color+wrap+ribbon+'.'+url.hash.slice(1)
+ if(!isDefaultLetter(shown))url.hash=v7Prefix({evening,color,wrap,ribbon},shown)+url.hash.slice(1)
+ else if(color>2||wrap||ribbon!==color)url.hash='v6.'+evening+color+wrap+ribbon+'.'+url.hash.slice(1)
  else if(evening)url.hash="v5.1."+url.hash.slice(1)
  return url
 }
