@@ -11,24 +11,82 @@ const controls=new OrbitControls(camera,renderer.domElement)
 controls.enablePan=false
 controls.minDistance=5
 renderer.shadowMap.enabled=true
-renderer.shadowMap.type=T.PCFShadowMap
+// Filter moments once per arrangement where floating-point targets work.
+const soft=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')
+renderer.shadowMap.type=soft?T.VSMShadowMap:T.PCFShadowMap
 renderer.shadowMap.autoUpdate=false
-const candle=new T.PointLight(0xffa04b,26,16)
-candle.position.set(4,4,4)
-scene.add(candle)
-scene.add(new T.HemisphereLight(0xfff8f3,0xecccb5,1.14))
-for(const [x,y,z,p] of [[-6,9,6,3],[3,7,-6,2.1],[5,1,3,.54]]){
- const light=new T.DirectionalLight(0xfff8f4,p)
- light.position.set(x,y,z)
- if(p===3){
-   light.castShadow=true
-   light.shadow.mapSize.set(1536,1536)
-   Object.assign(light.shadow.camera,{left:-8,right:8,bottom:-9,top:8,near:.1,far:28})
-   light.shadow.camera.updateProjectionMatrix()
-   light.shadow.bias=-.001
-   light.shadow.radius=2
+// A broad window, cool sky fill and a warmer edge light. Only the key
+// casts a shadow; the arrangement is static, so its map can be reused.
+const sky=new T.HemisphereLight()
+const windowLight=new T.DirectionalLight()
+const rim=new T.DirectionalLight()
+const bounce=new T.DirectionalLight()
+const candle=new T.PointLight(0xffb45c,48,15)
+candle.position.set(5.2,4.7,.35)
+windowLight.position.set(-6,9,5)
+rim.position.set(3,6,-7)
+bounce.position.set(4,1,6)
+scene.add(sky,windowLight,rim,bounce,candle)
+windowLight.castShadow=true
+const shadow=windowLight.shadow
+shadow.mapSize.set(1024,1024)
+Object.assign(shadow.camera,{left:-8,right:8,bottom:-9,top:8,near:.1,far:28})
+shadow.camera.updateProjectionMatrix()
+shadow.bias=soft ? -.00165 : -.00065
+shadow.normalBias=.018
+shadow.radius=soft ? 2.65 : 2.3
+shadow.blurSamples=8
+shadow.intensity=.79
+
+function illuminate(evening){
+ candle.visible=!!evening
+ sky.color.set(evening?0xffede5:0xfffbf7)
+ sky.groundColor.set(evening?0xae6150:0xe9c5b7)
+ sky.intensity=evening ? 1.03 : 1.22
+ windowLight.color.set(evening?0xffeddb:0xfff6ed)
+ windowLight.intensity=evening ? 1.55 : 2.55
+ rim.color.set(evening?0xffb66b:0xffefd7)
+ rim.intensity=evening ? 1.54 : 1.76
+ bounce.color.set(evening?0xffc7a2:0xe9f3ff)
+ bounce.intensity=evening ? .5 : .68
+}
+// Scatter light through the back of thin surfaces. Use the actual lights
+// in view space, so rotating the camera doesn't rotate the light source.
+function translucent(mat,rose){
+ mat.customProgramCacheKey=()=>rose?'rose-velvet':'leaf-blade'
+ mat.onBeforeCompile=shader=>{
+   const scatter=rose?`
+     float lip=1.-smoothstep(.0,.28,vNormalMapUv.y);
+     float velvet=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+     outgoingLight-=totalSpecular*.32;
+     outgoingLight+=diffuseColor.rgb*backlight*vec3(1.,.61,.48)*(.045+.12*lip);
+     outgoingLight+=sqrt(diffuseColor.rgb)*(.014+.09*lip)*velvet;
+   `:`
+     float rib=abs(vMapUv.x-.5);
+     float thin=smoothstep(.0,.12,rib)*(.48+.52*vMapUv.y);
+     outgoingLight+=diffuseColor.rgb*backlight*vec3(.62,.85,.23)*(.1+.34*thin);
+   `
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+     vec3 backlight=vec3(0.);
+     #if NUM_DIR_LIGHTS > 0
+       for(int i=0;i<NUM_DIR_LIGHTS;i++){
+         float wrap=max(0.,dot(-normal,directionalLights[i].direction));
+         backlight+=directionalLights[i].color*wrap;
+       }
+     #endif
+     #if NUM_POINT_LIGHTS > 0
+       vec3 toFlame=pointLights[0].position+vViewPosition;
+       float flame=max(0.,dot(-normal,normalize(toFlame)));
+       backlight+=pointLights[0].color*flame/max(1.,dot(toFlame,toFlame));
+     #endif
+     ${scatter}
+     // Roll off bright edges without losing the green and blue in darker petals.
+     float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+     float excess=max(peak-.67,0.);
+     outgoingLight*=1.-(excess*excess)/((.33+excess)*max(.001,peak));
+     #include <opaque_fragment>
+   `)
  }
- scene.add(light)
 }
 const gltf=await new GLTFLoader().loadAsync('./heads.glb')
 const {sin,cos,PI}=Math, tau=2*PI,V=(...a)=>new T.Vector3(...a),up=V(0,1,0)
@@ -46,30 +104,27 @@ gltf.scene.traverse(o=>{
    o.geometry.deleteAttribute('color')
    o.material=new T.MeshPhysicalMaterial({
      name:'Dew',color:0xfffaff,transparent:true,opacity:.115,depthWrite:false,
-     roughness:.125,ior:1.333,clearcoat:1,clearcoatRoughness:.1
+     roughness:.16,ior:1.333,clearcoat:1,clearcoatRoughness:.15
    })
+   // Transparent centres with a glint that follows the key light.
+   o.material.onBeforeCompile=shader=>{
+     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+       vec3 eye=normalize(vViewPosition);
+       float edge=pow(1.-abs(dot(eye,normal)),2.);
+       vec3 halfway=normalize(eye+directionalLights[0].direction);
+       float glint=smoothstep(.88,.995,dot(normal,halfway));
+       diffuseColor.a=.024+.21*edge+.54*glint;
+       outgoingLight=mix(outgoingLight*.63,directionalLights[0].color*.66,glint);
+       #include <opaque_fragment>
+     `)
+   }
  }
  if(o.material?.name==='Velvet'){
    originals.set(o.geometry,o.geometry.attributes.color.array.slice())
    o.material.shadowSide=T.DoubleSide
-   o.material.roughness=.68
+   o.material.roughness=.77
    o.material.normalScale.set(.62,-.62)
-   // Thin petals scatter light at the rim. Use the existing normal-map UVs
-   // and the back light in view space, without a second transmission pass.
-   o.material.onBeforeCompile=shader=>{
-     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-       float lip = 1.0 - smoothstep(0.0, .32, vNormalMapUv.y);
-       float facing = abs(dot(normal, normalize(vViewPosition)));
-       vec3 sun = normalize(mat3(viewMatrix)*vec3(3.,7.,-6.));
-       float through = max(0.,dot(-normal,sun));
-       float velvet = pow(1.0-facing,3.0);
-       vec3 pigment = diffuseColor.rgb;
-       outgoingLight += pigment * vec3(1.,.72,.59) * through * (.11+.26*lip);
-       outgoingLight += sqrt(pigment) * (.023+.15*lip) * velvet;
-       outgoingLight *= 1.0 + .022*sin(211.*vNormalMapUv.x+4.*vNormalMapUv.y);
-       #include <opaque_fragment>
-     `)
-   }
+   translucent(o.material,true)
  }
 })
 function mesh(g,m){
@@ -244,6 +299,7 @@ function arrange(){
    }
  }
  greenery(R,count,mesh,crowns)
+ translucent(bouquet.getObjectByName("Leaves").material,false)
  renderer.shadowMap.needsUpdate=true
 }
 function recolor(wrap,ribbon){
@@ -258,7 +314,7 @@ function recolor(wrap,ribbon){
    for(let k=0;k<attr.count;k++){
      const i=k*attr.itemSize,x=source[i],v=Math.pow(x,.76)
      const depth=1-Math.min(1,x*2.2)
-     if(!tone)attr.setXYZ(k,x*(1-.28*depth),source[i+1],source[i+2])
+     if(!tone)attr.setXYZ(k,x*(1-.18*depth),source[i+1],source[i+2])
      else{
        const warmth=tone===2 ? .24 : tone===3 ? .09 : .075
        attr.setXYZ(k,tint[0]*v*(1+depth*.09),tint[1]*v*(1-depth*warmth),tint[2]*v*(1-depth*warmth*1.35))
@@ -275,7 +331,7 @@ function makeTable(root){
  lens.position.set(0,22,20)
  lens.lookAt(0,0,0)
  const board=root.getObjectByName('Table'),petal=root.getObjectByName('Petal')
- const light=new T.PointLight(0xffad54,6,13)
+ const light=new T.PointLight(0xffac54,5.3,13)
  light.position.set(0,2.4,0)
  const key=new T.DirectionalLight(0xffe6cc,1.2)
  key.position.set(-5,8,2)
@@ -285,7 +341,9 @@ function makeTable(root){
  flame.scale.y=1.48
  flame.position.y=-.63
  flame.material=new T.MeshBasicMaterial({color:0xffffdc})
- root.getObjectByName('Wax').material.emissive.set(0x9a5019)
+ const wax=root.getObjectByName('Wax').material
+ wax.emissive.set(0x8c4217)
+ wax.color.multiplyScalar(.83)
  room.add(root)
  root.add(light)
  const texture=document.createElement('canvas')
@@ -307,7 +365,7 @@ function makeTable(root){
  }
  const halo=new T.Sprite(new T.SpriteMaterial({map,color:0xff9a22,opacity:.52,blending:T.AdditiveBlending,depthWrite:false}))
  halo.position.set(0,2.05,0)
- halo.scale.setScalar(2.6)
+ halo.scale.setScalar(2.9)
  root.add(halo)
  shade(root,-.18,.2,3.8,3.4)
  shade(room,-.7,-1,10,12)
@@ -467,7 +525,7 @@ $('#stage').replaceChildren(renderer.domElement)
 export function update(size,color,evening,wrap,ribbon){
   const changed=candle.visible!==!!evening
   if(evening)prepareTable()
-  candle.visible=!!evening
+  illuminate(evening)
   const rebuild=count!==size || !bouquet.children.length
   count=size
   tone=color

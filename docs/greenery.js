@@ -86,6 +86,18 @@ const greens=[
 const [bark,sage,herb,calyx,ivory,cream,pollen]=palette([0x466039,0x7d9161,0x809047,0x758635,0xfffcf1,0xffefcf,0xc79738])
 export function greenery(R,count,mesh,crowns){
  const blades=new PlantMesh(),sprigs=new PlantMesh(),flowers=new PlantMesh()
+ // Approximate the fraction of sky blocked by nearby flower heads.
+ // Sample once per leaf or floret instead of evaluating it every frame.
+ function exposure(p){
+   let cover=0
+   for(const {center,radius} of crowns){
+     const u=Math.max(0,center.y-p.y)
+     const r2=radius*radius
+     const d2=p.distanceToSquared(center)+r2
+     cover+=u*r2/(d2*Math.sqrt(d2))
+   }
+   return .55+.57/(1+cover)
+ }
  // Stable variations: a gift keeps its composition across redraws and devices.
  let seed=875+count
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -117,7 +129,7 @@ export function greenery(R,count,mesh,crowns){
    if(crowns.some(c=>tip.distanceTo(c.center)<c.radius*.95))axis.y-=.3
    const lateral=radial(a+PI/2,1,0)
    const normal=axis.clone().cross(lateral).normalize()
-   const bright=.84+.32*rand()
+   const bright=(.84+.32*rand())*exposure(base.clone().addScaledVector(axis,.6))
    for(let i=0;i<=rows;i++){
      const t=kind===1 ? .5-.5*cos(PI*i/rows) : i/rows
      const arch=Math.max(0,sin(PI*t))
@@ -163,6 +175,7 @@ export function greenery(R,count,mesh,crowns){
  // A bud has a green cup and folded ivory tips. Open flowers have two
  // staggered whorls, individually cupped petals and a warm central disc.
  function floret(p,direction,r,bud){
+   const light=exposure(p)
    const axis=direction.normalize()
    const x=axis.clone().cross(V(0,0,1)).normalize()
    const y=axis.clone().cross(x)
@@ -187,7 +200,7 @@ export function greenery(R,count,mesh,crowns){
          const width=w*(.055+(.49*t+.24*sin(t*PI))*(bud ? .48:inner ? .8:1))
          const h=.16+height*t*(1-.13*w**4)+.075*w*w*t-.08*sin(PI*t)
          const k=flowers.next
-         flowers.point(local(len*cos(a)-width*sin(a),len*sin(a)+width*cos(a),h),row?ivory:cream,.43+.5*t)
+         flowers.point(local(len*cos(a)-width*sin(a),len*sin(a)+width*cos(a),h),row?ivory:cream,light*(.43+.5*t))
          if(row&&col)flowers.quad(k-6,k-1,k,k-5)
        }
      }

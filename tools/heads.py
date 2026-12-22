@@ -85,6 +85,40 @@ bs.inputs['IOR'].default_value=1.333
 bs.inputs['Roughness'].default_value=.055
 
 
+def shade_folds(mesh):
+    # Estimate local occlusion from both sides of each thin petal.
+    from mathutils.bvhtree import BVHTree
+    tree=BVHTree.FromPolygons([v.co for v in mesh.vertices],
+                              [f.vertices[:] for f in mesh.polygons])
+    rays=[]
+    for i in range(40):
+        z=1-(2*i+1)/40
+        r=(1-z*z)**.5
+        a=i*2.39996323
+        rays.append(V((r*cos(a),r*sin(a),z)))
+    shade=[]
+    for v in mesh.vertices:
+        blocked=0
+        for direction in rays:
+            distance=tree.ray_cast(v.co+direction*.006,direction,.49)[3]
+            if distance is not None:
+                blocked+=(1-distance/.49)**2*(.35+1.3*abs(direction.dot(v.normal)))
+        shade.append(blocked/len(rays))
+    # Smooth sampling noise along each petal, never across adjacent petals.
+    totals=[3*x for x in shade]
+    weights=[3]*len(shade)
+    for edge in mesh.edges:
+        i,j=edge.vertices
+        totals[i]+=shade[j]
+        totals[j]+=shade[i]
+        weights[i]+=1
+        weights[j]+=1
+    tint=mesh.color_attributes['Tint']
+    for i,total in enumerate(totals):
+        factor=1.09-.82*total/weights[i]
+        r,g,b,_=tint.data[i].color
+        tint.data[i].color=(r*factor,g*factor,b*factor,1)
+
 for name,opening,count in [('Open',1.,35),('Half',.47,30),('Bud',.035,24)]:
     previous=set(scene.objects)
     random.seed(17+count)
@@ -134,6 +168,7 @@ for name,opening,count in [('Open',1.,35),('Half',.47,30),('Bud',.035,24)]:
     b.ops.object.join()
     rose=b.context.object
     rose.name=name
+    shade_folds(rose.data)
     for p,n,r in dew:
         b.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=r,location=p+n*r*.25)
         drop=b.context.object
