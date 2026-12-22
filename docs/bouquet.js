@@ -1,3 +1,4 @@
+import {arrangeRoses,bouquetRadius} from './arrangement.js'
 import {paperSheets} from './wrapping.js'
 import * as T from './three.js'
 import {GLTFLoader} from './loader.js'
@@ -160,11 +161,13 @@ function surface(n,m,fn,mat){
  g.computeVertexNormals()
  return mesh(g,mat)
 }
-function line(a,b,r,mat=stem){
- const obj=mesh(new T.CylinderGeometry(r*.86,r,a.distanceTo(b),7),mat)
- obj.position.lerpVectors(a,b,.5)
- obj.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize())
- return obj
+function roseStem(start,end){
+ // Gather the stems under the ribbon, then open out inside the wrapper.
+ surface(10,8,(t,v)=>{
+   const p=start.clone().lerp(end,t*t*(2-t))
+   p.y=start.y+(end.y-start.y)*t
+   return p.add(polar(v*tau,.065*(1-.14*t),0))
+ },stem)
 }
 function polar(a,r,y){return V(r*sin(a),y,r*cos(a))}
 // A tile of fine fibres in paper, or closely spaced threads in satin.
@@ -257,40 +260,14 @@ function batch(){
 function arrange(){
  for(const o of bouquet.children)if(o.isMesh)o.geometry.dispose()
  bouquet.clear()
- const R={3:2.88,7:3.57,12:4.22}[count]
+ const R=bouquetRadius(count)
  wrapping(R)
  batch()
- const crowns=[]
- function flower(type,a,r,y,scale,twist){
-   const o=gltf.scene.getObjectByName(type).clone()
-   const p=polar(a,r,y)
-   o.position.copy(p)
-   o.scale.set(scale*(1+.045*sin(twist*3)),scale,scale*(1-.04*sin(twist*3)))
-   o.quaternion.setFromUnitVectors(up,polar(a,r*.16,1).normalize())
-   o.rotateOnWorldAxis(V(1,0,0),.41-.19*cos(a)+.075*sin(twist*5))
-   o.rotateOnWorldAxis(V(0,0,1),.09*cos(twist*3))
-   o.rotateY(twist)
+ const crowns=arrangeRoses(count,gltf.scene,(o,start,end)=>{
    o.traverse(child=>{if(child.isMesh&&child.material.name!=='Dew')child.castShadow=child.receiveShadow=true})
    bouquet.add(o)
-   // Reserve space around the petals before placing the sprays.
-   const radius={Bud:.77,Half:1.04,Open:1.44}[type]*scale
-   const center=V(0,1.12*scale,0).applyQuaternion(o.quaternion).add(p)
-   crowns.push({center,radius})
-   line(polar(a,.07,-4.58),p.clone().add(V(0,.13,0)),.065)
- }
- if(count===3){
-   flower('Open',0,1.12,.54,.91,.2)
-   flower('Half',-2.12,1.76,1.16,1.04,-.2)
-   flower('Bud',2.08,1.93,1.58,1.22,.7)
- }else{
-   if(count===7)flower('Open',0,0,1.36,.89,1)
-   else for(let j=0;j<3;j++)flower(j===1?'Half':'Open',j*tau/3+.12,1.39,1.24+.12*j,.77,j)
-   const n=count===7?6:9
-   for(let j=0;j<n;j++){
-     const a=tau*(j+.43)/n+.058*sin(j*4.3)+(count===7?.24:0)
-     flower(['Half','Bud','Half','Open','Bud','Half','Bud','Half','Bud'][j],a,R-1.23+.14*cos(j*2.7),1.24-.67*cos(a)+.24*sin(j*4),(1.04+.05*sin(j*3.4))*(count===12?.93:1),j*1.97)
-   }
- }
+   roseStem(start,end)
+ })
  greenery(R,count,mesh,crowns)
  translucent(bouquet.getObjectByName("Leaves").material,false)
  translucent(bouquet.getObjectByName("Gypsophila").material,false,true)

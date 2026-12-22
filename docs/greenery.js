@@ -1,3 +1,4 @@
+import {leafAngles,sprayAngles} from './spacing.js'
 import * as T from './three.js'
 
 const {sin,cos,PI}=Math,tau=2*PI
@@ -130,7 +131,8 @@ const greens=[
  palette([0x738b42,0x769958,0x5e803a,0x839951])
 ]
 const [bark,sage,herb,calyx,ivory,cream,pollen]=palette([0x466039,0x7d9161,0x809047,0x81994e,0xfffcf1,0xffefcf,0xc79738])
-export function greenery(R,count,mesh,crowns){
+export function greenery(R,count,mesh,crowns,fit){
+ const pending=[]
  const blades=new PlantMesh(),sprigs=new PlantMesh(),flowers=new PlantMesh()
  // Approximate the fraction of sky blocked by nearby flower heads.
  // Sample once per leaf or floret instead of evaluating it every frame.
@@ -148,6 +150,7 @@ export function greenery(R,count,mesh,crowns){
  let seed=875+count
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  function branch(start,end,r0,r1,color,bend,steps=4){
+   const first=sprigs.next
    const delta=end.clone().sub(start)
    const normal=delta.clone().cross(bend).normalize()
    const at=t=>start.clone().lerp(end,t).addScaledVector(bend,t*(1-t)*4)
@@ -170,21 +173,26 @@ export function greenery(R,count,mesh,crowns){
      }
    }
    at.tangent=delta.addScaledVector(bend,-4).normalize()
+   at.first=first
    at.radius=1.23*r1
    return at
  }
  // Serrated rose leaflets, waxy oval eucalyptus and narrow paired spray leaves.
  function blade(kind,base,a,length,width,lift){
-   const rows=[22,13,9][kind],cols=kind===2?4:8
    const color=greens[kind][Math.floor(rand()*4)]
    const roll=rand()*1.45-.72,bend=(rand()-.5)*.38,phase=rand()*tau
    const droop=length*(.13+.2*rand())
+   const tint=.84+.32*rand()
+   pending.push((target,turn=0,tilt=0,twist=0)=>{
+     drawBlade(target,kind,base,a+turn,length,width,lift+tilt*length,color,roll+twist,bend,phase,droop,tint)
+   })
+ }
+ function drawBlade(blades,kind,base,a,length,width,lift,color,roll,bend,phase,droop,tint){
+   const rows=[22,13,9][kind],cols=kind===2?4:8
    const axis=radial(a,length,lift)
-   const tip=base.clone().add(axis)
-   if(crowns.some(c=>tip.distanceTo(c.center)<c.radius*.95))axis.y-=.3
    const lateral=radial(a+PI/2,1,0)
    const normal=axis.clone().cross(lateral).normalize()
-   const bright=(.84+.32*rand())*exposure(base.clone().addScaledVector(axis,.6))
+   const bright=tint*exposure(base.clone().addScaledVector(axis,.6))
    for(let i=0;i<=rows;i++){
      const t=kind===1 ? .5-.5*cos(PI*i/rows) : i/rows
      const arch=Math.max(0,sin(PI*t))
@@ -216,20 +224,37 @@ export function greenery(R,count,mesh,crowns){
  }
  for(let i=0;i<19;i++){
    const a=tau*(i+.56)/19
-   const tip=radial(a,R-.34-(i%2)*.98+.15*sin(i*7),1.36-.9*cos(a)-(i%2)*.5+.34*sin(i*2)-lower(a))
+   // Keep the front eucalyptus inside the tall fold of the large wrapper.
+   const inset=count===12&&i===18 ? .49 : 0
+   const tip=radial(a,R-.34-inset-(i%2)*.98+.15*sin(i*7),1.36-.9*cos(a)-(i%2)*.5+.34*sin(i*2)-lower(a))
    const at=branch(radial(a,.48,-2.5),tip,.031,.011,sage,radial(a+PI,.16,.17))
    for(let j=0;j<3;j++){
-     const p=at(.58+.18*j)
      for(const side of [-1,1]){
        const dir=a+side*(1.12+.32*rand())+.34*sin(j*3+i)
-       blade(1,p,dir,.57+.22*rand(),.19+rand()*.1,.28+.36*rand())
+       blade(1,at(.58+.18*j+side*.009),dir,.57+.22*rand(),.19+rand()*.1,.28+.36*rand())
      }
    }
    blade(1,tip,a+.51,.39,.17,.48)
  }
  // Preserve the original draws from rand() so added folds and stamens
  // cannot move later branches in a previously shared arrangement.
- function floret(p,direction,r,bud,stem){
+ let flowerIndex=0
+ function floret(p,direction,r,bud,stem,pivot=p){
+   const start=flowers.next,firstFace=flowers.faces.length
+   const firstStem=pivot===p?sprigs.next:stem.first
+   bloom(p,direction,r,bud,stem)
+   const index=flowerIndex++
+   const angles=fit?fit.spray(flowers,firstFace,pivot,index):sprayAngles[count][index]
+   if(!angles)return
+   // Bend the complete twig at its fork so the calyx stays attached.
+   const rotation=new T.Euler(...angles),v=V()
+   for(const [plant,first] of [[sprigs,firstStem],[flowers,start]]){
+     for(let i=first*3;i<plant.positions.length;i+=3){
+       v.fromArray(plant.positions,i).sub(pivot).applyEuler(rotation).add(pivot).toArray(plant.positions,i)
+     }
+   }
+ }
+ function bloom(p,direction,r,bud,stem){
    const light=exposure(p)
    const axis=direction.normalize()
    const x=axis.clone().cross(V(0,0,1)).normalize()
@@ -353,7 +378,7 @@ export function greenery(R,count,mesh,crowns){
    for(let j=0;j<4;j++){
      const p=at(.62+j*.115),s=j%2?1:-1
      const dir=a+s*(1.08+rand()*.45)
-     for(const sign of [-1,1])blade(2,p,a+sign*1.35,.49-.063*j,.077-.01*j,.49-.07*j)
+     for(const sign of [-1,1])blade(2,at(.62+j*.115+sign*.009),a+sign*1.35,.49-.063*j,.077-.01*j,.49-.07*j)
      const end=p.clone().add(radial(dir,.46-.07*j,.29+.16*rand()))
      const fork=branch(p,end,.012,.006,herb,radial(dir,.06,-.035),3)
      for(let k=0;k<3;k++){
@@ -363,7 +388,7 @@ export function greenery(R,count,mesh,crowns){
        const bud=rand()<.22
        if(crowns.some(c=>head.distanceTo(c.center)<c.radius+.095))continue
        const stem=branch(q,head,.007,.004,sage,radial(dir,.024,-.016),2)
-       floret(head,toward.addScaledVector(up,.04),bud ? .061:.092+.044*rand(),bud,stem)
+       floret(head,toward.addScaledVector(up,.04),bud ? .061:.092+.044*rand(),bud,stem,q)
      }
    }
    floret(tip,radial(a,.4,.68),.075,true,at)
@@ -380,12 +405,23 @@ export function greenery(R,count,mesh,crowns){
          for(let k=0;k<4;k++){
            const tip=p.clone().add(V(side*(.135*cos(k*2)-.058),.07+.097*k,.23+.14*sin(k*2)))
            const stem=branch(p,tip,.011,.005,herb,V(.03*side,0,.03),3)
-           floret(tip,V(.52*cos(k*2),.85,.67),k===3 ? .058 : .106,k===3,stem)
+           floret(tip,V(.52*cos(k*2),.85,.67),k===3 ? .058 : .106,k===3,stem,p)
          }
        }
      }
    }
  }
+ // The layout is fixed per size. Only the offline fitter tries alternative
+ // directions; mobile clients build each blade once at the saved angle.
+ if(fit)fit.flowers(flowers.build(true))
+ pending.forEach((draw,i)=>{
+   const angles=fit?fit.leaf(params=>{
+     const sample=new PlantMesh()
+     draw(sample,...params)
+     return sample.build()
+   }):leafAngles[count][i]
+   draw(blades,...(angles||[]))
+ })
  mesh(sprigs.build(true),stalks).name='Sprigs'
  mesh(blades.build(),leaves).name='Leaves'
  mesh(flowers.build(true),petals).name='Gypsophila'
