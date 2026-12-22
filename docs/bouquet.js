@@ -79,14 +79,16 @@ function mesh(g,m){
  return obj
 }
 function surface(n,m,fn,mat){
- const pos=[],idx=[]
+ const pos=[],idx=[],uv=[]
  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
    const k=pos.length/3
    pos.push(...fn(i/n,j/m).toArray())
+   if(mat.map)uv.push(i/n,j/m)
    if(i*j)idx.push(k-m-2,k-1,k,k,k-m-1,k-m-2)
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ if(mat.map)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.setIndex(idx)
  g.computeVertexNormals()
  return mesh(g,mat)
@@ -98,33 +100,91 @@ function line(a,b,r,mat=stem){
  return obj
 }
 function polar(a,r,y){return V(r*sin(a),y,r*cos(a))}
+// A tile of fine fibres in paper, or closely spaced threads in satin.
+// Using a colour map keeps the weave in exported GLBs as well.
+function weave(silk){
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=256
+ const ctx=tile.getContext('2d')
+ let seed=185
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ ctx.fillStyle='#fff'
+ ctx.fillRect(0,0,256,256)
+ for(let i=0;i<18000;i++){
+   const x=rand()*256,y=rand()*256
+   ctx.fillStyle='rgba(67,43,33,'+rand()*(silk ? .085 : .15)+')'
+   if(silk)ctx.fillRect(x,y,rand()*8,.6)
+   else ctx.fillRect(x,y,1+rand()**8*7,1)
+ }
+ const map=new T.CanvasTexture(tile)
+ map.colorSpace=T.SRGBColorSpace
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+ return map
+}
+const fibre=weave(false)
+for(const sheet of paper){
+ sheet.map=fibre
+ sheet.roughness=.85
+}
+satin.map=weave(true)
+satin.sheen=.68
+satin.roughness=.29
 function wrapping(R){
+ // Stagger the corners of overlapping sheets, gathered at the waist.
  for(let layer=0;layer<3;layer++){
-   const sheet=(t,v)=>{
-     const a=t*tau+layer*1.6+.32*v
-     const fold=.07*sin(18*a+layer)+.044*cos(27*a)
-     const peak=1-2*Math.abs((t*6)%1-.5)
-     const h=4.18-layer*.44-1.1*cos(a)+Math.max(0,R-2.85)*1.12*Math.max(0,cos(a))**3+peak*.87
-     const r=.51+layer*.03+(R+layer*.19-.8)*v**1.85+fold*(.5+v)+.15*peak*v**4
-     return polar(a,r,-4.42+h*v)
+   const n=layer===1?6:5
+   for(let j=0;j<n;j++){
+     const phase=j*2.39+layer*1.72
+     const sheet=(t,v)=>{
+       const u=2*t-1
+       const a=tau*(j+.5)/n+layer*.57+u*(PI/n+.115)+(.17+.08*sin(phase))*v
+       const corner=1-Math.abs(u-.19*sin(phase))
+       const crease=.093*sin(3*PI*t+phase)+.042*sin(7*PI*t+.6*phase)
+       const h=4.18-layer*.44-1.1*cos(a)+Math.max(0,R-2.85)*1.12*Math.max(0,cos(a))**3
+       const height=h+.14*layer*Math.max(0,cos(a))**4+.91*corner+.19*sin(phase)+.14*u+.06*sin(4*PI*t)
+       const radius=.49+layer*.042+(R+.225*layer-.8)*v**1.95
+         +crease*(.44+.74*v)+(.19*corner+.15*u)*v**4
+       return polar(a,radius,-4.42+height*v)
+     }
+     surface(32,16,sheet,paper[layer])
+     surface(32,1,(t,v)=>sheet(t,1+.005*v),gold)
    }
-   surface(192,15,sheet,paper[layer])
-   surface(192,1,(t,v)=>sheet(t,1+.006*v),gold)
  }
- surface(120,12,(t,v)=>polar(t*tau,.59+.72*v+.11*sin(t*tau*12)*v,-4.4-v*(2.25+.29*sin(t*tau*5))),paper[2])
- surface(80,8,(t,v)=>polar(t*tau,.685+.026*sin(v*PI),-4.68+.54*v),satin)
+ surface(160,12,(t,v)=>{
+   const a=t*tau+.12*v
+   const gather=.15*sin(a*11)+.052*sin(a*22+.6)+.047*cos(a*7)
+   return polar(a,.56+.75*v+gather*(.23+v),-4.4-v*(2.2+.22*sin(t*tau*5)+.1*cos(a*8)))
+ },paper[2])
+ surface(96,10,(t,v)=>polar(t*tau,.705+.035*sin(v*PI)+.015*cos(5*PI*v+t*tau),-4.72+.65*v+.04*sin(t*tau*2)),satin)
+ // Both sides of each loop return to the knot. The ribbon narrows and
+ // creases where it is pinched, then twists open into two notched tails.
  for(const side of [-1,1]){
-   surface(48,10,(t,v)=>{
-     const w=v-.5
-     return V(side*(.04+(1.61+.28*w)*sin(t*PI)**.94),-4.35+.32*sin(PI*t)+.31*sin(t*tau)+w*(.21+.53*sin(t*PI))+.13*w*sin(3*PI*t),1.03+.35*sin(t*tau)+.17*sin(t*PI)+.38*w*sin(t*tau)+.32*w*w)
+   surface(64,16,(t,v)=>{
+     const w=v-.5,s=sin(t*PI),fold=sin(t*tau)
+     const pinch=.07*sin(5*PI*v+.6*side)*(1-s)**2
+     const width=.34+.65*s
+     const roll=.26*cos(PI*t)+.13*side-.12
+     return V(side*(.06+(1.68+.12*side+.32*w)*s),
+       -4.36+(.45+.12*side)*s+.245*fold+w*width*cos(roll)+pinch,
+       1.08-.36*fold+.16*s+w*width*sin(roll)+.36*w*w+pinch)
    },satin)
-   surface(38,10,(t,v)=>{
-     const w=v-.5
-     return V(side*(.11+1.07*t+.14*sin(6*t)+w*.46),-4.42-t*(2.48+.23*side)+t**9*(.22-.45*Math.abs(w)),.88+.91*t+.21*sin(7*t)+.28*w*cos(6*t)+.1*w*w)
+   surface(52,16,(t,v)=>{
+     const w=v-.5,twist=.84*sin(t*6.2+side*.8)+side*.22
+     const width=.36+.31*sin(PI*t*.75)
+     const notch=t**14*(.25-.69*Math.abs(w)+side*.09*w)
+     return V(side*(.075+(1.07+.15*side)*t+.19*sin(7*t)+w*width*cos(twist)),
+       -4.45-t*(2.22+.25*side)+notch+.12*w*sin(6*t),
+       1.02+.86*t+.23*sin(7*t+.4*side)+w*width*sin(twist)+.27*w*w)
    },satin)
  }
- const knot=mesh(new T.SphereGeometry(1,24,16),satin)
- knot.scale.set(.28,.29,.49);knot.position.set(0,-4.35,1.17)
+ // A strip wrapped across the pinched loops, with rolled edges.
+ surface(48,18,(t,v)=>{
+   const a=t*tau,w=v-.5
+   const fullness=1+.09*cos(PI*4*w)+.035*sin(PI*6*w+a)
+   return V(.53*w+.074*sin(a),-4.37+.35*cos(a)*fullness+.095*w,
+     1.18+.41*sin(a)*fullness+.06*w)
+ },satin)
 }
 import {mergeGeometries} from './geometry.js'
 const forest=material(0x264930),olive=material(0x436132)
@@ -190,7 +250,7 @@ function batch(){
    const g=o.geometry
    o.updateMatrix()
    g.applyMatrix4(o.matrix)
-   g.deleteAttribute('uv')
+   if(!o.material.map)g.deleteAttribute('uv')
    if(!groups.has(o.material))groups.set(o.material,[])
    groups.get(o.material).push(g)
  }
@@ -257,6 +317,7 @@ function recolor(wrap,ribbon){
    attr.needsUpdate=true
  }
  satin.color.set([0x871637,0x9a5266,0x38594b,0xc79545,0xf3e7d4][ribbon])
+ satin.sheenColor.set([0xff9ca2,0xffbecd,0x97caac,0xffdc87,0xfff6df][ribbon])
 }
 // Orthographic background pass keeps the table still while the bouquet orbits.
 function makeTable(root){

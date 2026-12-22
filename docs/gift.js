@@ -110,6 +110,7 @@ function markSteps(step){
  })
 }
 function show(step){
+ document.body.dataset.paper=settings[0]
  document.body.dataset.step=step
  markSteps(step)
  if(step==='letter')refresh()
