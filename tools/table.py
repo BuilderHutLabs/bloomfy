@@ -25,25 +25,42 @@ def mesh(name,verts,faces,mat):
 def turn(name,profile,mat,warp=0):
     verts=[]
     faces=[]
-    n=64
+    n=96
     for i,(r,z) in enumerate(profile):
         for j in range(n):
             t=m.tau*j/n
-            verts.append((r*m.cos(t)+(max(z-1.6,0)**2*.17 if name=='Flame' else 0),r*m.sin(t),
-                          z+warp*r*(m.sin(4*t)+.5*m.sin(7*t)) if z>1 else z))
+            lip=warp*r*(m.sin(4*t)+.55*m.sin(7*t)+.32*m.sin(11*t)) if z>1.16 else 0
+            bend=.065*max(0,(z-1.15)/.25)**2 if name=='Wick' else 0
+            verts.append((r*m.cos(t)+bend,r*m.sin(t),z+lip))
             if i:
                 a=(i-1)*n+j
                 b=(i-1)*n+(j+1)%n
                 faces.append((a,b,b+n,a+n))
     return mesh(name,verts,faces,mat)
 
-brass=material('Brass',(.71,.34,.085),.26,.62)
-turn('Saucer',[(.001,.01),(.94,.01),(1,.05),(1.21,.17),(1.23,.22),(1.22,.25),(1.18,.25),(1.16,.19),(.95,.12),(.001,.12)],brass)
-turn('Rim',[(.9,.12),(.91,.16),(.93,.17),(.95,.12)],brass)
-turn('Wax',[(.77,.12),(.81,.17),(.81,1.27),(.8,1.31),(.74,1.32),(.69,1.27),(.62,1.18),(.48,1.13),(.001,1.11)],material('Ivory',(.91,.65,.36)),.038)
-turn('Pool',[(.5,1.13),(.47,1.14),(.001,1.14)],material('Honey',(1,.54,.12),.15))
-turn('Wick',[(.029,1.13),(.026,1.39),(.001,1.4)],material('Carbon',(.022,.008,.003)))
-turn('Flame',[(.001,1.31),(.088,1.34),(.154,1.47),(.14,1.61),(.08,1.8),(.037,1.95),(.001,2.13)],material('Light',(1,.78,.26)))
+brass=material('Brass',(.72,.36,.088),.23,.73)
+turn('Saucer',[(.001,.01),(.94,.01),(1,.05),(1.19,.15),(1.235,.21),(1.24,.245),
+    (1.222,.265),(1.19,.26),(1.17,.23),(1.15,.2),(1.04,.158),(.94,.13),(.001,.13)],brass)
+turn('Rim',[(.89,.13),(.91,.17),(.93,.18),(.95,.17),(.97,.13)],brass)
+ivory=material('Ivory',(.9,.68,.44),.43)
+turn('Wax',[(.76,.13),(.8,.15),(.81,.22),(.81,.56),(.81,.91),(.813,1.15),(.82,1.28),
+    (.804,1.33),(.76,1.35),(.71,1.32),(.64,1.21),(.56,1.16),(.44,1.12),(.001,1.11)],ivory,.072)
+# Rounded rivulets merging with the uneven rolled edge.
+for k,(angle,length,width) in enumerate([(-2.39,.37,.075),(-1.91,.64,.097),(-1.69,.27,.05),(-.78,.44,.085),(-.21,.2,.05)]):
+    verts,faces=[],[]
+    for i in range(25):
+        u=i/24
+        z=1.28-length*u
+        r=width*(.63+.62*m.exp(-9*u)+.38*m.exp(-130*(u-.86)**2))*min(1,((1-u)*10)**.5)
+        for j in range(17):
+            t=angle+.028*m.sin(u*5+k)+r*m.cos(j*m.pi/16)
+            d=.797+r*.83*m.sin(j*m.pi/16)
+            verts.append((d*m.cos(t),d*m.sin(t),z))
+            a=len(verts)-1
+            if i*j: faces.append((a-18,a-17,a,a-1))
+    mesh('Drip'+str(k),verts,faces,ivory)
+turn('Pool',[(.54,1.148),(.51,1.16),(.46,1.145),(.31,1.14),(.1,1.14),(.001,1.14)],material('Honey',(.76,.32,.045),.13))
+turn('Wick',[(.038,1.13),(.036,1.22),(.031,1.31),(.026,1.39),(.001,1.4)],material('Carbon',(.022,.008,.003)))
 verts=[]
 faces=[]
 for i in range(17):

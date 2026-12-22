@@ -331,17 +331,38 @@ function makeTable(root){
  lens.position.set(0,22,20)
  lens.lookAt(0,0,0)
  const board=root.getObjectByName('Table'),petal=root.getObjectByName('Petal')
- const light=new T.PointLight(0xffac54,5.3,13)
+ const light=new T.PointLight(0xffac54,3.8,13)
  light.position.set(0,2.4,0)
  const key=new T.DirectionalLight(0xffe6cc,1.2)
  key.position.set(-5,8,2)
  room.add(board,key,new T.HemisphereLight(0xffe7d4,0x522927,.85))
  board.rotation.y=.18
- // Paint the moving flame at the projected wick, independently of WebGL.
- root.getObjectByName('Flame').visible=false
+ // Bake soft wax transmission and reflected light into the fixed camera view.
+ root.traverse(obj=>{
+   if(!obj.isMesh||! /^(Wax|Drip|Saucer|Rim)/.test(obj.name))return
+   const metal=/^(Saucer|Rim)/.test(obj.name)
+   const pos=obj.geometry.attributes.position
+   const colors=[]
+   for(let i=0;i<pos.count;i++){
+     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+     const angle=Math.atan2(z,x)
+     if(metal){
+       const band=Math.pow(.5+.5*cos(angle*5+.6),5)+.6*Math.pow(.5+.5*sin(angle*11),8)
+       const glint=(.28+band*2.7)*(y>.23?1.5:1)
+       colors.push(glint,glint*.79,glint*.51)
+     }else{
+       const warm=Math.min(1,Math.max(0,y-.21))
+       const value=(.32+.76*warm)*(obj.name.startsWith('Drip')?1.28:1)
+       colors.push(value,value*(.94-.36*warm),value*(.86-.65*warm))
+     }
+   }
+   obj.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+   obj.material.vertexColors=true
+ })
  const wax=root.getObjectByName('Wax').material
- wax.emissive.set(0x8c4217)
- wax.color.multiplyScalar(.83)
+ wax.emissive.set(0x562005)
+ wax.color.multiplyScalar(.78)
+ root.getObjectByName('Pool').material.emissive.set(0xa34b08)
  room.add(root)
  root.add(light)
  const texture=document.createElement('canvas')
@@ -361,10 +382,6 @@ function makeTable(root){
    shadow.position.set(x,.012,z)
    parent.add(shadow)
  }
- const halo=new T.Sprite(new T.SpriteMaterial({map,color:0xff9a22,opacity:.52,blending:T.AdditiveBlending,depthWrite:false}))
- halo.position.set(0,2.05,0)
- halo.scale.setScalar(2.9)
- root.add(halo)
  shade(root,-.18,.2,3.8,3.4)
  const points=[[.12,.33],[.25,.12],[.14,.69],[.2,.77],[.85,.56],[.79,.65],[.86,.83],[.33,.92]]
  const petals=points.map((_,i)=>{
@@ -390,7 +407,7 @@ function makeTable(root){
      petals[i].scale.setScalar(.68+i%3*.13)
    })
    renderer.render(room,lens)
-   const tip=root.localToWorld(V(0,1.37,0)).project(lens)
+   const tip=root.localToWorld(V(.058,1.37,0)).project(lens)
    return {x:(1+tip.x)/2,y:(1-tip.y)/2,unit:1/w}
  }
 }
@@ -400,6 +417,16 @@ backdropLayer.className='walnut'
 backdropLayer.hidden=true
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 let visible=false,timer,background
+// Smooth deterministic gusts at independent time scales, also sampled by the movie.
+function breeze(t,seed){
+ const i=Math.floor(t),f=t-i
+ const noise=n=>{
+   const v=sin(n*127.1+seed*311.7)*43758.5453
+   return 2*(v-Math.floor(v))-1
+ }
+ const a=noise(i)
+ return a+(noise(i+1)-a)*f*f*(3-2*f)
+}
 // Cache the defocused table. Only repaint a small square around the wick.
 function captureTable(canvas){
  const {width:w,height:h}=canvas
@@ -422,36 +449,56 @@ function captureTable(canvas){
  mask.fillRect(0,0,w,h)
  ctx.drawImage(sharp,0,0)
  const patch=document.createElement('canvas')
- const left=Math.floor(x-u*1.6),top=Math.floor(y-u*2.1)
- patch.width=patch.height=Math.ceil(u*3.2)
- patch.getContext('2d').drawImage(canvas,-left,-top)
+ const left=Math.floor(x-u*3.4),top=Math.floor(y-u*3.8)
+ patch.width=patch.height=Math.ceil(u*6.8)
+ const base=patch.getContext('2d')
+ base.drawImage(canvas,-left,-top)
+ const cx=x+(1-2*pose.x)*edge,cy=y+(1-2*pose.y)*edge
+ // Preserve fine details around the wick and brass despite the distant blur.
+ mask.globalCompositeOperation='source-over'
+ mask.drawImage(renderer.domElement,-edge,-edge,w+2*edge,h+2*edge)
+ mask.globalCompositeOperation='destination-in'
+ const detail=mask.createRadialGradient(cx,cy,1.36*u,cx,cy,1.95*u)
+ detail.addColorStop(0,'black')
+ detail.addColorStop(1,'transparent')
+ mask.fillStyle=detail
+ mask.fillRect(0,0,w,h)
+ base.drawImage(sharp,-left,-top)
  return t=>{
    ctx.drawImage(patch,left,top)
    ctx.save()
-   ctx.translate(x+(1-2*pose.x)*edge,y+(1-2*pose.y)*edge)
+   ctx.translate(cx,cy)
    ctx.scale(u,u)
-   const sway=.09*Math.sin(3*t)+.046*Math.sin(7.7*t)+.025*Math.cos(13*t)
-   const pulse=.6*Math.sin(5.3*t)+.4*Math.cos(11.8*t)
-   const glow=ctx.createRadialGradient(sway,-.45,0,sway,-.45,1.43)
-   glow.addColorStop(0,'#ffb545aa')
-   glow.addColorStop(1,'#ff8b1800')
+   const gust=breeze(t*.83,1)
+   const flutter=breeze(t*4.6,2)
+   const sway=.21*gust+.092*flutter+.046*breeze(t*8,3)
+   const pulse=.47*breeze(t*1.7,4)+.26*flutter+.15*breeze(t*7,5)-.38*Math.abs(gust)
    ctx.globalCompositeOperation='lighter'
-   ctx.globalAlpha=.48+.16*pulse
-   ctx.fillStyle=glow
-   ctx.fillRect(-1.6,-2,3.2,3.1)
+   function glow(dx,dy,r,color,amount){
+     const gradient=ctx.createRadialGradient(dx,dy,0,dx,dy,r)
+     gradient.addColorStop(0,color)
+     gradient.addColorStop(1,'#ff760000')
+     ctx.globalAlpha=amount
+     ctx.fillStyle=gradient
+     ctx.fillRect(dx-r,dy-r,2*r,2*r)
+   }
+   glow(sway*.5,-.22,2.95,'#ff8018',.22+.15*pulse)
+   glow(sway,-.46,1.13,'#ffab3a',.51+.28*pulse)
+   glow(sway*.4,.26,.68,'#ffb239',.41+.24*pulse)
    ctx.globalAlpha=1
    ctx.globalCompositeOperation='source-over'
-   ctx.scale(1-.04*pulse,1+.07*pulse)
-   const fire=ctx.createLinearGradient(0,0,0,-.92)
-   fire.addColorStop(0,'#ac78c8aa')
-   fire.addColorStop(.15,'#fff8c4')
-   fire.addColorStop(.52,'#ffffee')
-   fire.addColorStop(1,'#ffb13999')
+   ctx.scale(1-.09*pulse,1+.16*pulse)
+   const fire=ctx.createLinearGradient(0,0,0,-.96)
+   fire.addColorStop(0,'#614aaa99')
+   fire.addColorStop(.12,'#ffc252')
+   fire.addColorStop(.28,'#ffffee')
+   fire.addColorStop(.65,'#fffac9')
+   fire.addColorStop(1,'#ff982d88')
    ctx.fillStyle=fire
    ctx.beginPath()
    ctx.moveTo(0,0)
-   ctx.bezierCurveTo(-.31,-.17,-.06+sway,-.57,sway,-.92)
-   ctx.bezierCurveTo(.04+sway,-.63,.32,-.17,0,0)
+   ctx.bezierCurveTo(-.29,-.19,-.085+sway*.47,-.54,sway,-.96)
+   ctx.bezierCurveTo(.06+sway*.88,-.65,.29,-.19,0,0)
    ctx.fill()
    ctx.restore()
  }
@@ -460,7 +507,7 @@ function flicker(){
  clearTimeout(timer);timer=0
  if(!background||!visible||document.hidden||backdropLayer.hidden)return
  background(still.matches?0:performance.now()/1000)
- if(!still.matches)timer=setTimeout(flicker,80)
+ if(!still.matches)timer=setTimeout(flicker,50)
 }
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;flicker()}).observe($('#stage'))
 document.addEventListener('visibilitychange',flicker)
