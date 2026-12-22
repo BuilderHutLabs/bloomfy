@@ -1,7 +1,8 @@
 import {setEvening} from './evening.js'
 import {renderLetter,startInk,stopInk,visitPages} from './paper.js'
 import {downloadGift} from './keepsake.js'
-import {clearNote,enterLetter} from './ambience.js'
+import {bindGallery} from './gallery.js'
+import {enterLetter} from './ambience.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
 const $=s=>document.querySelector(s)
@@ -187,7 +188,7 @@ $('#switchView').onclick=()=>{
  sheetMode(!dialog.classList.contains('sheetMode'))
 }
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-let introTimer,openTimer,writingTimer,waiting=false
+let introTimer,openTimer,writingTimer,waiting=false,read=false
 function finishIntro(){
  waiting=false
  $('.studio').classList.remove('waiting')
@@ -198,7 +199,8 @@ function finishIntro(){
  $('#skip').hidden=true
 }
 function present(){
- clearNote()
+ read=false
+ if(recipient)$('#openLabel').textContent='Otwórz list'
  finishIntro()
  if(motion.matches)return
  if(!scene){waiting=true;$('.studio').classList.add('waiting');return}
@@ -276,11 +278,11 @@ function displayLetter(){
 function openLetter(){
  if(openTimer||dialog.open)return
  finishIntro()
- if(!$('#kept').hidden){clearNote();return displayLetter()}
+ if(read)return displayLetter()
  if(motion.matches)return displayLetter()
  envelope.classList.add('opening')
  $('#skip').hidden=false
- openTimer=setTimeout(displayLetter,980)
+ openTimer=setTimeout(displayLetter,1480)
 }
 function cancelPresentation(){
  finishIntro()
@@ -296,6 +298,8 @@ $('#skip').onclick=()=>{
 }
 $('#finish').onclick=finishWriting
 dialog.onclose=()=>{
+ read=true
+ if(recipient)$('#openLabel').textContent='Przeczytaj ponownie'
  finishWriting()
  garden.replaceChildren()
 }
@@ -315,7 +319,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catc
 if(await loadGift()){
 update()
 
-envelope.onclick=openLetter
+envelope.tabIndex=-1
+envelope.setAttribute('aria-hidden','true')
 for(const button of document.querySelectorAll('[data-open]'))button.onclick=openLetter
 function go(step){
  if(step==='preview'){
@@ -407,5 +412,13 @@ try{
  update()
 }
 
+bindGallery({
+ scene,values,recipient,finishIntro,options:()=>({size,color,evening,settings}),
+ pages(visit){
+   renderLetter(values(),settings,true)
+   visitPages(visit)
+ },
+ replay(){cancelPresentation();present()}
+})
 if(waiting)present()
 }

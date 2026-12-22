@@ -1,5 +1,9 @@
 // Ikony obrysowe (24 × 24) dla przycisków tworzonych w JS. Te same ścieżki są wpisane w HTML.
 const paths={
+ flower:'<circle cx="12" cy="12" r="3"/><path d="M9 6a3 3 0 1 1 6 0 3 3 0 1 1 4 5 3.5 3.5 0 1 1-4 6 3.2 3.2 0 1 1-6 0 3.5 3.5 0 1 1-4-6 3 3 0 1 1 4-5Z"/>',
+ cube:'<path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10"/>',
+ letter:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+ file:'<path d="M5 2h9l5 5v15H5zM14 2v6h5M9 13h6M9 17h4"/>',
  arrowLeft:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
  arrowRight:'<path d="M5 12h14M13 6l6 6-6 6"/>',
  rotate:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>',

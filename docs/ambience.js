@@ -1,7 +1,7 @@
-import {copySheet} from './paper.js'
+
 
 const dialog=document.querySelector('#reading')
-const envelope=document.querySelector('#envelope')
+
 const garden=document.querySelector('#garden')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const tilt=document.createElement('button')
@@ -12,11 +12,6 @@ const status=document.createElement('small')
 status.id='sensorStatus'
 status.setAttribute('role','status')
 dialog.append(tilt,status)
-const note=document.createElement('canvas')
-note.id='kept'
-note.hidden=true
-note.setAttribute('aria-hidden','true')
-envelope.append(note)
 let hideTimer,permissionTimer,session=0,origin,tracking=false,returning=false
 let frame=0,x=0,y=0,targetX=0,targetY=0
 const clamp=n=>Math.min(1,Math.max(-1,n))
@@ -108,7 +103,7 @@ function ambience(color){
  }
  garden.append(petals)
 }
-export function clearNote(){note.hidden=true}
+
 export function enterLetter(color){
  returning=false
  dialog.classList.remove('quiet','returning')
@@ -137,33 +132,15 @@ async function putDown(event){
  returning=true
  clearTimeout(hideTimer)
  disableTilt()
- copySheet(note)
- note.hidden=false
- if(!motion.matches&&note.animate){
+ if(!motion.matches){
    const page=dialog.classList.contains('sheetMode')?dialog.querySelector('#surface'):dialog.querySelector('article')
-   const box=page.getBoundingClientRect(),to=note.getBoundingClientRect()
-   const width=Math.min(box.width*.86,box.height*.67)
-   const flying=note.cloneNode()
-   note.style.visibility='hidden'
-   copySheet(flying)
-   flying.removeAttribute('id')
-   flying.className='flying'
-   flying.style.width=width+'px'
-   flying.style.left=box.left+(box.width-width)/2+'px'
-   flying.style.top=box.top+(box.height-width*4/3)/2+'px'
-   dialog.append(flying)
-   const dx=to.left+to.width/2-box.left-box.width/2
-   const dy=to.top+to.height/2-box.top-box.height/2
-   const scale=note.offsetWidth/width
-   dialog.classList.add('returning')
-   const flight=flying.animate([
-     {transform:'rotate(1deg)'},
-     {transform:'translate(0,-2vh) rotate(-5deg) scale(.93)',offset:.22},
-     {transform:'translate('+dx+'px,'+dy+'px) rotate(9deg) scale('+scale+')'}
-   ],{duration:860,easing:'cubic-bezier(.36,.03,.21,1)',fill:'forwards'})
-   await flight.finished.catch(()=>{})
-   flying.remove()
-   note.style.visibility=''
+   const fold=page.animate([
+     {transform:'perspective(900px) rotateX(0)',opacity:1},
+     {transform:'perspective(900px) rotateX(42deg) scale(.8)',opacity:.95,offset:.46},
+     {transform:'perspective(900px) translateY(36vh) rotateX(78deg) scale(.35)',opacity:0}
+   ],{duration:560,easing:'ease-in',fill:'forwards'})
+   await fold.finished.catch(()=>{})
+   fold.cancel()
  }
  dialog.close()
 }

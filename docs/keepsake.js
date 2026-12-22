@@ -1,6 +1,6 @@
 /* Each page is a local JPEG of the same canvas used for the letter.
    Only image bytes enter the PDF. Private text never becomes PDF syntax. */
-export async function downloadGift(size,color,visitPages,portrait){
+export async function giftPDF(size,color,visitPages,portrait){
  const flowers=portrait?.()||new Image()
  if(!portrait){
    flowers.src='./rose'+size+color+'.webp'
@@ -58,8 +58,11 @@ export async function downloadGift(size,color,visitPages,portrait){
  emit('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
  for(const offset of offsets.slice(1))emit(String(offset).padStart(10,'0')+' 00000 n \n')
  emit('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n')
+ return new Blob(chunks,{type:'application/pdf'})
+}
+export async function downloadGift(...args){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob(chunks,{type:'application/pdf'}))
+ a.href=URL.createObjectURL(await giftPDF(...args))
  a.download='Dla-Ciebie.pdf'
  document.body.append(a)
  a.click()

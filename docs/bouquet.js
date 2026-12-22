@@ -374,8 +374,8 @@ function makeTable(root){
    return group
  })
  petal.removeFromParent()
- return function render(){
-   const w=13*Math.max(camera.aspect,1),h=13*Math.max(1/camera.aspect,1)
+ return function render(aspect=camera.aspect){
+   const w=13*Math.max(aspect,1),h=13*Math.max(1/aspect,1)
    Object.assign(lens,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
    lens.updateProjectionMatrix()
    board.scale.set(Math.max(16,w*.65+h*.18),.2,Math.max(16,h*.8+w*.15))
@@ -409,7 +409,40 @@ function prepareTable(){
    else fit()
  }).catch(console.warn)
 }
-// Take the bouquet alone for the PDF, independent of screen shape and zoom.
+// Render the fixed background once per export, independent of the screen aspect.
+export async function tablePhoto(width,height){
+ if(!candle.visible)return null
+ await loadingTable
+ if(!tablePass)return null
+ const photo=document.createElement('canvas')
+ photo.width=width;photo.height=height
+ const size=renderer.getSize(new T.Vector2())
+ const ratio=renderer.getPixelRatio()
+ try{
+   renderer.setSize(width/ratio,height/ratio,false)
+   tablePass(width/height)
+   photo.getContext('2d').drawImage(renderer.domElement,0,0,width,height)
+   return photo
+ }finally{
+   renderer.setSize(size.x,size.y,false)
+   draw()
+ }
+}
+export function filmCamera(){
+ const lens=new T.PerspectiveCamera(29,820/980,.1,120)
+ const target=V(0,-1.23,0)
+ const distance=count===12?30:26
+ renderer.setSize(820/renderer.getPixelRatio(),980/renderer.getPixelRatio(),false)
+ return {
+   frame(angle){
+     lens.position.set(.03,.68,1).normalize().multiplyScalar(distance).applyAxisAngle(up,angle).add(target)
+     lens.lookAt(target)
+     renderer.render(scene,lens)
+     return renderer.domElement
+   },
+   finish:fit
+ }
+}
 export function portrait(){
  const lens=new T.PerspectiveCamera(29,820/980,.1,120)
  const target=V(0,-1.23,0)
@@ -452,7 +485,7 @@ function fit(){
  renderer.setSize(w,h)
  camera.clearViewOffset()
  camera.aspect=w/h
- if(candle.visible&&tablePass)camera.setViewOffset(w,h,.032*w,Math.min(.075,Math.max(0,.14*(1-camera.aspect)))*h,w,h)
+ if(candle.visible&&tablePass)camera.setViewOffset(w,h,.032*w,0,w,h)
  camera.updateProjectionMatrix()
  const distance=Math.max(candle.visible&&tablePass?14.8:12.9,({3:9.2,7:10.7,12:12.8}[count])/camera.aspect)/(2*Math.tan(Math.PI*29/360))
  controls.maxDistance=distance*2
@@ -462,13 +495,17 @@ function fit(){
  draw()
 }
 $('#reset').onclick=fit
+export async function model(){
+ const data=await new GLTFExporter().parseAsync(bouquet,{binary:true})
+ return new Blob([data],{type:'model/gltf-binary'})
+}
 if($('#save'))$('#save').onclick=async()=>{
  const b=$('#save')
  b.disabled=true
  try{
-  const result=await new GLTFExporter().parseAsync(bouquet,{binary:true})
+  const result=await model()
   const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([result],{type:'model/gltf-binary'}))
+  a.href=URL.createObjectURL(result)
   a.download='Bloomfy-'+count+'-'+['Rubin','Puder','Krem','Biel','Brzoskwinia','Bez'][tone]+'.glb'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)

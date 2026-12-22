@@ -31,7 +31,7 @@ Modele róż generuje Blender przez tools/heads.py. Podglądy 2D to 18 ujęć po
 ## Zasady
 
 - **Service Worker** (`docs/sw.js`):
-  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v24`).
+  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v26`).
   - Nowy plik dopisz do listy w `sw.js`.
 - **Testy:**
   - `python tools/check.py` sprawdza listę plików SW, wymagane id, brak zewnętrznych URL-i i nazwę cache. Uruchom po każdej zmianie.
