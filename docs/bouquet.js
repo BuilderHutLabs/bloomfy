@@ -1,11 +1,10 @@
 import {arrangeRoses,bouquetRadius} from './arrangement.js'
-import {paperSheets} from './wrapping.js'
+import {paperSheets,ribbonTail,clearRibbon,envelopePose} from './wrapping.js'
 import * as T from './three.js'
 import {GLTFLoader} from './loader.js'
 import {OrbitControls} from './orbit.js'
 import {GLTFExporter} from './exporter.js'
 import {createLetterObjects,SIZE} from './letter3d.js'
-import {aroundBouquet} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.1,120)
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -220,14 +219,7 @@ function wrapping(R){
        -4.36+(.45+.12*side)*s+.245*fold+w*width*cos(roll)+pinch,
        1.08-.36*fold+.16*s+w*width*sin(roll)+.36*w*w+pinch)
    },satin)
-   surface(52,16,(t,v)=>{
-     const w=v-.5,twist=.84*sin(t*6.2+side*.8)+side*.22
-     const width=.36+.31*sin(PI*t*.75)
-     const notch=t**14*(.25-.69*Math.abs(w)+side*.09*w)
-     return V(side*(.075+(1.07+.15*side)*t+.19*sin(7*t)+w*width*cos(twist)),
-       -4.45-t*(2.22+.25*side)+notch+.12*w*sin(6*t),
-       1.02+.86*t+.23*sin(7*t+.4*side)+w*width*sin(twist)+.27*w*w)
-   },satin)
+   surface(52,16,(t,v)=>ribbonTail(side,t,v,V),satin)
  }
  // A strip wrapped across the pinched loops, with rolled edges.
  surface(48,18,(t,v)=>{
@@ -568,8 +560,7 @@ function draw(){
 // ---------- The letter in the scene ----------
 // letter.mode: 0 none, 1 envelope by the bouquet, 2 tag on the ribbon, 3 note on the table.
 let letter={mode:0,open:0,angle:0},noteRect=null,lifted=null,letterHidden=false
-// Step 0 sits beside the ribbon tails rather than behind them.
-const LEAN_OFFSET=4,KNOT=V(0,-4.37,1.2)
+const KNOT=V(0,-4.37,1.2)
 const ray=new T.Raycaster()
 function poseLetter(){
  const {envelope,tag,tagCard,thread,note}=letterObjects
@@ -577,15 +568,12 @@ function poseLetter(){
  tag.visible=letter.mode===2&&!letterHidden
  note.visible=letter.mode===3&&!letterHidden
  if(letter.mode===1&&!lifted){
-   const [x,y,z]=aroundBouquet(letter.angle+LEAN_OFFSET,2.15,-6.25)
-   envelope.position.set(x,y,z)
-   // Face outwards, turned towards the front so its address stays readable.
-   envelope.lookAt(x+x/2.15,y,z+z/2.15+.9)
-   envelope.rotateX(-.3)
+   envelopePose(envelope,letter.angle)
  }
  if(letter.mode===2&&!lifted){
    tagCard.position.set(.82,-5.85,1.95)
    tagCard.rotation.set(-.08,.1,-.14)
+   clearRibbon(tagCard)
    tagCard.updateMatrixWorld()
    const hole=tagCard.localToWorld(V(-.86,.04,0))
    thread.position.lerpVectors(KNOT,hole,.5)

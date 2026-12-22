@@ -1,3 +1,4 @@
+import {aroundBouquet} from './letterplace.js'
 // A shared folded cone. Vary the cut of each sheet along the cone, never
 // the slope of the sheet independently of its neighbours.
 const {sin,cos,PI}=Math,tau=2*PI
@@ -26,4 +27,35 @@ export function paperSheets(R,surface,polar,paper,gold){
      surface(32,1,(t,v)=>sheet(t,1+.005*v),gold)
    }
  }
+}
+
+export function ribbonTail(side,t,v,V){
+ const w=v-.5,twist=.84*sin(t*6.2+side*.8)+side*.22
+ const width=.36+.31*sin(PI*t*.75)
+ const notch=t**14*(.25-.69*Math.abs(w)+side*.09*w)
+ return V(side*(.075+(1.07+.15*side)*t+.19*sin(7*t)+w*width*cos(twist)),
+   -4.45-t*(2.22+.25*side)+notch+.12*w*sin(6*t),
+   1.02+.86*t+.23*sin(7*t+.4*side)+w*width*sin(twist)+.27*w*w)
+}
+// The tails are static. Project their vertices onto the card normal once
+// per placement. Keeping every vertex behind the back also clears every face.
+const tails=[]
+for(const side of [-1,1])for(let i=0;i<=52;i++)for(let j=0;j<=16;j++){
+ tails.push(ribbonTail(side,i/52,j/16,(x,y,z)=>({x,y,z})))
+}
+export function clearRibbon(card){
+ const normal=card.position.clone().set(0,0,1).applyQuaternion(card.quaternion)
+ let front=-Infinity
+ for(const point of tails)front=Math.max(front,normal.dot(point))
+ // Includes the envelope's half thickness (.0225) plus a small air gap.
+ card.translateZ(Math.max(0,front+.055-normal.dot(card.position)))
+}
+
+export function envelopePose(card,angle){
+ // Turn slightly towards the viewer without cutting into the paper at the sides.
+ const [x,y,z]=aroundBouquet(angle+4,2.15,-6.25)
+ const yaw=Math.atan2(x,z)
+ card.position.set(x,y,z)
+ card.rotation.set(-.3,yaw-Math.sign(yaw)*Math.min(Math.abs(yaw)/2,PI/9,PI-Math.abs(yaw)),0,'YXZ')
+ clearRibbon(card)
 }
