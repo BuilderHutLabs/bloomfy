@@ -2,6 +2,8 @@ import * as T from './three.js'
 import {GLTFLoader} from './loader.js'
 import {OrbitControls} from './orbit.js'
 import {GLTFExporter} from './exporter.js'
+import {createLetterObjects,SIZE} from './letter3d.js'
+import {aroundBouquet} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.1,120)
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -92,6 +94,15 @@ const gltf=await new GLTFLoader().loadAsync('./heads.glb')
 const {sin,cos,PI}=Math, tau=2*PI,V=(...a)=>new T.Vector3(...a),up=V(0,1,0)
 const bouquet=new T.Group()
 scene.add(bouquet)
+// The letter lives beside the arrangement, so rebuilding the bouquet keeps it.
+const keepsake=new T.Group(),letterObjects=createLetterObjects(T)
+keepsake.add(letterObjects.envelope,letterObjects.tag)
+scene.add(keepsake)
+// A dark sheet just behind a lifted letter dims everything else in view.
+const veil=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x140805,transparent:true,opacity:0,depthWrite:false}))
+veil.renderOrder=5
+veil.visible=false
+scene.add(veil)
 let count=7,tone=0
 const material=(color,roughness=.65,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
 const stem=material(0x435535)
@@ -382,6 +393,10 @@ function makeTable(root){
    return group
  })
  petal.removeFromParent()
+ // The folded note lies on the table, so it stays still while the bouquet turns.
+ const note=letterObjects.note,noteShade=new T.Group()
+ shade(noteShade,0,0,4.8,3.6)
+ room.add(note,noteShade)
  return function render(aspect=camera.aspect){
    const w=13*Math.max(aspect,1),h=13*Math.max(1/aspect,1)
    Object.assign(lens,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
@@ -393,11 +408,24 @@ function makeTable(root){
      petals[i].position.set((a-.5)*w,0,(b-.5)*h/.8)
      petals[i].scale.setScalar(.68+i%3*.13)
    })
+   noteShade.visible=note.visible
+   if(note.visible){
+     note.position.set((.3+letter.angle*.012-.5)*w,.035,(.8-.5)*h/.8)
+     note.rotation.set(-PI/2,0,.32)
+     noteShade.position.set(note.position.x-.12,0,note.position.z+.14)
+     noteShade.rotation.y=.32
+   }
    renderer.render(room,lens)
+   noteRect=note.visible?screenBox(note,...SIZE.note,lens):null
  }
 }
 let tablePass,loadingTable
 function draw(){
+ if(veil.visible){
+   veil.position.copy(camera.position).addScaledVector(camera.getWorldDirection(V()),liftDistance+.8)
+   veil.quaternion.copy(camera.quaternion)
+   veil.scale.setScalar(liftDistance*5)
+ }
  if(!candle.visible||!tablePass)return renderer.render(scene,camera)
  const pending=renderer.shadowMap.needsUpdate
  renderer.shadowMap.needsUpdate=false
@@ -407,6 +435,138 @@ function draw(){
  renderer.clearDepth()
  renderer.render(scene,camera)
  renderer.autoClear=true
+}
+// ---------- The letter in the scene ----------
+// letter.mode: 0 none, 1 envelope by the bouquet, 2 tag on the ribbon, 3 note on the table.
+let letter={mode:0,open:0,angle:0},noteRect=null,lifted=null,letterHidden=false,liftDistance=8
+// Step 0 sits beside the ribbon tails rather than behind them.
+const LEAN_OFFSET=4,KNOT=V(0,-4.37,1.2)
+const ray=new T.Raycaster(),still=matchMedia('(prefers-reduced-motion: reduce)')
+function poseLetter(){
+ const {envelope,tag,tagCard,thread,note}=letterObjects
+ envelope.visible=letter.mode===1&&!letterHidden
+ tag.visible=letter.mode===2&&!letterHidden
+ note.visible=letter.mode===3&&!letterHidden
+ if(letter.mode===1&&!lifted){
+   const [x,y,z]=aroundBouquet(letter.angle+LEAN_OFFSET,2.15,-6.25)
+   envelope.position.set(x,y,z)
+   envelope.lookAt(2*x,y,2*z)
+   envelope.rotateX(-.3)
+ }
+ if(letter.mode===2&&!lifted){
+   tagCard.position.set(.82,-5.85,1.95)
+   tagCard.rotation.set(-.08,.1,-.14)
+   tagCard.updateMatrixWorld()
+   const hole=tagCard.localToWorld(V(-.86,.04,0))
+   thread.position.lerpVectors(KNOT,hole,.5)
+   thread.scale.y=KNOT.distanceTo(hole)
+   thread.quaternion.setFromUnitVectors(up,hole.clone().sub(KNOT).normalize())
+ }
+ renderer.shadowMap.needsUpdate=true
+}
+// The box of a flat card on screen, as fractions of the canvas.
+function screenBox(obj,w,h,lens){
+ obj.updateWorldMatrix(true,true)
+ const at=(x,y)=>{const p=obj.localToWorld(V(x,y,0)).project(lens);return [(1+p.x)/2,(1-p.y)/2]}
+ const corners=[at(-w/2,-h/2),at(w/2,-h/2),at(w/2,h/2),at(-w/2,h/2)]
+ const left=at(-w/2,0),right=at(w/2,0),mid=at(0,0)
+ const xs=corners.map(c=>c[0]),ys=corners.map(c=>c[1])
+ return {left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys),cx:mid[0],cy:mid[1],dx:right[0]-left[0],dy:right[1]-left[1]}
+}
+function toClient(box){
+ const r=renderer.domElement.getBoundingClientRect()
+ const dx=box.dx*r.width,dy=box.dy*r.height
+ return {x:r.left+box.cx*r.width,y:r.top+box.cy*r.height,width:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)}
+}
+function tween(ms,step){
+ return new Promise(done=>{
+   if(ms<=0||still.matches){step(1);draw();return done()}
+   const start=performance.now()
+   function tick(now){
+     const t=Math.min(1,(now-start)/ms)
+     step(t*t*(3-2*t))
+     draw()
+     if(t<1)requestAnimationFrame(tick)
+     else done()
+   }
+   requestAnimationFrame(tick)
+ })
+}
+export async function setLetter(next,text='',initials='',paper=0){
+ letter={mode:next.mode,open:next.open,angle:next.angle}
+ await letterObjects.paint(text,initials,paper)
+ poseLetter()
+ draw()
+}
+export function letterAt(clientX,clientY){
+ if(!letter.mode||letterHidden||lifted)return false
+ const r=renderer.domElement.getBoundingClientRect()
+ const fx=(clientX-r.left)/r.width,fy=(clientY-r.top)/r.height
+ ray.setFromCamera(new T.Vector2(fx*2-1,1-fy*2),camera)
+ if(letter.mode===3){
+   // The note lies under the bouquet's layer, so flowers in front of it win.
+   const n=noteRect,pad=.02
+   const covered=ray.intersectObject(bouquet,true).some(h=>h.object.visible&&!h.object.material?.transparent)
+   return !covered&&!!n&&fx>n.left-pad&&fx<n.right+pad&&fy>n.top-pad&&fy<n.bottom+pad
+ }
+ const hit=ray.intersectObjects([bouquet,keepsake],true).find(h=>h.object.visible&&!h.object.material?.transparent)
+ return !!hit?.object.userData.letter
+}
+// Bring the letter in front of the camera and dim the rest of the scene.
+// Resolves with the letter's place on screen so the DOM can take over.
+export async function liftLetter(){
+ stop()
+ controls.enabled=false
+ veil.visible=true
+ if(letter.mode===3){
+   const box=noteRect
+   letterHidden=true
+   poseLetter()
+   await tween(500,t=>veil.material.opacity=.5*t)
+   return box?toClient(box):null
+ }
+ const card=letter.mode===1?letterObjects.envelope:letterObjects.tagCard
+ const [w,h]=letter.mode===1?SIZE.envelope:SIZE.tag
+ lifted={card,position:card.position.clone(),quaternion:card.quaternion.clone()}
+ letterObjects.thread.visible=false
+ const forward=camera.getWorldDirection(V())
+ liftDistance=w/(.55*2*Math.tan(PI*camera.fov/360)*Math.min(camera.aspect,1.25))
+ const pose=new T.Object3D()
+ pose.position.copy(camera.position).addScaledVector(forward,liftDistance)
+ pose.quaternion.copy(camera.quaternion)
+ pose.rotateZ(.05)
+ await tween(800,t=>{
+   card.position.lerpVectors(lifted.position,pose.position,t)
+   card.quaternion.slerpQuaternions(lifted.quaternion,pose.quaternion,t)
+   veil.material.opacity=.5*t
+ })
+ return toClient(screenBox(card,w,h,camera))
+}
+// While the DOM shows the opened letter, the object waits out of sight.
+export function hideLetter(){
+ if(lifted){lifted.card.visible=false;draw()}
+}
+export async function restLetter(){
+ if(lifted){
+   const {card,position,quaternion}=lifted
+   card.visible=true
+   const p=card.position.clone(),q=card.quaternion.clone()
+   await tween(700,t=>{
+     card.position.lerpVectors(p,position,t)
+     card.quaternion.slerpQuaternions(q,quaternion,t)
+     veil.material.opacity=.5*(1-t)
+   })
+   lifted=null
+   letterObjects.thread.visible=true
+ }else{
+   letterHidden=false
+   poseLetter()
+   await tween(450,t=>veil.material.opacity=.5*(1-t))
+ }
+ veil.visible=false
+ controls.enabled=true
+ renderer.shadowMap.needsUpdate=true
+ draw()
 }
 function prepareTable(){
  if(loadingTable)return

@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v34'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v34'")
+    if "cacheName='bloomfy-v40'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v40'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -73,7 +73,7 @@ def check_no_external_urls():
             fail(f'{path.name}: external URL {m.group(0)}')
 
 
-BRAND_FILES = ['bloomfy.css', 'icons.js', 'inkphoto.js', 'logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
+BRAND_FILES = ['bloomfy.css', 'icons.js', 'inkphoto.js', 'letter3d.js', 'letterplace.js', 'logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
                'ofl-fraunces.txt', 'ofl-inter.txt', 'maskable-512.png']
 
 
