@@ -52,7 +52,7 @@ export function parsePhoto(hash){
  return {position:{align:Number(match[1]),height:Number(match[2])},rest:'#'+hash.slice(match[0].length)}
 }
 
-// Coordinates on the 900 x 1200 sheet. Only use space above the greeting.
+// Coordinates on the 900 x 1200 sheet.
 export function photoCenter(position,width,height,top,rowHeight){
  const center=top+rowHeight/2
  if(!position)return [450,center-Math.min(80,Math.max(0,top-180))]
@@ -60,4 +60,13 @@ export function photoCenter(position,width,height,top,rowHeight){
  const highest=180+height/2+32
  const lowest=center+Math.max(0,(218-height)/2)
  return [x,lowest-Math.max(0,lowest-highest)*position.height/100]
+}
+
+// Keep the greeting attached to the bottom of the frame. On a full page
+// only use the spare bottom margin, leaving room for the signature.
+export function photoLayout(position,width,height,top,rowHeight){
+ const [x,y]=photoCenter(position,width,height,top,rowHeight)
+ const gap=Math.min(58,44+Math.max(0,top-197))
+ const textTop=position?y+height/2+gap:top+rowHeight
+ return {x,y,textTop}
 }
