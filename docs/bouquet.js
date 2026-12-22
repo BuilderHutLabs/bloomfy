@@ -1,3 +1,4 @@
+import {paperSheets} from './wrapping.js'
 import * as T from './three.js'
 import {GLTFLoader} from './loader.js'
 import {OrbitControls} from './orbit.js'
@@ -197,30 +198,11 @@ satin.map=weave(true)
 satin.sheen=.68
 satin.roughness=.29
 function wrapping(R){
- // Stagger the corners of overlapping sheets, gathered at the waist.
- for(let layer=0;layer<3;layer++){
-   const n=layer===1?6:5
-   for(let j=0;j<n;j++){
-     const phase=j*2.39+layer*1.72
-     const sheet=(t,v)=>{
-       const u=2*t-1
-       const a=tau*(j+.5)/n+layer*.57+u*(PI/n+.115)+(.17+.08*sin(phase))*v
-       const corner=1-Math.abs(u-.19*sin(phase))
-       const crease=.093*sin(3*PI*t+phase)+.042*sin(7*PI*t+.6*phase)
-       const h=4.18-layer*.44-1.1*cos(a)+Math.max(0,R-2.85)*1.12*Math.max(0,cos(a))**3
-       const height=h+.14*layer*Math.max(0,cos(a))**4+.91*corner+.19*sin(phase)+.14*u+.06*sin(4*PI*t)
-       const radius=.49+layer*.042+(R+.225*layer-.8)*v**1.95
-         +crease*(.44+.74*v)+(.19*corner+.15*u)*v**4
-       return polar(a,radius,-4.42+height*v)
-     }
-     surface(32,16,sheet,paper[layer])
-     surface(32,1,(t,v)=>sheet(t,1+.005*v),gold)
-   }
- }
+ paperSheets(R,surface,polar,paper,gold)
  surface(160,12,(t,v)=>{
    const a=t*tau+.12*v
    const gather=.15*sin(a*11)+.052*sin(a*22+.6)+.047*cos(a*7)
-   return polar(a,.56+.75*v+gather*(.23+v),-4.4-v*(2.2+.22*sin(t*tau*5)+.1*cos(a*8)))
+   return polar(a,.56+.75*v+gather*(.23+v),-4.43-v*(2.2+.22*sin(t*tau*5)+.1*cos(a*8)))
  },paper[2])
  surface(96,10,(t,v)=>polar(t*tau,.705+.035*sin(v*PI)+.015*cos(5*PI*v+t*tau),-4.72+.65*v+.04*sin(t*tau*2)),satin)
  // Both sides of each loop return to the knot. The ribbon narrows and
