@@ -359,9 +359,10 @@ function displayLetter(){
  dialog.scrollTop=0
  $('article').scrollTop=0
 }
-let opening=false
+// opening: lifting the letter; putting: returning it. generation: bumped on cancel.
+let opening=false,putting=false,generation=0
 async function openLetter(){
- if(opening||openTimer||dialog.open||!letter.mode)return
+ if(opening||putting||openTimer||dialog.open||!letter.mode)return
  finishIntro()
  if(!scene?.liftLetter){
    // 2D fallback: the DOM envelope opens over the picture, as before.
@@ -372,8 +373,10 @@ async function openLetter(){
    return
  }
  opening=true
+ const mine=++generation
  try{
    const spot=await scene.liftLetter()
+   if(mine!==generation)return
    // A sealed envelope or note breaks its seal; a tag or an open letter goes straight to reading.
    if(spot&&!read&&!motion.matches&&!letter.open&&letter.mode!==2){
      const studio=$('.studio').getBoundingClientRect()
@@ -395,6 +398,9 @@ async function openLetter(){
  }finally{opening=false}
 }
 function cancelPresentation(){
+ generation++
+ scene?.resetLetter?.()
+ $('.studio')?.classList.remove('ceremony','leaving')
  finishIntro()
  clearTimeout(openTimer)
  openTimer=null
@@ -416,7 +422,9 @@ dialog.onclose=async()=>{
  if(dialog.classList.contains('inScene')){
    const studio=$('.studio')
    studio.classList.add('ceremony','leaving')
-   await scene.restLetter()
+   putting=true
+   try{await scene.restLetter()}
+   finally{putting=false}
    studio.classList.remove('ceremony','leaving')
    $('[data-open]')?.focus({preventScroll:true})
  }

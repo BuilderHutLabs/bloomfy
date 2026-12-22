@@ -470,11 +470,14 @@ function toClient(box){
  const dx=box.dx*r.width,dy=box.dy*r.height
  return {x:r.left+box.cx*r.width,y:r.top+box.cy*r.height,width:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)}
 }
+// resetLetter() bumps the epoch, which stops any tween still running.
+let epoch=0
 function tween(ms,step){
  return new Promise(done=>{
    if(ms<=0||still.matches){step(1);draw();return done()}
-   const start=performance.now()
+   const start=performance.now(),mine=epoch
    function tick(now){
+     if(mine!==epoch)return done()
      const t=Math.min(1,(now-start)/ms)
      step(t*t*(3-2*t))
      draw()
@@ -509,6 +512,7 @@ export function letterAt(clientX,clientY){
 // Bring the letter in front of the camera; the page dims it from there (bloomfy.css).
 // Resolves with the letter's place on screen so the DOM can take over.
 export async function liftLetter(){
+ if(lifted||letterHidden)return null
  stop()
  controls.enabled=false
  if(letter.mode===3){
@@ -533,6 +537,21 @@ export async function liftLetter(){
    card.quaternion.slerpQuaternions(lifted.quaternion,pose.quaternion,t)
  })
  return toClient(screenBox(card,w,h,camera))
+}
+// Put the letter back at once, e.g. when the presentation is cancelled mid-way.
+export function resetLetter(){
+ epoch++
+ if(lifted){
+   lifted.card.position.copy(lifted.position)
+   lifted.card.quaternion.copy(lifted.quaternion)
+   lifted.card.visible=true
+   lifted=null
+ }
+ letterHidden=false
+ letterObjects.thread.visible=true
+ poseLetter()
+ controls.enabled=true
+ draw()
 }
 // While the DOM shows the opened letter, the object waits out of sight.
 export function hideLetter(){

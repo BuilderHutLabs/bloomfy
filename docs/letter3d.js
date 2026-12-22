@@ -113,8 +113,9 @@ function noteFace(text,initials){
 export const SIZE={envelope:[2.9,1.84],tag:[2.0,1.25],note:[3.6,2.35]}
 export function createLetterObjects(T){
  const plain=color=>new T.MeshStandardMaterial({color,roughness:.82})
- const faced=()=>{
-   const map=new T.CanvasTexture(canvas(4,4))
+ // Start each face at its final size: WebGL keeps the first allocation.
+ const faced=(w,h)=>{
+   const map=new T.CanvasTexture(canvas(w,h))
    map.colorSpace=T.SRGBColorSpace
    map.anisotropy=4
    return new T.MeshStandardMaterial({map,roughness:.78})
@@ -126,7 +127,7 @@ export function createLetterObjects(T){
    mesh.userData.letter=true
    return mesh
  }
- const envFace=faced(),tagMat=faced(),noteMat=faced()
+ const envFace=faced(1024,652),tagMat=faced(768,480),noteMat=faced(1024,672)
  const envEdge=plain(0xdec8a8),paperEdge=plain(0xf3eadf)
  const envelope=new T.Group()
  envelope.add(card(...SIZE.envelope,.045,envFace,envEdge,envEdge))
