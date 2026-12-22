@@ -338,19 +338,38 @@ function makeTable(root){
  lens.position.set(0,22,20)
  lens.lookAt(0,0,0)
  const board=root.getObjectByName('Table'),petal=root.getObjectByName('Petal')
- const light=new T.PointLight(0xffac54,5.3,13)
+ const light=new T.PointLight(0xffac54,3.8,13)
  light.position.set(0,2.4,0)
  const key=new T.DirectionalLight(0xffe6cc,1.2)
  key.position.set(-5,8,2)
  room.add(board,key,new T.HemisphereLight(0xffe7d4,0x522927,.85))
  board.rotation.y=.18
- const flame=root.getObjectByName('Flame')
- flame.scale.y=1.48
- flame.position.y=-.63
- flame.material=new T.MeshBasicMaterial({color:0xffffdc})
+ // Bake soft wax transmission and reflected light into the fixed camera view.
+ root.traverse(obj=>{
+   if(!obj.isMesh||! /^(Wax|Drip|Saucer|Rim)/.test(obj.name))return
+   const metal=/^(Saucer|Rim)/.test(obj.name)
+   const pos=obj.geometry.attributes.position
+   const colors=[]
+   for(let i=0;i<pos.count;i++){
+     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+     const angle=Math.atan2(z,x)
+     if(metal){
+       const band=Math.pow(.5+.5*cos(angle*5+.6),5)+.6*Math.pow(.5+.5*sin(angle*11),8)
+       const glint=(.28+band*2.7)*(y>.23?1.5:1)
+       colors.push(glint,glint*.79,glint*.51)
+     }else{
+       const warm=Math.min(1,Math.max(0,y-.21))
+       const value=(.32+.76*warm)*(obj.name.startsWith('Drip')?1.28:1)
+       colors.push(value,value*(.94-.36*warm),value*(.86-.65*warm))
+     }
+   }
+   obj.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+   obj.material.vertexColors=true
+ })
  const wax=root.getObjectByName('Wax').material
- wax.emissive.set(0x8c4217)
- wax.color.multiplyScalar(.83)
+ wax.emissive.set(0x562005)
+ wax.color.multiplyScalar(.78)
+ root.getObjectByName('Pool').material.emissive.set(0xa34b08)
  room.add(root)
  root.add(light)
  const texture=document.createElement('canvas')
@@ -370,13 +389,7 @@ function makeTable(root){
    shadow.position.set(x,.012,z)
    parent.add(shadow)
  }
- const halo=new T.Sprite(new T.SpriteMaterial({map,color:0xff9a22,opacity:.52,blending:T.AdditiveBlending,depthWrite:false}))
- halo.position.set(0,2.05,0)
- halo.scale.setScalar(2.9)
- root.add(halo)
  shade(root,-.18,.2,3.8,3.4)
- shade(room,-.7,-1,10,12)
- shade(room,-.2,4.6,4,8)
  const points=[[.12,.33],[.25,.12],[.14,.69],[.2,.77],[.85,.56],[.79,.65],[.86,.83],[.33,.92]]
  const petals=points.map((_,i)=>{
    const group=new T.Group()
@@ -413,19 +426,127 @@ function makeTable(root){
    }
    renderer.render(room,lens)
    noteRect=note.visible?screenBox(note,...SIZE.note,lens):null
+   const tip=root.localToWorld(V(.058,1.37,0)).project(lens)
+   return {x:(1+tip.x)/2,y:(1-tip.y)/2,unit:1/w}
  }
 }
 let tablePass,loadingTable
+const backdropLayer=document.createElement('canvas')
+backdropLayer.className='walnut'
+backdropLayer.hidden=true
+const still=matchMedia('(prefers-reduced-motion: reduce)')
+let visible=false,timer,background
+// Smooth deterministic gusts at independent time scales, also sampled by the movie.
+function breeze(t,seed){
+ const i=Math.floor(t),f=t-i
+ const noise=n=>{
+   const v=sin(n*127.1+seed*311.7)*43758.5453
+   return 2*(v-Math.floor(v))-1
+ }
+ const a=noise(i)
+ return a+(noise(i+1)-a)*f*f*(3-2*f)
+}
+// Cache the defocused table. Only repaint a small square around the wick.
+function captureTable(canvas){
+ const {width:w,height:h}=canvas
+ const pose=tablePass(w/h)
+ const ctx=canvas.getContext('2d')
+ const u=w*pose.unit,x=w*pose.x,y=h*pose.y
+ const blur=Math.max(.6,u*.016),edge=Math.ceil(blur*3)
+ ctx.filter='blur('+blur+'px)'
+ ctx.drawImage(renderer.domElement,-edge,-edge,w+2*edge,h+2*edge)
+ ctx.filter='none'
+ // Keep the central band of wood in focus.
+ const sharp=document.createElement('canvas')
+ sharp.width=w;sharp.height=h
+ const mask=sharp.getContext('2d')
+ mask.drawImage(renderer.domElement,-edge,-edge,w+2*edge,h+2*edge)
+ mask.globalCompositeOperation='destination-in'
+ const focus=mask.createLinearGradient(0,0,0,h)
+ for(const [at,color] of [[0,'transparent'],[.2,'#0002'],[.52,'black'],[.73,'black'],[1,'transparent']])focus.addColorStop(at,color)
+ mask.fillStyle=focus
+ mask.fillRect(0,0,w,h)
+ ctx.drawImage(sharp,0,0)
+ const patch=document.createElement('canvas')
+ const left=Math.floor(x-u*3.4),top=Math.floor(y-u*3.8)
+ patch.width=patch.height=Math.ceil(u*6.8)
+ const base=patch.getContext('2d')
+ base.drawImage(canvas,-left,-top)
+ const cx=x+(1-2*pose.x)*edge,cy=y+(1-2*pose.y)*edge
+ // Preserve fine details around the wick and brass despite the distant blur.
+ mask.globalCompositeOperation='source-over'
+ mask.drawImage(renderer.domElement,-edge,-edge,w+2*edge,h+2*edge)
+ mask.globalCompositeOperation='destination-in'
+ const detail=mask.createRadialGradient(cx,cy,1.36*u,cx,cy,1.95*u)
+ detail.addColorStop(0,'black')
+ detail.addColorStop(1,'transparent')
+ mask.fillStyle=detail
+ mask.fillRect(0,0,w,h)
+ base.drawImage(sharp,-left,-top)
+ return t=>{
+   ctx.drawImage(patch,left,top)
+   ctx.save()
+   ctx.translate(cx,cy)
+   ctx.scale(u,u)
+   const gust=breeze(t*.83,1)
+   const flutter=breeze(t*4.6,2)
+   const sway=.21*gust+.092*flutter+.046*breeze(t*8,3)
+   const pulse=.47*breeze(t*1.7,4)+.26*flutter+.15*breeze(t*7,5)-.38*Math.abs(gust)
+   ctx.globalCompositeOperation='lighter'
+   function glow(dx,dy,r,color,amount){
+     const gradient=ctx.createRadialGradient(dx,dy,0,dx,dy,r)
+     gradient.addColorStop(0,color)
+     gradient.addColorStop(1,'#ff760000')
+     ctx.globalAlpha=amount
+     ctx.fillStyle=gradient
+     ctx.fillRect(dx-r,dy-r,2*r,2*r)
+   }
+   glow(sway*.5,-.22,2.95,'#ff8018',.22+.15*pulse)
+   glow(sway,-.46,1.13,'#ffab3a',.51+.28*pulse)
+   glow(sway*.4,.26,.68,'#ffb239',.41+.24*pulse)
+   ctx.globalAlpha=1
+   ctx.globalCompositeOperation='source-over'
+   ctx.scale(1-.09*pulse,1+.16*pulse)
+   const fire=ctx.createLinearGradient(0,0,0,-.96)
+   fire.addColorStop(0,'#614aaa99')
+   fire.addColorStop(.12,'#ffc252')
+   fire.addColorStop(.28,'#ffffee')
+   fire.addColorStop(.65,'#fffac9')
+   fire.addColorStop(1,'#ff982d88')
+   ctx.fillStyle=fire
+   ctx.beginPath()
+   ctx.moveTo(0,0)
+   ctx.bezierCurveTo(-.29,-.19,-.085+sway*.47,-.54,sway,-.96)
+   ctx.bezierCurveTo(.06+sway*.88,-.65,.29,-.19,0,0)
+   ctx.fill()
+   ctx.restore()
+ }
+}
+function flicker(){
+ clearTimeout(timer);timer=0
+ if(!background||!visible||document.hidden||backdropLayer.hidden)return
+ background(still.matches?0:performance.now()/1000)
+ if(!still.matches)timer=setTimeout(flicker,50)
+}
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;flicker()}).observe($('#stage'))
+document.addEventListener('visibilitychange',flicker)
+still.addEventListener('change',flicker)
+let lastTone
 function draw(){
- if(!candle.visible||!tablePass)return renderer.render(scene,camera)
- const pending=renderer.shadowMap.needsUpdate
- renderer.shadowMap.needsUpdate=false
- tablePass()
- renderer.shadowMap.needsUpdate=pending
- renderer.autoClear=false
- renderer.clearDepth()
+ const src=renderer.domElement
+ backdropLayer.hidden=!candle.visible||!tablePass
+ if(!backdropLayer.hidden&&(lastTone!==tone||backdropLayer.width!==src.width||backdropLayer.height!==src.height)){
+   backdropLayer.width=src.width
+   backdropLayer.height=src.height
+   const pending=renderer.shadowMap.needsUpdate
+   renderer.shadowMap.needsUpdate=false
+   try{background=captureTable(backdropLayer)}
+   finally{renderer.shadowMap.needsUpdate=pending}
+   lastTone=tone
+   background(0)
+ }
+ if(!backdropLayer.hidden&&!timer)flicker()
  renderer.render(scene,camera)
- renderer.autoClear=true
 }
 // ---------- The letter in the scene ----------
 // letter.mode: 0 none, 1 envelope by the bouquet, 2 tag on the ribbon, 3 note on the table.
@@ -596,13 +717,20 @@ export async function tablePhoto(width,height){
  const ratio=renderer.getPixelRatio()
  try{
    renderer.setSize(width/ratio,height/ratio,false)
-   tablePass(width/height)
-   photo.getContext('2d').drawImage(renderer.domElement,0,0,width,height)
+   photo.flicker=captureTable(photo)
+   photo.flicker(0)
    return photo
  }finally{
    renderer.setSize(size.x,size.y,false)
    draw()
  }
+}
+export function castShadow(ctx){
+ const width=ctx.canvas.width
+ ctx.shadowColor='#110303cf'
+ ctx.shadowOffsetX=-.028*width
+ ctx.shadowOffsetY=.036*width
+ ctx.shadowBlur=.046*width
 }
 export function filmCamera(){
  const lens=new T.PerspectiveCamera(29,820/980,.1,120)
@@ -689,7 +817,7 @@ if($('#save'))$('#save').onclick=async()=>{
  finally{b.disabled=false}
 }
 
-$('#stage').replaceChildren(renderer.domElement)
+$('#stage').replaceChildren(renderer.domElement,backdropLayer)
 export function update(size,color,evening,wrap,ribbon){
   const changed=candle.visible!==!!evening
   if(evening)prepareTable()

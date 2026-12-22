@@ -481,7 +481,9 @@ body:has(#reading[open]){overflow:hidden}
 #flowers #ribbons{grid-template-columns:repeat(5,1fr)}
 #flowers .swatch{justify-content:center}
 #flowers .swatch__dot{border:1px solid #40172b22}
-.studio.evening #stage.modeled{inset:0;rotate:none;filter:none}
+.studio.evening #stage.modeled{inset:0;rotate:none;filter:none;isolation:isolate;container-type:inline-size}
+#stage .walnut{pointer-events:none;z-index:-1}
+.evening #stage.modeled canvas:first-child{filter:drop-shadow(-2.8cqw 3.6cqw 2.4cqw #110303b8) drop-shadow(-.45cqw .85cqw .65cqw #11030385)}
 .evening:has(#stage.modeled) .tabletop{visibility:hidden}
 .evening #stage.modeled:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 57% 42%,transparent 42%,#19040977 100%)}
 
