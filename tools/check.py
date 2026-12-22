@@ -62,6 +62,46 @@ def check_contains(page, needle):
         fail(f'{page}: must contain {needle!r}')
 
 
+def check_absent_ci(page, needle):
+    if needle.lower() in read(page).lower():
+        fail(f'{page}: must not contain {needle!r} (any case)')
+
+
+def check_still_tile(page):
+    m = re.search(r'<(\w+)[^>]*data-kind="stars"[^>]*>(.*?)</\1>\s*</li>', read(page), re.S)
+    if not m:
+        fail(f'{page}: missing data-kind="stars" tile')
+        return
+    if m.group(1) in ('a', 'button'):
+        fail(f'{page}: stars tile must not be a link or button')
+    whole = m.group(0)
+    for bad in ('<a ', '<button', 'tabindex', 'kind__go', 'href='):
+        if bad in whole:
+            fail(f'{page}: stars tile must not contain {bad!r}')
+
+
+START_TEXT = [
+    "/^#v[1-7]\\./.test(location.hash)",
+    'href="bukiet.html"', 'href="cards.html"', 'href="cards.html#zaproszenie"',
+    'Co chcesz komuś', '<em>wysłać?</em>',
+    'Zawsze z listem pisanym odręcznie. Wysyłasz linkiem, bez konta.',
+    'Bukiet 3D', 'Róże, które obejrzy z każdej strony',
+    'Kartka', 'Urodziny, podziękowanie, święta',
+    'Zaproszenie', 'Ślub, urodziny, rocznica',
+    'Gwiazdy', 'Wasze zdjęcie ułożone z Drogi Mlecznej',
+]
+
+
+def check_start():
+    for needle in START_TEXT:
+        check_contains('index.html', needle)
+    for needle in ('gift.js', 'bouquet.js', 'three.js'):
+        check_absent('index.html', needle)
+    check_absent_ci('index.html', 'wkrótce')
+    check_still_tile('index.html')
+    check_no_glyph_icons('index.html')
+
+
 def check_no_glyph_icons(page):
     for m in re.finditer(r'<button[^>]*>(.*?)</button>', read(page), re.S):
         if any(g in m.group(1) for g in '↺←→⛶↓♥❦×↻↗↙'):
@@ -98,6 +138,7 @@ def check_brand():
 
 
 REQUIRED_IDS = {
+    'index.html': 'install guide kinds'.split(),
     'bukiet.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
                   'garden sheetSlot memory autograph switchView finish install guide stepper tabText tabLook tabExtras messageCount extrasBadge '
@@ -123,6 +164,7 @@ def main():
     check_contains('bukiet.html', "/^#v[1-7]\\./.test(location.hash)")
     check_contains('bukiet.html', 'href="bukiet.html" aria-current="page">Bukiety 3D')
     check_contains('cards.html', '<a href="bukiet.html">Bukiety 3D</a>')
+    check_start()
     check_absent('dlaciebie.html', 'gift.css')
     check_absent('dlaciebie.html', 'cards.html')
     check_absent('dlaciebie.html', 'href="./"')

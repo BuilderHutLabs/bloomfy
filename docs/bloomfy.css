@@ -591,3 +591,39 @@ body:has(#reading.inScene[open]) :is(.gift__head,.gift__actions,#full,.scene-hin
 [data-step=letter][data-peek=scene] #desk{display:none}
 /* Without WebGL: the envelope rests beside the picture of the bouquet. */
 :is([data-step=gift],[data-step=preview]) .studio.flat-letter #envelope:not(.opening){display:block;pointer-events:auto;cursor:pointer;left:auto;right:8%;bottom:14%;width:clamp(110px,30%,170px);transform:rotate(7deg)}
+
+/* ---------- Start: co chcesz komuś wysłać ---------- */
+.start{max-width:560px;margin:0 auto;padding:14px 20px 40px}
+.start h1{margin:0;font:400 clamp(32px,9vw,40px)/1.05 var(--serif);letter-spacing:-.8px}
+.start h1 em{color:var(--bordo)}
+.start .lead{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.kinds{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}
+.kind{display:flex;align-items:center;gap:16px;min-height:120px;padding:8px 16px 8px 8px;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+a.kind:hover{border-color:var(--bordo);box-shadow:var(--shadow)}
+a.kind:focus-visible{outline:2px solid var(--bordo);outline-offset:2px}
+.kind__art{flex:none;width:104px;height:104px;border-radius:16px;background:var(--stage);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.kind__art--bouquet{align-items:flex-end}
+.kind__art--bouquet img{height:112px;width:auto;margin-bottom:-6px}
+.kind__art--stars{background:#0C0F2A}
+.kind__art--stars img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.kind__text{flex:1;min-width:0}
+.kind__text b{display:block;font:400 22px/1.2 var(--serif)}
+.kind__text span{display:block;margin-top:4px;font-size:14px;line-height:1.4;color:var(--muted)}
+.kind__go{color:var(--bordo)}
+.mini-card,.mini-invite{background:var(--paper);box-shadow:0 6px 12px #4A1E2629;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mini-card{width:62px;height:80px;gap:2px;transform:rotate(-5deg)}
+.mini-card img{height:44px;width:auto}
+.mini-card i{font:italic 10px var(--serif);color:var(--bordo)}
+.mini-invite{width:64px;height:82px;gap:4px;border:1px solid #D9C29A}
+.mini-invite i{font:italic 11px var(--serif)}
+.mini-invite__rule{width:28px;height:1px;background:#C9A86A}
+.mini-invite small{font-size:6.5px;letter-spacing:1px;color:var(--muted)}
+@media (min-width:768px){
+ .start{max-width:1040px;padding:40px 32px 64px}
+ .start h1{font-size:56px}
+ .start .lead{font-size:17px}
+ .kinds{grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
+ .kind{min-height:152px}
+ .kind__art{width:136px;height:136px}
+ .kind__art--bouquet img{height:146px}
+}
