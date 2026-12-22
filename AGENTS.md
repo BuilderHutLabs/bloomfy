@@ -5,7 +5,7 @@ Statyczny PWA w `docs/` (GitHub Pages z `main:/docs`). Bez builda, bez npm: czys
 ## Co się zmieniło od wersji z Codexa (grudzień 2026)
 
 1. **Redesign „Atelier”** (scalony do `main`, 81d877f):
-   - Nowy wygląd całej aplikacji: kreator (`index.html`), widok odbiorcy (`dlaciebie.html`) i kartki 2D (`cards.html`).
+   - Nowy wygląd całej aplikacji: kreator (`bukiet.html`; od gałęzi ekran-startowy `index.html` to ekran startowy), widok odbiorcy (`dlaciebie.html`) i kartki 2D (`cards.html`).
    - Jeden arkusz stylów `docs/bloomfy.css`. Stare `style.css` i `gift.css` są usunięte.
    - Ikony są w `docs/icons.js` (`icon(name)`).
    - Doszły logo i favicon (`logo.svg`, `favicon.svg`, ikony PNG) oraz lokalne fonty Fraunces i Inter (woff2) obok Caveat.
@@ -32,7 +32,7 @@ Liście i gipsówkę generuje docs/greenery.js, ze stałym ziarnem dla danego ro
 ## Zasady
 
 - **Service Worker** (`docs/sw.js`):
-  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v44`).
+  - Każda zmiana pliku w `docs/` wymaga podbicia `cacheName` (teraz `bloomfy-v45`).
   - Nowy plik dopisz do listy w `sw.js`.
 - **Testy:**
   - `python tools/check.py` sprawdza listę plików SW, wymagane id, brak zewnętrznych URL-i i nazwę cache. Uruchom po każdej zmianie.

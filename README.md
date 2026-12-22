@@ -2,7 +2,7 @@
 
 [Otwórz aplikację](https://builderhutlabs.github.io/bloomfy/)
 
-Wybierz 3, 7 lub 12 róż, ustaw kolor i napisz list. Kreator ma trzy kroki: Bukiet, List i Wyślij. Na ostatnim kroku przycisk „Wyślij prezent” otwiera systemowe udostępnianie, a gdy go nie ma, kopiuje link do prezentu. Plik GLB zawiera sam bukiet. Urządzenia bez WebGL otrzymują nieruchomy podgląd.
+Wybierz 3, 7 lub 12 róż, ustaw kolor i napisz list. Kreator (`bukiet.html`) ma trzy kroki: Bukiet, List i Wyślij. Na ostatnim kroku przycisk „Wyślij prezent” otwiera systemowe udostępnianie, a gdy go nie ma, kopiuje link do prezentu. Plik GLB zawiera sam bukiet. Urządzenia bez WebGL otrzymują nieruchomy podgląd.
 
 Treść listu i wybór bukietu są zakodowane w części linku po znaku #. Każdy z linkiem ma dostęp do treści. Link nie wygasa i może trafić do historii przeglądarki. Aplikacja nie przechowuje listów w bazie danych.
 

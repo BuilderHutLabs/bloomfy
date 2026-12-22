@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v44'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v44'")
+    if "cacheName='bloomfy-v45'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v45'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -55,6 +55,11 @@ def check_ids(page, ids):
 def check_absent(page, needle):
     if needle in read(page):
         fail(f'{page}: must not contain {needle!r}')
+
+
+def check_contains(page, needle):
+    if needle not in read(page):
+        fail(f'{page}: must contain {needle!r}')
 
 
 def check_no_glyph_icons(page):
@@ -93,7 +98,7 @@ def check_brand():
 
 
 REQUIRED_IDS = {
-    'index.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
+    'bukiet.html': 'desk stage petals skip reset hint envelope sizes colors papers to message from photo '
                   'removePhoto photoInfo pad undo clear initials sprig save copy inspect url longLink reading '
                   'garden sheetSlot memory autograph switchView finish install guide stepper tabText tabLook tabExtras messageCount extrasBadge '
                   'sealPreview typeface ink send summary sigMode sigCrop sigScan sigPhoto sigApply sigRecrop sigInfo withLetter places opening placeHint'.split(),
@@ -109,12 +114,15 @@ def main():
     check_cache_complete()
     check_no_external_urls()
     check_brand()
-    check_absent('index.html', '01 &nbsp; / &nbsp; 03')
-    check_absent('index.html', '<select')
-    check_absent('index.html', '<details')
-    check_absent('index.html', 'class="primary" data-open')
-    check_absent('index.html', 'gift.css')
-    check_no_glyph_icons('index.html')
+    check_absent('bukiet.html', '01 &nbsp; / &nbsp; 03')
+    check_absent('bukiet.html', '<select')
+    check_absent('bukiet.html', '<details')
+    check_absent('bukiet.html', 'class="primary" data-open')
+    check_absent('bukiet.html', 'gift.css')
+    check_no_glyph_icons('bukiet.html')
+    check_contains('bukiet.html', "/^#v[1-7]\\./.test(location.hash)")
+    check_contains('bukiet.html', 'href="bukiet.html" aria-current="page">Bukiety 3D')
+    check_contains('cards.html', '<a href="bukiet.html">Bukiety 3D</a>')
     check_absent('dlaciebie.html', 'gift.css')
     check_absent('dlaciebie.html', 'cards.html')
     check_absent('dlaciebie.html', 'href="./"')
