@@ -1,9 +1,11 @@
 /* Each page is a local JPEG of the same canvas used for the letter.
    Only image bytes enter the PDF. Private text never becomes PDF syntax. */
-export async function downloadGift(size,color,visitPages){
- const flowers=new Image()
- flowers.src='./rose'+size+color+'.webp'
- await flowers.decode()
+export async function downloadGift(size,color,visitPages,portrait){
+ const flowers=portrait?.()||new Image()
+ if(!portrait){
+   flowers.src='./rose'+size+color+'.webp'
+   await flowers.decode()
+ }
  const canvas=document.createElement('canvas')
  canvas.width=900
  canvas.height=1200

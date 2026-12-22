@@ -98,7 +98,7 @@ dialog.addEventListener('pointermove',e=>{
 })
 for(const type of ['pointerdown','keydown','focusin'])dialog.addEventListener(type,wake)
 function ambience(color){
- const tint=['#ad2443','#e495a7','#e8c999'][color]
+ const tint=['#ad2443','#e495a7','#e8c999','#fff6ed','#ff9464','#c398e5'][color]
  const petals=document.createElement('div')
  petals.className='falling'
  for(let i=0;i<8;i++){

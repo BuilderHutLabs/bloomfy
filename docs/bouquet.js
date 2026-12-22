@@ -181,20 +181,134 @@ function arrange(){
  }
  renderer.shadowMap.needsUpdate=true
 }
-function recolor(){
+function recolor(wrap,ribbon){
+ const sheets=[
+   [0xb88178,0xf6dfc7,0xe6b8a8],[0xb59c83,0xfff8ea,0xf0e3ca],
+   [0x47604d,0xc0cfad,0x829783],[0x2a1c29,0x754254,0x392937]
+ ]
+ paper.forEach((p,i)=>p.color.set(sheets[wrap][i]))
+ const tint=[[0],[1.37,.58,.71],[1.49,1.24,.94],[1.57,1.52,1.46],[1.51,.64,.34],[.95,.49,1.32]][tone]
  for(const [geometry,source] of originals){
    const attr=geometry.attributes.color
    for(let k=0;k<attr.count;k++){
      const i=k*attr.itemSize,x=source[i],v=Math.pow(x,.72)
      if(!tone)attr.setXYZ(k,x,source[i+1],source[i+2])
-     else if(tone===1)attr.setXYZ(k,1.37*v,.58*v,.71*v)
-     else attr.setXYZ(k,1.49*v,1.24*v,.94*v)
+     else attr.setXYZ(k,tint[0]*v,tint[1]*v,tint[2]*v)
    }
    attr.needsUpdate=true
  }
- satin.color.set([0x871637,0x9a5266,0x38594b][tone])
+ satin.color.set([0x871637,0x9a5266,0x38594b,0xc79545,0xf3e7d4][ribbon])
 }
-const draw=()=>renderer.render(scene,camera)
+// Orthographic background pass keeps the table still while the bouquet orbits.
+function makeTable(root){
+ const room=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.1,100)
+ lens.position.set(0,22,20)
+ lens.lookAt(0,0,0)
+ const board=root.getObjectByName('Table'),petal=root.getObjectByName('Petal')
+ const light=new T.PointLight(0xffad54,6,13)
+ light.position.set(0,2.4,0)
+ const key=new T.DirectionalLight(0xffe6cc,1.2)
+ key.position.set(-5,8,2)
+ room.add(board,key,new T.HemisphereLight(0xffe7d4,0x522927,.85))
+ board.rotation.y=.18
+ const flame=root.getObjectByName('Flame')
+ flame.scale.y=1.48
+ flame.position.y=-.63
+ flame.material=new T.MeshBasicMaterial({color:0xffffdc})
+ root.getObjectByName('Wax').material.emissive.set(0x9a5019)
+ room.add(root)
+ root.add(light)
+ const texture=document.createElement('canvas')
+ texture.width=texture.height=128
+ const ctx=texture.getContext('2d'),fade=ctx.createRadialGradient(64,64,0,64,64,64)
+ fade.addColorStop(0,'white')
+ fade.addColorStop(.52,'#ffffffaa')
+ fade.addColorStop(1,'#ffffff00')
+ ctx.fillStyle=fade
+ ctx.fillRect(0,0,128,128)
+ const map=new T.CanvasTexture(texture)
+ function shade(parent,x,z,w,h){
+   const shadow=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
+     map,transparent:true,color:0x100304,opacity:.85,depthWrite:false
+   }))
+   shadow.rotation.x=-PI/2
+   shadow.position.set(x,.012,z)
+   parent.add(shadow)
+ }
+ const halo=new T.Sprite(new T.SpriteMaterial({map,color:0xff9a22,opacity:.52,blending:T.AdditiveBlending,depthWrite:false}))
+ halo.position.set(0,2.05,0)
+ halo.scale.setScalar(2.6)
+ root.add(halo)
+ shade(root,-.18,.2,3.8,3.4)
+ shade(room,-.7,-1,10,12)
+ shade(room,-.2,4.6,4,8)
+ const points=[[.12,.33],[.25,.12],[.14,.69],[.2,.77],[.85,.56],[.79,.65],[.86,.83],[.33,.92]]
+ const petals=points.map((_,i)=>{
+   const group=new T.Group()
+   const leaf=petal.clone()
+   leaf.rotation.y=i*2.39
+   leaf.position.y=.045
+   group.add(leaf)
+   shade(group,-.06,.08,1.45,1.3)
+   room.add(group)
+   return group
+ })
+ petal.removeFromParent()
+ return function render(){
+   const w=13*Math.max(camera.aspect,1),h=13*Math.max(1/camera.aspect,1)
+   Object.assign(lens,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
+   lens.updateProjectionMatrix()
+   board.scale.set(Math.max(16,w*.65+h*.18),.2,Math.max(16,h*.8+w*.15))
+   root.position.set(.365*w,0,-Math.max(.255*h,.38*h-1.6)/.8)
+   petal.material.color.set([0xb80934,0xee9bad,0xffe3ba,0xfffaf4,0xff9675,0xb384da][tone])
+   points.forEach(([a,b],i)=>{
+     petals[i].position.set((a-.5)*w,0,(b-.5)*h/.8)
+     petals[i].scale.setScalar(.68+i%3*.13)
+   })
+   renderer.render(room,lens)
+ }
+}
+let tablePass,loadingTable
+function draw(){
+ if(!candle.visible||!tablePass)return renderer.render(scene,camera)
+ const pending=renderer.shadowMap.needsUpdate
+ renderer.shadowMap.needsUpdate=false
+ tablePass()
+ renderer.shadowMap.needsUpdate=pending
+ renderer.autoClear=false
+ renderer.clearDepth()
+ renderer.render(scene,camera)
+ renderer.autoClear=true
+}
+function prepareTable(){
+ if(loadingTable)return
+ loadingTable=new GLTFLoader().loadAsync('./table.glb').then(({scene:root})=>{
+   tablePass=makeTable(root)
+   $('#stage').classList.add('modeled')
+   if(frame)reveal()
+   else fit()
+ }).catch(console.warn)
+}
+// Take the bouquet alone for the PDF, independent of screen shape and zoom.
+export function portrait(){
+ const lens=new T.PerspectiveCamera(29,820/980,.1,120)
+ const target=V(0,-1.23,0)
+ lens.position.set(.03,.68,1).normalize().multiplyScalar(count===12?30:26).add(target)
+ lens.lookAt(target)
+ const canvas=document.createElement('canvas')
+ canvas.width=820
+ canvas.height=980
+ const size=renderer.getSize(new T.Vector2())
+ try{
+   renderer.setSize(820/renderer.getPixelRatio(),980/renderer.getPixelRatio(),false)
+   renderer.render(scene,lens)
+   canvas.getContext('2d').drawImage(renderer.domElement,0,0,820,980)
+ }finally{
+   renderer.setSize(size.x,size.y,false)
+   draw()
+ }
+ return canvas
+}
 // Photograph the selected arrangement from above without moving the user's camera.
 export function backdrop(canvas){
  const src=renderer.domElement
@@ -216,9 +330,11 @@ function fit(){
  const {clientWidth:w,clientHeight:h}=$('#stage')
  if(!w||!h)return
  renderer.setSize(w,h)
+ camera.clearViewOffset()
  camera.aspect=w/h
+ if(candle.visible&&tablePass)camera.setViewOffset(w,h,.032*w,Math.min(.075,Math.max(0,.14*(1-camera.aspect)))*h,w,h)
  camera.updateProjectionMatrix()
- const distance=Math.max(12.9,({3:9.2,7:10.7,12:12.8}[count])/camera.aspect)/(2*Math.tan(Math.PI*29/360))
+ const distance=Math.max(candle.visible&&tablePass?14.8:12.9,({3:9.2,7:10.7,12:12.8}[count])/camera.aspect)/(2*Math.tan(Math.PI*29/360))
  controls.maxDistance=distance*2
  controls.target.set(0,-1.23,0)
  camera.position.set(.03,.68,1).normalize().multiplyScalar(distance).add(controls.target)
@@ -233,7 +349,7 @@ if($('#save'))$('#save').onclick=async()=>{
   const result=await new GLTFExporter().parseAsync(bouquet,{binary:true})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([result],{type:'model/gltf-binary'}))
-  a.download='Bloomfy-'+count+'-'+['Rubin','Puder','Krem'][tone]+'.glb'
+  a.download='Bloomfy-'+count+'-'+['Rubin','Puder','Krem','Biel','Brzoskwinia','Bez'][tone]+'.glb'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(err){console.error(err);alert('Nie udało się zapisać modelu.')}
@@ -241,13 +357,17 @@ if($('#save'))$('#save').onclick=async()=>{
 }
 
 $('#stage').replaceChildren(renderer.domElement)
-export function update(size,color,evening){
+export function update(size,color,evening,wrap,ribbon){
+  const changed=candle.visible!==!!evening
+  if(evening)prepareTable()
   candle.visible=!!evening
   const rebuild=count!==size || !bouquet.children.length
   count=size
   tone=color
-  recolor()
-  if(rebuild){arrange();fit()}else draw()
+  recolor(wrap,ribbon)
+  if(rebuild)arrange()
+  if(rebuild||changed)fit()
+  else draw()
 }
 let frame=0
 export function stop(){

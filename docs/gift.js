@@ -8,7 +8,9 @@ const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
 const sizes=[3,7,12]
-let size=7,color=0,evening=0,scene
+let size=7,color=0,evening=0,wrap=0,ribbon=0,scene
+const fallbackTone=()=>[0,1,2,2,1,1][color]
+const roseNames=['Rubin','Pudrowy','Kremowy','Biel','Brzoskwinia','Bez']
 let settings=[0,0,0],legacy=false
 const fallback=['Dla Ciebie','Cieszę się, że jesteś!','']
 const values=()=>fields.map((field,i)=>field.value.trim()||fallback[i])
@@ -54,7 +56,7 @@ const occasions=[
  ['Walentynki',12,1,1,[2,0,1],'Moja Miłości,','Kiedy przydarza mi się coś dobrego, od razu myślę o tym, jak Ci to opowiem. Uwielbiam ten moment, kiedy zaczynasz się uśmiechać. Kocham Cię.']
 ]
 function bindOccasions(){
- occasions.forEach(([name,n,c,light,style,to,message])=>{
+ occasions.forEach(([name,n,c,light,style,to,message],index)=>{
    const button=document.createElement('button')
    button.className='chip'
    button.textContent=name
@@ -67,6 +69,8 @@ function bindOccasions(){
      fields[1].value=message
      size=n
      color=c
+     wrap=[1,3,1,2,0][index]
+     ribbon=c
      evening=light
      settings=style.slice()
      update()
@@ -76,19 +80,21 @@ function bindOccasions(){
  })
 }
 function update(){
- for(const [id,index] of [['sizes',sizes.indexOf(size)],['colors',color],['scenes',evening]]){
+ for(const [id,index] of [['sizes',sizes.indexOf(size)],['colors',color],['scenes',evening],['wraps',wrap],['ribbons',ribbon]]){
    document.querySelectorAll('#'+id+' button').forEach((button,i)=>{
      button.setAttribute('aria-pressed',String(i===index))
      button.onclick=()=>{
        if(id==='sizes')size=sizes[i]
        else if(id==='colors')color=i
+       else if(id==='wraps')wrap=i
+       else if(id==='ribbons')ribbon=i
        else evening=i
        update()
      }
    })
  }
  setEvening(evening,color)
- scene?.update(size,color,evening)
+ scene?.update(size,color,evening,wrap,ribbon)
 }
 const order=['flowers','letter','preview']
 let reached=0
@@ -109,7 +115,7 @@ function show(step){
  if(step==='letter')refresh()
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==step
  if(!recipient){
-   if(step==='preview')$('#summary').textContent=size+' '+(size===3?'róże':'róż')+' · '+['Rubin','Pudrowy','Kremowy'][color]+(evening?' · Przy świecy':'')
+   if(step==='preview')$('#summary').textContent=size+' '+(size===3?'róże':'róż')+' · '+roseNames[color]+(evening?' · Przy świecy':'')
    $('#url').hidden=true
    $('[role=status]').textContent=''
  }
@@ -123,6 +129,11 @@ async function loadGift(){
  legacy=hash.startsWith('#v1.')
  try{
   // v5.1 carries a complete standard gift, including any v3/v4 attachments.
+  const custom=hash.match(/^#v6\.([01])([0-5])([0-3])([0-4])\.(?=v[234]\.)/)
+  if(custom){
+    evening=Number(custom[1])
+    hash='#'+hash.slice(custom[0].length)
+  }
   if(hash.startsWith('#v5.')){
     if(!/^#v5\.1\.v[234]\./.test(hash))throw Error()
     evening=1
@@ -139,7 +150,9 @@ async function loadGift(){
   }
   if(/^#v[34]\./.test(hash))await extras.restore(decodeURIComponent(attachments.join('.')),hash.slice(1,3))
   size=data[0]
-  color=data[1]
+  color=custom?Number(custom[2]):data[1]
+  wrap=custom?Number(custom[3]):0
+  ribbon=custom?Number(custom[4]):color
   fields.forEach((f,i)=>f.value=data[i+2])
   show('gift')
   return true
@@ -158,7 +171,7 @@ function frameBouquet(){
    garden.replaceChildren(canvas)
  }else{
    const image=new Image()
-   image.src='./rose'+size+color+'.webp'
+   image.src='./rose'+size+fallbackTone()+'.webp'
    garden.replaceChildren(image)
  }
 }
@@ -188,7 +201,7 @@ function present(){
  finishIntro()
  if(motion.matches)return
  if(!scene){waiting=true;$('.studio').classList.add('waiting');return}
- const palette=[['#ff8992','#b00738'],['#ffded9','#df748e'],['#fffdf3','#dfb67c']][color]
+ const palette=[['#ff8992','#b00738'],['#ffded9','#df748e'],['#fffdf3','#dfb67c'],['#ffffff','#eee1d4'],['#ffdbc3','#f48252'],['#e9ccff','#985abd']][color]
  const studio=$('.studio')
  studio.classList.add('showing')
  $('#skip').hidden=false
@@ -313,12 +326,13 @@ function go(step){
 for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>go(button.dataset.go)
 for(const button of document.querySelectorAll('[data-nav]'))button.onclick=()=>go(button.dataset.nav)
 function giftURL(){
- const bytes=new TextEncoder().encode(JSON.stringify([size,color,...values(),...settings]))
+ const bytes=new TextEncoder().encode(JSON.stringify([size,fallbackTone(),...values(),...settings]))
  const url=new URL('./dlaciebie.html',location.href)
  const attachments=extras.serialize()
  const payload=btoa(String.fromCharCode(...bytes))
  url.hash=attachments?extras.version+'.'+payload+'.'+attachments:'v2.'+payload
- if(evening)url.hash="v5.1."+url.hash.slice(1)
+ if(color>2||wrap||ribbon!==color)url.hash='v6.'+evening+color+wrap+ribbon+'.'+url.hash.slice(1)
+ else if(evening)url.hash="v5.1."+url.hash.slice(1)
  return url
 }
 if(recipient){
@@ -367,11 +381,11 @@ for(const button of document.querySelectorAll('[data-pdf]'))button.onclick=async
  button.textContent='Zapisuję…'
  try{
    await document.fonts.ready
-   await downloadGift(size,color,visit=>{
+   await downloadGift(size,fallbackTone(),visit=>{
      finishWriting()
      if(!dialog.open)renderLetter(values(),settings,true)
      visitPages(visit)
-   })
+   },scene?.portrait)
  }catch(error){
    console.warn(error)
    alert('Nie udało się zapisać PDF. Otwórz list i pobierz strony jako PNG.')
@@ -384,11 +398,11 @@ try{
 }catch(err){
  console.warn(err)
  $('#reset').hidden=true
- $('#hint').textContent='Podgląd 2D'
+ $('#hint').textContent='Podgląd 2D · kolory i opakowanie są przybliżone'
  const image=new Image()
  image.alt='Bukiet róż'
  $('#stage').replaceChildren(image)
- scene={update:(s,c)=>image.src='./rose'+s+c+'.webp'}
+ scene={update:(s,c)=>image.src='./rose'+s+fallbackTone()+'.webp'}
  update()
 }
 

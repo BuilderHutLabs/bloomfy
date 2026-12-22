@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F6F1E9">
-<script>if(/^#v[1-5]\./.test(location.hash))location.replace('dlaciebie.html'+location.hash)</script>
+<script>if(/^#v[1-6]\./.test(location.hash))location.replace('dlaciebie.html'+location.hash)</script>
 <title>Bloomfy — bukiety 3D i listy</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="192.png">
@@ -36,7 +36,9 @@
 <fieldset class="group"><legend>Gotowe zestawy</legend><div class="chips" id="occasion"></div>
 <p class="hint" id="occasionInfo" aria-live="polite">Bukiet i list do własnej edycji</p></fieldset>
 <fieldset class="group"><legend>Liczba kwiatów</legend><div class="segmented" id="sizes"><button>3 róże</button><button>7 róż</button><button>12 róż</button></div></fieldset>
-<fieldset class="group"><legend>Kolor płatków</legend><div class="swatches" id="colors"><button class="swatch"><span class="swatch__dot" style="--dot:#A3122F"></span>Rubin</button><button class="swatch"><span class="swatch__dot" style="--dot:#EBB3BC"></span>Pudrowy</button><button class="swatch"><span class="swatch__dot" style="--dot:#F4E6CC"></span>Kremowy</button></div></fieldset>
+<fieldset class="group"><legend>Kolor płatków</legend><div class="swatches swatches--sm" id="colors"><button class="swatch"><span class="swatch__dot" style="--dot:#A3122F"></span>Rubin</button><button class="swatch"><span class="swatch__dot" style="--dot:#EBB3BC"></span>Pudrowy</button><button class="swatch"><span class="swatch__dot" style="--dot:#F4E6CC"></span>Kremowy</button><button class="swatch"><span class="swatch__dot" style="--dot:#FFFCFA"></span>Biel</button><button class="swatch"><span class="swatch__dot" style="--dot:#FFA47F"></span>Brzoskwinia</button><button class="swatch"><span class="swatch__dot" style="--dot:#B989DB"></span>Bez</button></div></fieldset>
+<fieldset class="group"><legend>Papier do bukietu</legend><div class="swatches swatches--sm" id="wraps"><button class="swatch"><span class="swatch__dot" style="--dot:#E6B8A8"></span>Róż</button><button class="swatch"><span class="swatch__dot" style="--dot:#F0E3CA"></span>Wanilia</button><button class="swatch"><span class="swatch__dot" style="--dot:#829783"></span>Szałwia</button><button class="swatch"><span class="swatch__dot" style="--dot:#392937"></span>Śliwka</button></div></fieldset>
+<fieldset class="group"><legend>Wstążka</legend><div class="swatches swatches--sm" id="ribbons"><button class="swatch"><span class="swatch__dot" style="--dot:#871637"></span>Bordo</button><button class="swatch"><span class="swatch__dot" style="--dot:#9A5266"></span>Wrzos</button><button class="swatch"><span class="swatch__dot" style="--dot:#38594B"></span>Las</button><button class="swatch"><span class="swatch__dot" style="--dot:#C79545"></span>Złoto</button><button class="swatch"><span class="swatch__dot" style="--dot:#F3E7D4"></span>Perła</button></div></fieldset>
 <fieldset class="group"><legend>Sceneria</legend><div class="segmented" id="scenes"><button>Atelier</button><button>Przy świecy</button></div></fieldset>
 <button class="btn btn--primary" data-go="letter">Dalej: napisz list<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <div class="center"><button id="save" class="link" hidden>Pobierz model 3D (.glb)</button></div>

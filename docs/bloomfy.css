@@ -451,3 +451,22 @@ body:has(#reading[open]){overflow:hidden}
  .evening:has(#envelope.opening) #stage{scale:1.16}
  .evening #envelope.opening{scale:1.13}
 }
+
+#flowers .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}
+#flowers #colors{grid-template-columns:repeat(3,1fr)}
+#flowers #ribbons{grid-template-columns:repeat(5,1fr)}
+#flowers .swatch{justify-content:center}
+#flowers .swatch__dot{border:1px solid #40172b22}
+.studio.evening #stage.modeled{inset:0;rotate:none;filter:none}
+.evening:has(#stage.modeled) .tabletop{visibility:hidden}
+.evening #stage.modeled:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 57% 42%,transparent 42%,#19040977 100%)}
+
+@media(max-width:820px) and (min-height:520px){
+ [data-step=flowers] .app{display:flex;flex-direction:column}
+ [data-step=flowers] .app .studio{position:sticky;top:0;z-index:3;height:clamp(200px,37dvh,350px);box-shadow:0 0 0 10px var(--ivory)}
+ [data-step=flowers] #flowers button{scroll-margin-top:calc(37dvh + 18px)}
+}
+
+@media(min-width:821px) and (min-height:521px){
+ .gift .evening #envelope{left:73%;width:min(38%,240px);bottom:6%}
+}
