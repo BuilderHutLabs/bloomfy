@@ -24,8 +24,16 @@ Statyczny PWA w `docs/` (GitHub Pages z `main:/docs`). Bez builda, bez npm: czys
    - `v5.1.<v2/v3/v4 wraz z danymi>`: wariant przy świecy (evening.js). Atelier nadal generuje v2–v4.
    - `v4`: to samo co v3 plus 6. pole `('w'|'p')+base64`, czyli przezroczysty obraz podpisu.
    - `v7.SCWRMOAA.<v2/v3/v4>`: sceneria, kolor róż, papier, wstążka, miejsce listu (0 brak, 1 przy bukiecie, 2 na wstążce, 3 na stole), otwieranie (0 z pieczęcią, 1 od razu), kąt 00–35. Logika i testy: `docs/letterplace.js`, `tools/letterplace.test.mjs`; obiekty 3D: `docs/letter3d.js`. Kreator wysyła v7 tylko dla ustawień listu innych niż domyślne.
-   - Starsze linki (v1–v3) muszą dalej działać. Przykłady są w `specs/fixtures/links.json`.
+   - `v8.AH.<v3–v7>`: pozycja zdjęcia w liście, A wyrównanie 0–2, H wysokość 0–100. `parseGift` w `docs/letterplace.js` dekoduje v1–v8 dla obu stron odbiorcy.
+   - `v9.GCWRS.<napis>.<v2/v3/v4 albo v8>`: Lampiony. G prezent (0 list, 1 bukiet, 2 bukiet i list, 3 napis), C kolor róż 0–5, W papier, R wstążka, S tło (na razie 0). Napis to base64url z UTF-8 (bez kropki, najwyżej 28 znaków), pusty poza G=3. Liczba róż i kolor zastępczy 0–2 jadą w wewnętrznym v2; przy prezencie bez listu jego treść jest pusta. v9 nigdy nie zawiera v5/v6/v7. Logika i testy: `docs/lanternlink.js`, `tools/lanternlink.test.mjs`.
+   - Starsze linki (v1–v9) muszą dalej działać. Przykłady, także złote linki v9, są w `specs/fixtures/links.json` (test: `tools/giftlink.test.mjs`).
 5. **Poprawki z przeglądu:** układ odbiorcy w poziomie, podgląd na niskich telefonach w trakcie pisania, Home/End w zakładkach, „Wyślij” mieszczący się na ekranie przy 320 px.
+6. **Lampiony** (gałąź `lampiony`, projekt: `specs/2026-12-24-lampiony-design.md`):
+   - Kafelek na `index.html` prowadzi do kreatora `bukiet.html?lampiony` (tryb w `gift.js`). Kroki Lampion → Bukiet → List → Wyślij, ukryte zależnie od prezentu: `docs/lanternsteps.js`. Kadr kroku Lampion to `lantern-<G>.webp`; przy napisie `docs/lanternstill.js` pisze słowa nadawcy na pustym pasie `lantern-3.webp`.
+   - Strona odbiorcy `lampiony.html`: `lampiony.js` (przebieg i dotyk) oraz moduły `lamp-*.js` (niebo, jezioro, lampiony, łódka, film, prezent). Pliki leżą płasko w `docs/`, bo `syntax.test.mjs` parsuje tylko `docs/*.js` (bez podkatalogów). Bukiet pod lampionem buduje `bouquetbuild.js`, ten sam co na `bukiet.html`.
+   - Napis rozkłada i maluje `wordsLayout`/`paintWords` w `lanternlink.js`, wspólne dla lampionu i kadru w kreatorze.
+   - List czyta się w tym samym oknie co na `dlaciebie.html`: `docs/reading.js` (`readGift`, `writeLetter`) dla obu stron, dekodowanie przez `parseGift`.
+   - Przekierowanie w `<head>` `index.html` i `bukiet.html` kieruje `#v1.`–`#v8.` do `dlaciebie.html`, a `#v9.` do `lampiony.html` (kopia `giftPage` z `lanternlink.js`, pilnuje jej test).
 
 Liście i gipsówkę generuje docs/greenery.js, ze stałym ziarnem dla danego rozmiaru. Modele róż generuje Blender przez tools/heads.py. Podglądy 2D to 18 ujęć portrait() z bouquet.js (3 rozmiary × 6 kolorów).
 
