@@ -6,7 +6,7 @@ function layout(text){
  const c=document.createElement('canvas').getContext('2d');c.font='700 100px Caveat'
  const words=text.trim().split(/\s+/);let best=null
  for(const limit of [420,560,720,900]){
-  const lines=[''];for(const w of words){const next=(lines.at(-1)+' '+w).trim();if(lines.at(-1)&&c.measureText(next).width>limit)lines.push(w);else lines[lines.length-1]=next}
+  const lines=[''];for(const w of words){const last=lines[lines.length-1],next=(last+' '+w).trim();if(last&&c.measureText(next).width>limit)lines.push(w);else lines[lines.length-1]=next}
   const width=Math.max(...lines.map(l=>c.measureText(l).width));best={lines,width}
   if(lines.length<=2)break
  }

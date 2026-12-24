@@ -2,7 +2,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {STYLE,WORDS_MAX,v10Hash,parseV10,readDraft} from '../docs/galaxylink.js'
-import {encodeWords} from '../docs/wordscode.js'
+import {encodeWords,fitWords} from '../docs/wordscode.js'
 
 test('v10 round-trips both styles, Polish letters, dots and emoji',()=>{
   assert.deepEqual([STYLE,WORDS_MAX],[{GLASS:0,ROSE:1},40])
@@ -28,4 +28,13 @@ test('a saved draft survives, a broken one is the default',()=>{
   assert.deepEqual(readDraft('{"style":1,"words":"hej"}'),{style:1,words:'hej'})
   for(const bad of [null,'','{','null','[]','{"style":7}','{"style":0,"words":5}'])
     assert.deepEqual(readDraft(bad),{style:0,words:''},String(bad))
+})
+// the field's own limit: whole characters, as the counter shows them, and what is too much goes from where it was typed
+test('a field takes 40 whole emoji, and typing in the middle never eats the end',()=>{
+  const sky='🌌'.repeat(40)
+  assert.deepEqual(fitWords(sky,80,40),{text:sky,caret:80})
+  assert.deepEqual(fitWords(sky+'🌌',82,40),{text:sky,caret:80})
+  assert.deepEqual(fitWords('abXcd',3,4),{text:'abcd',caret:2})
+  assert.deepEqual(fitWords('a🌌🌌cd',5,4),{text:'a🌌cd',caret:3})
+  assert.deepEqual(fitWords('hej ',4,40),{text:'hej ',caret:4})
 })

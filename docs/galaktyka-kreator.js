@@ -1,6 +1,6 @@
 // The creator of a galaxy gift: a look and a few optional words, all on one screen. The link is a v10 link.
 import {STYLE,WORDS_MAX,v10Hash,readDraft} from './galaxylink.js'
-import {cleanWords} from './wordscode.js'
+import {cleanWords,fitWords} from './wordscode.js'
 import {showStill} from './gx-still.js'
 import {bindSend} from './send.js'
 const $=id=>document.getElementById(id)
@@ -28,6 +28,10 @@ function change(part){
 }
 styles.forEach((b,i)=>b.onclick=()=>change({style:i}))
 $('words').value=draft.words
-$('words').oninput=()=>change({words:$('words').value})
+$('words').oninput=()=>{
+ const input=$('words'),fit=fitWords(input.value,input.selectionStart,WORDS_MAX)
+ if(fit.text!==input.value){input.value=fit.text;input.setSelectionRange(fit.caret,fit.caret)}
+ change({words:fit.text})
+}
 show()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)

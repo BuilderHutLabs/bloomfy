@@ -25,3 +25,9 @@ test('no script uses a regex lookbehind',()=>{
   const uses=scripts.filter(name=>/\(\?<[!=]/.test(readFileSync(new URL(name,docs),'utf8')))
   assert.deepEqual(uses,[])
 })
+// iPhones before iOS 15.4 have no Array.at: a galaxy that uses it falls back to the still picture.
+test('no galaxy script uses .at()',()=>{
+  const galaxy=scripts.filter(name=>/^(gx-|galaktyka|galaxylink|wordscode|send)/.test(name))
+  assert.ok(galaxy.length>10)
+  assert.deepEqual(galaxy.filter(name=>/\.at\(/.test(readFileSync(new URL(name,docs),'utf8'))),[])
+})
