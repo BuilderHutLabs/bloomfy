@@ -675,5 +675,12 @@ body.lamp{position:fixed;inset:0;overflow:hidden;background:#04050b;color:#fff6e
 .lamp #back{left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding-left:12px}
 .lamp :is(#replay,#back,#open) .icon{width:14px;height:14px}
 .lamp :is(#replay,#back,#open)[hidden]{display:none}
-.lamp:has(#reading[open]) #back{visibility:hidden}  /* the letter's own tools sit there */
+.lamp:has(#reading[open]) :is(#back,#open,#near){visibility:hidden}  /* the letter's own tools sit there; it is being read */
+/* „Przeczytaj list” stoi nad „Obejrzyj jeszcze raz”, kiedy są oba, a podpowiedź wyżej */
+.lamp #replay:not([hidden])~#open{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 46px)}
+.lamp:has(#replay:not([hidden])):has(#open:not([hidden])) #hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 102px)}
+/* bukiet z bliska z klawiatury: przycisk widać dopiero, gdy ma fokus */
+.lamp #near{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));translate:-50% 0;min-height:36px;padding:0 16px;border:1px solid #fff6ea33;border-radius:18px;background:#04050bcc;color:#fff6ea;font:500 13px var(--sans);white-space:nowrap}
+.lamp #near[hidden]{display:none}
+.lamp #near:not(:focus){clip-path:inset(50%);width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden}
 @media (prefers-reduced-motion:no-preference){.lamp :is(#replay,#back,#open):not([hidden]){animation:again-in 1.2s ease-out both}}

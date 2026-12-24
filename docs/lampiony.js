@@ -18,7 +18,7 @@ import {mountGift,loadHeads,wordsTexture} from './lamp-gift.js'
 export const giftPivot=new T.Group()
 // The bouquet seen up close, in place: once their lantern has arrived a tap on the bouquet calls enter(), and the
 // camera comes to it while the lantern keeps swinging; "Wróć" or a tap beside it calls leave(). active is true from
-// enter() until leave(). startStory sets it up.
+// enter() until leave(); Escape leaves too. startStory sets it up.
 export const closeUp={active:false,enter(){},leave(){}}
 
 // seconds after the call when their lantern has arrived in front of you
@@ -333,17 +333,32 @@ async function run(story,renderer,sinceCall,letterReady){
  const backButton=document.getElementById('back')
  closeUp.enter=()=>{
   if(!present.posy||closeUp.active||fadeOut!==null||reading?.open||sinceCall(U.time.value)<=ARRIVE)return
-  closeUp.active=true;backButton.hidden=false
+  // from the keyboard, focus moves on to "Wróć" as "Obejrzyj bukiet z bliska" goes
+  const keyed=document.activeElement===nearButton
+  closeUp.active=true;backButton.hidden=false;nearButton.hidden=true
+  if(keyed)backButton.focus()
   story.looking()
   kick()
  }
  closeUp.leave=()=>{
   if(!closeUp.active)return
+  const keyed=document.activeElement===backButton
   closeUp.active=false;backButton.hidden=true;zoom.ty=zoom.tp=0
+  nearButton.hidden=false
+  if(keyed)nearButton.focus()
   story.finished(BOUQUET_SEEN)
   kick()
  }
  backButton.onclick=()=>closeUp.leave()
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&closeUp.active&&!reading?.open)closeUp.leave()})
+ // The gift without a finger: once their lantern has arrived, "Przeczytaj list" opens the letter (when it brought
+ // one) and "Obejrzyj bukiet z bliska" (seen only when focused from the keyboard) comes to the bouquet. Both go
+ // while the story starts over, and come back when their lantern does.
+ const openButton=document.getElementById('open'),nearButton=document.getElementById('near')
+ const brought=present.targets().some(target=>target.kind==='envelope')
+ openButton.onclick=()=>story.openLetter()
+ nearButton.onclick=()=>closeUp.enter()
+ story.arrivals.push(()=>{openButton.hidden=!brought;nearButton.hidden=!present.posy})
  // with reduced motion the scene is one still frame: the close-up jumps, and every change draws one frame
  let kicked=false
  function kick(){if(motion&&!kicked){kicked=true;requestAnimationFrame(now=>{kicked=false;draw(now)})}}
@@ -368,6 +383,7 @@ async function run(story,renderer,sinceCall,letterReady){
   if(fadeOut!==null||motion||FREEZE)return     // nothing moves, so there is nothing to watch again
   fadeOut=performance.now()
   closeUp.active=false;backButton.hidden=true;zoom.ty=zoom.tp=0
+  openButton.hidden=nearButton.hidden=true
  }
  function startOver(now){
   start=now;meter.skip=QUALITY.warm;meter.n=meter.ms=0
@@ -596,7 +612,8 @@ async function prepareLetter(hash){
   garden.replaceChildren()
   dialog.classList.remove('fade')
   if(replaying){replaying=false;return watchAgain()}
-  offerReplay(1200)
+  // put down up close, the offer waits until the close-up is left (leave() makes it)
+  if(!closeUp.active)offerReplay(1200)
  }
  return {
   open(){
