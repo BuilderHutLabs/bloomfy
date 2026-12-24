@@ -107,6 +107,16 @@ function hangEnvelope(pivot,open,tucked){
 export const loadHeads=()=>new GLTFLoader().loadAsync('heads.glb').then(gltf=>gltf.scene)
 
 const POSY_SCALE=.055
+// The bouquet's own light, kept close to white so the sender's roses, paper and ribbon read as they do in the
+// creator; the film's grade and the lanterns' bloom still warm it. Their lantern above is the key (k times
+// ignite), the lake of lanterns below and in front adds a warmer light (k times the swarm), and a cool night sky
+// lifts the shadows enough that light roses do not turn brown in them.
+const POSY_LIGHT={
+ lamp:{color:0xffefe0,k:.8},
+ lake:{color:0xffd6b4,k:1.1},
+ sky:{color:0xc0c4e0,ground:0x3c3028,k:1.3},
+ paper:.86,                              // the paper a touch darker at night
+}
 // the ribbons hold the bouquet at the back of its paper rim, clear of the roses (in the builder's units)
 const POSY_HOLD=[new T.Vector3(-2.7,1.2,-1.7),new T.Vector3(2.7,1.2,-1.7)]
 // The lantern's warmth through thin petals, leaves and gypsophila, strongest where the lantern is behind the
@@ -132,14 +142,26 @@ function velvetPetals(heads){
   if(!o.isMesh||o.material.name!=='Velvet')return
   const m=o.material
   if(!made.has(m))made.set(m,new T.MeshPhysicalMaterial({name:'Velvet',vertexColors:m.vertexColors,color:m.color,normalMap:m.normalMap,
-   metalness:0,side:T.DoubleSide,sheen:1,sheenRoughness:.42,sheenColor:new T.Color(1,.55,.62)}))
+   metalness:0,side:T.DoubleSide,sheen:1,sheenRoughness:.42}))
   o.material=made.get(m)
  })
  return [...made.values()]
 }
+// the sheen takes the petals' own hue (their average colour once recoloured), so it lifts their edges without
+// turning them pink
+function sheenFromPetals(heads,petals){
+ let r=0,g=0,b=0
+ heads.traverse(o=>{
+  if(!o.isMesh||o.material.name!=='Velvet')return
+  const c=o.geometry.attributes.color
+  for(let i=0;i<c.count;i++){r+=c.getX(i);g+=c.getY(i);b+=c.getZ(i)}
+ })
+ const top=Math.max(r,g,b)||1
+ for(const m of petals)m.sheenColor.setRGB(r/top,g/top,b/top)
+}
 
 // The bouquet for recipe {count, tone, wrap, ribbon}, its roses turned towards you. Its lights go into world:
-// their lantern from just above, the lake full of lanterns from below and in front, a little violet sky from
+// their lantern from just above, the lake full of lanterns from below and in front, a little night sky from
 // overhead (the rest of the scene draws its own light, so they touch only the bouquet). The roses' dew glints
 // in directionalLights[0], the lake's light. pivot's parent is the frame that follows their lantern.
 function hangPosy(pivot,{heads,recipe,world,anisotropy}){
@@ -148,7 +170,8 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy}){
  builder.recolor(recipe)
  builder.arrange(recipe.count)
  for(const m of petals)m.roughness=.6
- for(const m of builder.materials.paper){m.color.multiplyScalar(.72);m.roughness=.92}   // matte, a touch darker
+ sheenFromPetals(heads,petals)
+ for(const m of builder.materials.paper){m.color.multiplyScalar(POSY_LIGHT.paper);m.roughness=.92}
  const model=builder.group
  model.scale.setScalar(POSY_SCALE)
  model.position.set(0,3.2*POSY_SCALE,0)
@@ -159,7 +182,8 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy}){
  posy.visible=false
  posy.add(model)
  pivot.add(posy)
- const lamp=new T.PointLight(0xffb070,0,4,2),lake=new T.DirectionalLight(0xff9a50,0),sky=new T.HemisphereLight(0x8a7ab0,0x2a1a10,.45)
+ const {lamp:L,lake:W,sky:S}=POSY_LIGHT
+ const lamp=new T.PointLight(L.color,0,4,2),lake=new T.DirectionalLight(W.color,0),sky=new T.HemisphereLight(S.color,S.ground,S.k)
  world.add(lamp,lake,lake.target,sky)
  const frame=pivot.parent,toYou=new T.Vector3()
  return {
@@ -173,10 +197,10 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy}){
    posy.visible=show>.01
    posy.rotation.set(.62+Math.sin(t*.7)*.03,Math.sin(t*.45)*.05,Math.sin(t*.9)*.04)
    lamp.position.copy(frame.position).y+=.12
-   lamp.intensity=ignite*.55
+   lamp.intensity=ignite*L.k
    lake.position.copy(frame.position).addScaledVector(toYou.set(0,0,1).applyQuaternion(frame.quaternion),2).y-=1.5
    lake.target.position.copy(frame.position)
-   lake.intensity=.9*petalU.uSwarm.value
+   lake.intensity=W.k*petalU.uSwarm.value
    glowThrough.value=ignite*.10
   },
  }
