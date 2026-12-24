@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v66'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v66'")
+    if "cacheName='bloomfy-v67'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v67'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -67,17 +67,15 @@ def check_absent_ci(page, needle):
         fail(f'{page}: must not contain {needle!r} (any case)')
 
 
-def check_still_tile(page):
-    m = re.search(r'<(\w+)[^>]*data-kind="stars"[^>]*>(.*?)</\1>\s*</li>', read(page), re.S)
+def check_lanterns_tile(page):
+    m = re.search(r'<a[^>]*data-kind="lanterns"[^>]*>(.*?)</a>\s*</li>', read(page), re.S)
     if not m:
-        fail(f'{page}: missing data-kind="stars" tile')
+        fail(f'{page}: missing data-kind="lanterns" link tile')
         return
-    if m.group(1) in ('a', 'button'):
-        fail(f'{page}: stars tile must not be a link or button')
     whole = m.group(0)
-    for bad in ('<a ', '<button', 'tabindex', 'kind__go', 'href='):
-        if bad in whole:
-            fail(f'{page}: stars tile must not contain {bad!r}')
+    for need in ('href="bukiet.html?lampiony"', 'kind__go', 'lanterns.webp'):
+        if need not in whole:
+            fail(f'{page}: lanterns tile must contain {need!r}')
 
 
 START_TEXT = [
@@ -88,7 +86,7 @@ START_TEXT = [
     'Bukiet 3D', 'Róże, które obejrzy z każdej strony',
     'Kartka', 'Urodziny, podziękowanie, święta',
     'Zaproszenie', 'Ślub, urodziny, rocznica',
-    'Gwiazdy', 'Wasze zdjęcie ułożone z Drogi Mlecznej',
+    'Lampiony', 'Lampion, który wróci z Twoim prezentem',
 ]
 
 
@@ -115,7 +113,7 @@ def check_start():
     for needle in ('gift.js', 'bouquet.js', 'three.js'):
         check_absent('index.html', needle)
     check_absent_ci('index.html', 'wkrótce')
-    check_still_tile('index.html')
+    check_lanterns_tile('index.html')
     check_no_glyph_icons('index.html')
 
 
