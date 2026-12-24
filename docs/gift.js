@@ -7,7 +7,7 @@ import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
 import {photoPrefix,DEFAULT_LETTER,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
 import {GIFT,WORDS_MAX,v9Prefix} from './lanternlink.js'
-import {lanternSteps,nearestStep,skipStep,cleanWords} from './lanternsteps.js'
+import {lanternSteps,resumeStep,skipStep,cleanWords} from './lanternsteps.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 // bukiet.html?lampiony: the creator of a lantern gift (lampiony.html). Its first step "Lampion" picks what the lantern
@@ -199,7 +199,7 @@ function markSteps(step){
    const button=li.querySelector('button'),i=steps.indexOf(button.dataset.nav)
    // in the lantern mode the steps the gift does not need are hidden, and the rest numbered 1, 2, 3…
    li.hidden=i<0
-   if(i<0)return
+   if(i<0){li.removeAttribute('aria-current');li.classList.remove('done');return}
    if(lanterns)li.querySelector('b').textContent=i+1
    if(i===index)li.setAttribute('aria-current','step')
    else li.removeAttribute('aria-current')
@@ -567,10 +567,11 @@ function go(step){
 }
 for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>go(button.dataset.go)
 for(const button of document.querySelectorAll('[data-nav]'))button.onclick=()=>go(button.dataset.nav)
-// A reload lands on the step it left, or the nearest earlier one this gift has (the lantern, while words are missing).
+// A reload lands on the step it left, but no further than the first step that composes the gift: the bouquet and the
+// letter start over (resumeStep). Without words it is the lantern.
 if(lanterns){
  bindLantern()
- const step=lanternReady()?nearestStep(lantern.gift,lantern.step):'lantern'
+ const step=lanternReady()?resumeStep(lantern.gift,lantern.step):'lantern'
  reached=order().indexOf(step)
  show(step)
 }

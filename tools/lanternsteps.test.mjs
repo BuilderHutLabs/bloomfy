@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {lanternSteps,nearestStep,skipStep,cleanWords} from '../docs/lanternsteps.js'
+import {lanternSteps,nearestStep,skipStep,cleanWords,resumeStep} from '../docs/lanternsteps.js'
 import {WORDS_MAX} from '../docs/lanternlink.js'
 
 test('lanternSteps shows only the steps each gift needs',()=>{
@@ -44,4 +44,21 @@ test('the words travel trimmed, whole emoji only, at most WORDS_MAX characters',
   const long='🌹'.repeat(WORDS_MAX+3)
   assert.equal([...cleanWords(long)].length,WORDS_MAX)
   assert.equal(cleanWords(long),'🌹'.repeat(WORDS_MAX))
+})
+// A reload keeps only the option, the words and the step: the bouquet and the letter start over, so it never lands
+// past the first step that composes them (and never on sending what was not composed again).
+test('a reload resumes no further than the first step that composes the gift',()=>{
+  assert.equal(resumeStep(2,'preview'),'flowers')
+  assert.equal(resumeStep(2,'letter'),'flowers')
+  assert.equal(resumeStep(2,'flowers'),'flowers')
+  assert.equal(resumeStep(1,'preview'),'flowers')
+  assert.equal(resumeStep(0,'preview'),'letter')
+  assert.equal(resumeStep(0,'letter'),'letter')
+  // the words are kept, but the lantern step is where they are written
+  assert.equal(resumeStep(3,'preview'),'lantern')
+  assert.equal(resumeStep(2,'lantern'),'lantern')
+  // Review Focus 5: a step the gift does not have still falls back first
+  assert.equal(resumeStep(1,'letter'),'flowers')
+  assert.equal(resumeStep(3,'flowers'),'lantern')
+  assert.equal(resumeStep(2,undefined),'lantern')
 })

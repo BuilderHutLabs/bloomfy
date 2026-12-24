@@ -16,6 +16,15 @@ export function nearestStep(gift,step){
  return 'lantern'
 }
 
+// Where a reload of the creator resumes. Only the gift, its words and the step outlive it; the bouquet and the letter
+// start over, so it goes no further than the first step that composes them (the lantern for words), and a step the
+// gift does not have falls back first (nearestStep).
+export function resumeStep(gift,step){
+ const steps=lanternSteps(gift),first=steps.length>2?steps[1]:'lantern'
+ const near=nearestStep(gift,step)
+ return steps.indexOf(near)>steps.indexOf(first)?first:near
+}
+
 // Where going from one step to another lands: a hidden step is passed by in the direction of travel.
 export function skipStep(gift,from,to){
  const steps=lanternSteps(gift)
