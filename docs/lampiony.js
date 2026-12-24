@@ -1,30 +1,38 @@
 // Lampiony, the recipient's page: a couple in a boat on a lake at dusk light a lantern and let it go, the lake answers
 // with hundreds of lanterns, and theirs comes back to you. This file runs the story: renderer, sizing, the story
-// clock, the camera, touch, calling the lantern back and the frame loop. The scene's layers live in lamp-*.js.
+// clock, the camera, touch, calling the lantern back and the frame loop. The scene's layers live in lamp-*.js,
+// and the letter is read in the same dialog as on dlaciebie.html (reading.js).
 import * as T from './three.js'
 import {GIFT,parseV9} from './lanternlink.js'
+import {parseGift} from './letterplace.js'
 import {U,lampU,petalU,ease,keys,CALL_FROM,AUTO_CALL} from './lamp-shared.js'
 import {loadPlates,makeSky} from './lamp-sky.js'
 import {makeMist,makeLake} from './lamp-lake.js'
 import {makeSwarm} from './lamp-swarm.js'
 import {BOAT,loadBoat,makeBoat,makeWillow} from './lamp-boat.js'
 import {makeFilm} from './lamp-film.js'
+import {mountGift} from './lamp-gift.js'
 
 // The gift hangs from this pivot under their lantern and swings like a pendulum; it faces the viewer.
 export const giftPivot=new T.Group()
 
 // seconds after the call when their lantern has arrived in front of you
 const ARRIVE=8
+// from this many seconds after the call the gift can be tapped; a tap reaches the nearest one within its reach in px
+const TOUCH_FROM=5.5,REACH={envelope:110,bouquet:130}
 const HINT_CALL='Stuknij dwa razy, by przywołać wasz lampion'
+const HINT_TOUCH={envelope:'Dotknij koperty'}
+const HINT_BROKEN='Link do prezentu jest niepełny. Poproś nadawcę o pełny link.'
 
 // Hidden diagnostics: ?t=N starts the story N seconds in; with &freeze it holds that moment
 // (their lantern already called at 14.5 s unless &wait).
 const Q=new URLSearchParams(location.search)
 const FREEZE=Q.has('freeze'),WAIT=Q.has('wait'),JUMP=+Q.get('t')||0
 
-export function startStory({gift=GIFT.LETTER,words='',letterReady=Promise.resolve()}={}){
- // gift and words are carried for the gift under the lantern (lamp-gift.js); nothing hangs from giftPivot yet
- const story={gift,words,callAt:null,arrived:false,arrivals:[]}
+// gift (GIFT.*, or null for nothing), words and recipe say what hangs under their lantern (lamp-gift.js);
+// openLetter() opens the letter, letterReady settles once it can be read; broken: the link could not be read.
+export function startStory({gift=null,words='',recipe=null,letterReady=Promise.resolve(),openLetter=()=>{},broken=false}={}){
+ const story={gift,words,recipe,openLetter,broken,callAt:null,arrived:false,arrivals:[],replay:()=>{}}
  const sinceCall=t=>story.callAt===null?0:Math.max(0,t-story.callAt)
  run(story,sinceCall,letterReady).catch(err=>{
   console.error(err)
@@ -33,7 +41,10 @@ export function startStory({gift=GIFT.LETTER,words='',letterReady=Promise.resolv
  return {
   callAt:()=>story.callAt,
   sinceCall,
-  onArrive(fn){if(story.arrived)fn();else story.arrivals.push(fn)},
+  // fn runs every time their lantern arrives, also after the story starts over
+  onArrive(fn){story.arrivals.push(fn);if(story.arrived)fn()},
+  // "watch again": the scene fades out and the story starts over, without loading anything again
+  replay:()=>story.replay(),
  }
 }
 
@@ -49,7 +60,11 @@ async function run(story,sinceCall,letterReady){
  // the story clock starts only once the backdrops, the boat, the handwriting and the letter are ready,
  // so the 15 s and 45 s windows never open before the gift can come
  const font=document.fonts.load('700 60px Caveat').catch(()=>{})
- const [plates,boatGltf]=await Promise.all([loadPlates(),loadBoat(),font,Promise.resolve(letterReady).catch(()=>{})])
+ const letterOk=Promise.resolve(letterReady).then(()=>true,err=>{console.warn(err);return false})
+ const [plates,boatGltf,,hasLetter]=await Promise.all([loadPlates(),loadBoat(),font,letterOk])
+ // a letter that could not be read stays behind; the rest of the gift still comes
+ let gift=story.gift
+ if(!hasLetter)gift=gift===GIFT.BOTH?GIFT.BOUQUET:gift===GIFT.LETTER?null:gift
 
  const scene=new T.Scene()
  const world=new T.Group()   // everything the lake mirrors
@@ -63,6 +78,9 @@ async function run(story,sinceCall,letterReady){
  const giftFrame=new T.Group()
  giftFrame.add(giftPivot)
  world.add(giftFrame)
+ const present=mountGift(giftPivot,{gift,words:story.words,recipe:story.recipe,openLetter:story.openLetter})
+ const touchHint=HINT_TOUCH[present.targets()[0]?.kind]||(story.broken||!hasLetter?HINT_BROKEN:'')
+ const reading=document.getElementById('reading')
  makeWillow(scene)
  const lake=makeLake(scene)
  const film=makeFilm(renderer)
@@ -126,7 +144,8 @@ async function run(story,sinceCall,letterReady){
  }
  canvas.addEventListener('pointerup',endDrag)
  canvas.addEventListener('pointercancel',endDrag)
- // from CALL_FROM a double tap calls their lantern back; any other tap lifts the lantern nearest the finger
+ // from CALL_FROM a double tap calls their lantern back; once it is near, a tap on the gift opens it;
+ // any other tap lifts the lantern nearest the finger
  let lastTap={t:-1,x:0,y:0}
  function tap(e){
   const now=performance.now()
@@ -134,7 +153,21 @@ async function run(story,sinceCall,letterReady){
    story.callAt=U.time.value;lastTap.t=-1;return
   }
   lastTap={t:now,x:e.clientX,y:e.clientY}
+  if(sinceCall(U.time.value)>TOUCH_FROM){
+   const hit=nearestGift(e.clientX,e.clientY)
+   if(hit){hit.open();return}
+  }
   swarm.boost(e.clientX,e.clientY,camera)
+ }
+ const onScreen=new T.Vector3()
+ function nearestGift(x,y){
+  let best=null,bd=Infinity
+  for(const target of present.targets()){
+   target.object.getWorldPosition(onScreen).project(camera)
+   const d=Math.hypot((onScreen.x*.5+.5)*innerWidth-x,(-onScreen.y*.5+.5)*innerHeight-y)
+   if(d<REACH[target.kind]&&d<bd){bd=d;best=target}
+  }
+  return best
  }
 
  // ---------- animation ----------
@@ -142,8 +175,23 @@ async function run(story,sinceCall,letterReady){
  let start=0,last=0,frames=0,slow=0
  const pend={x:0,z:0,wx:0,wz:0,last:new T.Vector3(),vel:new T.Vector3(),ready:false}
  const ours=new T.Vector3(),target=new T.Vector3(),fwd=new T.Vector3(),up3=new T.Vector3(),p3=new T.Vector3(),tmp=new T.Vector3()
+ // "watch again": half a second to black, then the story starts over and fades in as it did the first time
+ let fadeOut=null
+ story.replay=()=>{if(fadeOut===null&&!motion&&!FREEZE)fadeOut=performance.now()}
+ function startOver(now){
+  start=now;frames=0;slow=0
+  story.callAt=null;story.arrived=false;lastTap.t=-1
+  pend.ready=false;pend.vel.set(0,0,0);pend.x=pend.z=pend.wx=pend.wz=0
+  swarm.reset()
+ }
  function render(now){
   const dt=Math.min(.05,(now-last)/1000);last=now
+  let veil=1
+  if(fadeOut!==null){
+   const k=(now-fadeOut)/520
+   if(k<1)veil=1-ease(k)
+   else{fadeOut=null;startOver(now)}
+  }
   const t=motion?23.5:FREEZE?JUMP:(now-start)/1000
   if(motion||FREEZE){if(!WAIT)story.callAt=14.5}
   else if(story.callAt===null&&t>=AUTO_CALL)story.callAt=t
@@ -153,7 +201,7 @@ async function run(story,sinceCall,letterReady){
   U.stars.value=ease((t-1)/6)
   {const el=(15.5+9*ease((t-4)/16))*Math.PI/180,az=11*Math.PI/180
    U.moonDir.value.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));U.moon.value=ease((t-4)/6)}
-  film.finalMat.uniforms.uFade.value=ease(t/2.6)
+  film.finalMat.uniforms.uFade.value=ease(t/2.6)*veil
 
   look.x+=(look.tx-look.x)*Math.min(1,dt*2.5);look.y+=(look.ty-look.y)*Math.min(1,dt*2.5)
   if(drag.id===null){const k=Math.exp(-dt/1.6);drag.tx*=k;drag.ty*=k}
@@ -205,14 +253,16 @@ async function run(story,sinceCall,letterReady){
    }
   }
   giftPivot.rotation.set(pend.x*.6,0,pend.z)
+  present.update(t,back,ignite)
   // focus on their lantern as it comes close
   tmp.copy(ours).addScaledVector(up3.set(0,1,0).applyQuaternion(camera.quaternion),-.12).project(camera)
   film.finalMat.uniforms.uFocusPos.value.set(tmp.x*.5+.5,tmp.y*.5+.5)
   // it turns slowly as it flies
   swarm.update(t,dt,ours,ignite,t*.08,motion)
-  {const calling=story.callAt===null&&t>CALL_FROM+1
-   if(calling&&hint.textContent!==HINT_CALL)hint.textContent=HINT_CALL
-   hint.style.opacity=calling?'.8':'0'}
+  {const calling=story.callAt===null&&t>CALL_FROM+1,arrived=story.callAt!==null&&back>ARRIVE&&!reading?.open
+   const text=calling?HINT_CALL:arrived?touchHint:''
+   if(text&&hint.textContent!==text)hint.textContent=text
+   hint.style.opacity=text?'.8':'0'}
   if(!story.arrived&&story.callAt!==null&&back>=ARRIVE){
    story.arrived=true
    for(const fn of story.arrivals)fn()
@@ -250,8 +300,48 @@ async function run(story,sinceCall,letterReady){
  })
 }
 
-// the page: what their lantern brings comes from the link; opened bare it brings nothing yet
-let link=null
-try{link=parseV9(location.hash)}catch{}
-startStory({gift:link?link.gift:GIFT.LETTER,words:link?link.words:'',letterReady:Promise.resolve()})
+// the page: what their lantern brings comes from the link; opened bare it brings nothing
+let link=null,inner=null
+try{link=parseV9(location.hash);inner=link&&parseGift(link.rest)}catch{}
+const withLetter=!!inner&&(link.gift===GIFT.LETTER||link.gift===GIFT.BOTH)
+const letter=withLetter?prepareLetter(link.rest):null
+const replay=document.getElementById('replay')
+const story=startStory({
+ gift:inner?link.gift:null,
+ words:inner?link.words:'',
+ recipe:inner&&{count:inner.size,tone:inner.color,wrap:link.wrap,ribbon:link.ribbon},
+ letterReady:letter,
+ openLetter:()=>letter?.then(l=>l.open()),
+ broken:!!location.hash&&!inner,
+})
+function watchAgain(){replay.hidden=true;story.replay()}
+replay.onclick=watchAgain
+
+// The letter is read as on dlaciebie.html: the same dialog, sheet and handwriting, over the dimmed scene.
+// Once it is put down, "Obejrzyj jeszcze raz" waits on the scene; the same line under the letter starts over at once.
+async function prepareLetter(hash){
+ const {readGift,writeLetter,finishWriting}=await import('./reading.js')
+ const gift=await readGift(hash)
+ const dialog=document.getElementById('reading'),garden=document.getElementById('garden')
+ let replaying=false,offer=0
+ document.getElementById('again').onclick=()=>{replaying=true;dialog.close()}
+ dialog.onclose=()=>{
+  finishWriting()
+  garden.replaceChildren()
+  dialog.classList.remove('fade')
+  if(replaying){replaying=false;return watchAgain()}
+  offer=setTimeout(()=>{replay.hidden=false},1200)
+ }
+ return {
+  open(){
+   if(dialog.open)return
+   clearTimeout(offer)
+   replay.hidden=true
+   // the dialog's backdrop dims the lantern scene, which stays behind the letter
+   dialog.classList.add('inScene','fade')
+   garden.replaceChildren()
+   writeLetter(gift.text,gift.settings,{legacy:gift.legacy,color:gift.color})
+  },
+ }
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)

@@ -1,11 +1,11 @@
 import {setEvening} from './evening.js'
-import {renderLetter,startInk,stopInk,visitPages} from './paper.js'
+import {renderLetter,visitPages} from './paper.js'
 import {downloadGift} from './keepsake.js'
 import {bindGallery} from './gallery.js'
-import {enterLetter} from './ambience.js'
+import {readGift,writeLetter,finishWriting} from './reading.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
-import {parsePhoto,photoPrefix,DEFAULT_LETTER,parseV7,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
+import {photoPrefix,DEFAULT_LETTER,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
@@ -212,45 +212,17 @@ function show(step){
 }
 async function loadGift(){
  if(!recipient)return true
- let hash=location.hash
- legacy=hash.startsWith('#v1.')
  try{
-  // v7 adds the letter's place to the v6 scene; the rest is a standard gift.
-  const {position,rest}=parsePhoto(hash)
-  hash=rest
-  const placed=parseV7(hash)
-  if(placed){
-    evening=placed.evening
-    letter=normalizeLetter(placed.letter,evening)
-    hash=placed.rest
-  }
-  // v5.1 carries a complete standard gift, including any v3/v4 attachments.
-  const custom=hash.match(/^#v6\.([01])([0-5])([0-3])([0-4])\.(?=v[234]\.)/)
-  if(custom){
-    evening=Number(custom[1])
-    hash='#'+hash.slice(custom[0].length)
-  }
-  if(hash.startsWith('#v5.')){
-    if(!/^#v5\.1\.v[234]\./.test(hash))throw Error()
-    evening=1
-    hash='#'+hash.slice(6)
-  }
-  if(!/^#v[1-4]\./.test(hash))throw Error()
-  const [payload,...attachments]=hash.slice(4).split('.')
-  const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload),x=>x.charCodeAt(0))))
-  if(!Array.isArray(data)||data.length!==(legacy?5:8)||!sizes.includes(data[0])||![0,1,2].includes(data[1])||
-    fields.some((f,i)=>typeof data[i+2]!=='string'||data[i+2].length>f.maxLength))throw Error()
-  if(!legacy){
-    if(data.slice(5).some((n,i)=>!Number.isInteger(n)||n<0||n>=[4,3,4][i]))throw Error()
-    settings=data.slice(5)
-  }
-  if(position&&!/^#v[34]\./.test(hash))throw Error()
-  if(/^#v[34]\./.test(hash))await extras.restore(decodeURIComponent(attachments.join('.')),hash.slice(1,3),position)
-  size=data[0]
-  color=placed?placed.color:custom?Number(custom[2]):data[1]
-  wrap=placed?placed.wrap:custom?Number(custom[3]):0
-  ribbon=placed?placed.ribbon:custom?Number(custom[4]):color
-  fields.forEach((f,i)=>f.value=data[i+2])
+  const gift=await readGift(location.hash)
+  legacy=gift.legacy
+  evening=gift.evening
+  if(gift.letter)letter=gift.letter
+  settings=gift.settings
+  size=gift.size
+  color=gift.color
+  wrap=gift.wrap
+  ribbon=gift.ribbon
+  fields.forEach((f,i)=>f.value=gift.text[i])
   show('gift')
   return true
  }catch{
@@ -272,18 +244,8 @@ function frameBouquet(){
    garden.replaceChildren(image)
  }
 }
-function sheetMode(enabled){
- dialog.classList.toggle('sheetMode',enabled)
- $('#savePage').hidden=!enabled
- $('#switchView').textContent=enabled?'Tryb czytania':'Widok kartki'
- dialog.scrollTop=0
-}
-$('#switchView').onclick=()=>{
- finishWriting()
- sheetMode(!dialog.classList.contains('sheetMode'))
-}
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-let introTimer,openTimer,writingTimer,waiting=false,read=false
+let introTimer,openTimer,waiting=false,read=false
 // Only the creator's preview has a skip button; elsewhere a stand-in keeps the calls simple.
 const skipButton=$('#skip')||{hidden:true}
 function finishIntro(){
@@ -327,22 +289,8 @@ function present(){
  }
  introTimer=setTimeout(finishIntro,6100)
 }
-function finishWriting(){
- stopInk()
- clearTimeout(writingTimer)
- dialog.classList.remove('writing')
- $('#finish').hidden=true
- showAgain()
-}
-// The recipient's quiet "watch again" line: once the writing ends, on the last page.
+// The recipient's quiet "watch again" line (shown by reading.js) goes back to the bouquet's entrance.
 const again=$('#again')
-function showAgain(){
- if(!again)return
- const next=$('#next')
- const last=!dialog.classList.contains('sheetMode')||!next||next.hidden||next.disabled
- again.hidden=!$('#finish').hidden||!last
-}
-for(const id of ['prev','next'])$('#'+id)?.addEventListener('click',showAgain)
 let replaying=false
 if(again)again.onclick=()=>{replaying=true;dialog.close()}
 function displayLetter(){
@@ -350,7 +298,6 @@ function displayLetter(){
  openTimer=null
  envelope.classList.remove('opening','from-scene','note')
  skipButton.hidden=true
- if(again)again.hidden=true
  const parts=values()
  // With the 3D scene the dimmed bouquet stays visible behind the letter.
  const inScene=recipient&&!!scene?.liftLetter
@@ -359,38 +306,7 @@ function displayLetter(){
  $('.studio').classList.remove('ceremony','leaving')
  if(inScene)garden.replaceChildren()
  else frameBouquet()
- renderLetter(parts,settings,true)
- sheetMode(!legacy)
- const length=parts.join('').length
- const interval=Math.min(48,4800/length)
- const splitter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('pl'):null
- let delay=820
- for(const [index,tag] of ['h2','p','em'].entries()){
-   const node=$('article '+tag)
-   const text=parts[index]
-   node.setAttribute('aria-label',text)
-   node.replaceChildren()
-   if(motion.matches){node.textContent=text;continue}
-   const chars=splitter?Array.from(splitter.segment(text),s=>s.segment):Array.from(text)
-   for(const char of chars){
-     const span=document.createElement('span')
-     span.textContent=char
-     span.style.setProperty('--delay',delay+'ms')
-     node.append(span)
-     delay+=interval
-   }
-   delay+=160
- }
- if(!motion.matches){
-   if(legacy)dialog.classList.add('writing')
-   else startInk(delay-820)
-   $('#finish').hidden=false
-   writingTimer=setTimeout(finishWriting,delay)
- }else finishWriting()
- dialog.showModal()
- enterLetter(color)
- dialog.scrollTop=0
- $('article').scrollTop=0
+ writeLetter(parts,settings,{legacy,color})
 }
 // opening: lifting the letter; putting: returning it. generation: bumped on cancel.
 let opening=false,putting=false,generation=0
@@ -451,11 +367,6 @@ skipButton.onclick=skipAnimation
 const animating=()=>!!openTimer||$('.studio').classList.contains('showing')
 $('.studio').addEventListener('pointerdown',()=>{if(animating())skipAnimation()},true)
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&animating())skipAnimation()})
-$('#finish').onclick=finishWriting
-// A tap skips handwriting without adding a permanent control over the page.
-dialog.addEventListener('click',e=>{
- if(!$('#finish').hidden&&e.target.closest('#surface,article,.pagebar'))finishWriting()
-})
 dialog.onclose=async()=>{
  read=true
  finishWriting()

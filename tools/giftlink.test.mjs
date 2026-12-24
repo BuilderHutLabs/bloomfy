@@ -1,0 +1,72 @@
+// parseGift reads a v1-v8 gift link the way the recipient pages always have (gift.js before it moved here),
+// so dlaciebie.html and the lantern page decode the same text, look and attachments.
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {parseGift} from '../docs/letterplace.js'
+import {parseV9} from '../docs/lanternlink.js'
+
+const links=JSON.parse(readFileSync(new URL('../specs/fixtures/links.json',import.meta.url),'utf8'))
+const v2=data=>'#v2.'+Buffer.from(JSON.stringify(data)).toString('base64')
+
+test('a v1 link is a legacy letter with the default look',()=>{
+  const gift=parseGift(links.v1)
+  assert.equal(gift.legacy,true)
+  assert.deepEqual(gift.settings,[0,0,0])
+  assert.deepEqual(gift.text,['Dla Ciebie','Stary link v1','Ola'])
+  assert.deepEqual([gift.size,gift.color,gift.wrap,gift.ribbon,gift.evening],[7,0,0,0,0])
+  assert.equal(gift.letter,null)
+  assert.equal(gift.attachments,null)
+})
+
+test('a v2 link carries text and look; the ribbon follows the rose colour',()=>{
+  const gift=parseGift(links.v2_plain)
+  assert.equal(gift.legacy,false)
+  assert.deepEqual([gift.size,gift.color,gift.wrap,gift.ribbon],[3,1,0,1])
+  assert.equal(gift.text[0],'Dla Ciebie')
+  assert.deepEqual(gift.settings,[0,0,0])
+  assert.deepEqual(parseGift(links.v2_styled).settings.length,3)
+})
+
+test('v3 attachments are handed on still encoded, with their version',()=>{
+  const gift=parseGift(links.v3_extras)
+  assert.equal(gift.version,'v3')
+  assert.equal(gift.attachments,links.v3_extras.split('.').slice(2).join('.'))
+  assert.equal(gift.position,null)
+})
+
+test('v7 places the letter; a table without candlelight falls back to the bouquet',()=>{
+  assert.deepEqual(parseGift(links.v7_tag).letter,{mode:2,open:0,angle:0})
+  const table=parseGift(links.v7_table)
+  assert.equal(table.evening,1)
+  assert.deepEqual(table.letter,{mode:3,open:1,angle:5})
+  const day=parseGift('#v7.00003105.'+links.v7_table.split('.').slice(2).join('.'))
+  assert.deepEqual(day.letter,{mode:1,open:1,angle:5})
+  assert.deepEqual(parseGift(links.v7_none).letter.mode,0)
+})
+
+test('v6 and v5.1 set the scene around a standard gift',()=>{
+  const plain=links.v2_plain.slice(1)
+  assert.deepEqual((({evening,color,wrap,ribbon})=>[evening,color,wrap,ribbon])(parseGift('#v6.1324.'+plain)),[1,3,2,4])
+  const candle=parseGift('#v5.1.'+plain)
+  assert.deepEqual([candle.evening,candle.color,candle.ribbon],[1,1,1])
+})
+
+test('v8 adds the photo position to a v3/v4 gift',()=>{
+  const gift=parseGift('#v8.270.'+links.v3_extras.slice(1))
+  assert.deepEqual(gift.position,{align:2,height:70})
+  assert.equal(gift.version,'v3')
+})
+
+test('the gift inside a v9 lantern link reads the same as on its own',()=>{
+  const link=parseV9('#v9.0000..'+links.v3_extras.slice(1))
+  assert.deepEqual(parseGift(link.rest),parseGift(links.v3_extras))
+})
+
+test('malformed gifts throw',()=>{
+  const plain=links.v2_plain.slice(1)
+  for(const hash of ['','#','#v9.0000..'+plain,'#v2.!!!','#v5.0.'+plain,'#v8.170.'+plain,
+    '#v8.170.v7.00002000.'+plain,v2([5,0,'','','',0,0,0]),v2([7,3,'','','',0,0,0]),v2([7,0,'','','',4,0,0]),
+    v2([7,0,'x'.repeat(61),'','',0,0,0]),v2([7,0,'','',''])])
+    assert.throws(()=>parseGift(hash),Error,hash)
+})

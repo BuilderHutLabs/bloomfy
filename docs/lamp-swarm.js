@@ -75,9 +75,14 @@ function pointsLayer(world,count,fn,frag,order,tints){
 }
 
 export function makeSwarm(world){
- // their lantern is first, and smaller than the others
- const L=[{...plan(0),scale:.45}]
- for(let i=1;i<COUNT;i++)L.push(plan(i))
+ // their lantern is first, and smaller than the others; reset() plans every lantern's flight anew
+ const L=[]
+ function reset(){
+  L.length=0
+  L.push({...plan(0),scale:.45})
+  for(let i=1;i<COUNT;i++)L.push(plan(i))
+ }
+ reset()
  const tint=new Float32Array(COUNT*4)
  for(let i=0;i<COUNT;i++){const c=TINTS[Math.floor(Math.random()*TINTS.length)];tint.set([...c,i===0?0:Math.random()*.75],i*4)}
  const bodyGeo=lanternGeometry()
@@ -250,5 +255,5 @@ export function makeSwarm(world){
 
  // the points are sized in pixels: scale is the drawing buffer's height over the view's tangent
  const setScale=scale=>{for(const l of layers)l.m.uniforms.uScale.value=scale}
- return {update,boost,setScale}
+ return {update,boost,setScale,reset}
 }

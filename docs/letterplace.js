@@ -70,3 +70,54 @@ export function photoLayout(position,width,height,top,rowHeight){
  const textTop=position?y+height/2+gap:top+rowHeight
  return {x,y,textTop}
 }
+
+// The gift inside a v1-v8 link, read without touching the page: its scene, the letter's place, the text,
+// the letter's look and its attachments, still encoded for extras.restore(). Throws on anything malformed.
+const SIZES=[3,7,12],LIMITS=[60,500,50]
+export function parseGift(hash){
+ const legacy=hash.startsWith('#v1.')
+ let evening=0,letter=null,settings=[0,0,0]
+ const {position,rest}=parsePhoto(hash)
+ hash=rest
+ // v7 adds the letter's place to the v6 scene; the rest is a standard gift.
+ const placed=parseV7(hash)
+ if(placed){
+   evening=placed.evening
+   letter=normalizeLetter(placed.letter,evening)
+   hash=placed.rest
+ }
+ // v6 sets the scene of a standard gift; v5.1 is the candlelit scene with a complete standard gift,
+ // including any v3/v4 attachments.
+ const custom=hash.match(/^#v6\.([01])([0-5])([0-3])([0-4])\.(?=v[234]\.)/)
+ if(custom){
+   evening=Number(custom[1])
+   hash='#'+hash.slice(custom[0].length)
+ }
+ if(hash.startsWith('#v5.')){
+   if(!/^#v5\.1\.v[234]\./.test(hash))throw Error()
+   evening=1
+   hash='#'+hash.slice(6)
+ }
+ if(!/^#v[1-4]\./.test(hash))throw Error()
+ const [payload,...attachments]=hash.slice(4).split('.')
+ const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload),x=>x.charCodeAt(0))))
+ if(!Array.isArray(data)||data.length!==(legacy?5:8)||!SIZES.includes(data[0])||![0,1,2].includes(data[1])||
+   LIMITS.some((max,i)=>typeof data[i+2]!=='string'||data[i+2].length>max))throw Error()
+ if(!legacy){
+   if(data.slice(5).some((n,i)=>!Number.isInteger(n)||n<0||n>=[4,3,4][i]))throw Error()
+   settings=data.slice(5)
+ }
+ const extended=/^#v[34]\./.test(hash)
+ if(position&&!extended)throw Error()
+ const color=placed?placed.color:custom?Number(custom[2]):data[1]
+ return {
+   legacy,evening,letter,settings,position,
+   size:data[0],color,
+   wrap:placed?placed.wrap:custom?Number(custom[3]):0,
+   ribbon:placed?placed.ribbon:custom?Number(custom[4]):color,
+   text:data.slice(2,5),
+   // v3/v4: sprig.initials.strokes.photo.format[.ink], for extras.restore(attachments,version,position)
+   version:extended?hash.slice(1,3):null,
+   attachments:extended?decodeURIComponent(attachments.join('.')):null
+ }
+}

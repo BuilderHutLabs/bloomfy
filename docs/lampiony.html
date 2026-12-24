@@ -15,5 +15,14 @@
 <canvas id="stage" aria-label="Para w łódce wypuszcza lampion nad jeziorem o zmierzchu"></canvas>
 <div id="loading" role="status"><p>Zapalam lampiony…</p></div>
 <p id="hint" aria-live="polite"></p>
+<button id="replay" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>Obejrzyj jeszcze raz</button>
+<div id="desk" hidden></div>
+<dialog id="reading" aria-label="List"><form method="dialog"><button class="icon-btn close" aria-label="Odłóż list" title="Odłóż list"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+<div id="garden" aria-hidden="true"></div><div id="sheetSlot"></div>
+<article><div class="heart"><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 21.5a2.5 2.5 0 1 1-2.5 2.5a5 5 0 0 1 5-5a7.5 7.5 0 0 1 7.5 7.5a10 10 0 0 1-10 10a12.5 12.5 0 0 1-12.5-12.5"/></svg></div><img id="memory" hidden alt="Zdjęcie dołączone do listu"><h2></h2><p></p><em></em><canvas id="autograph" width="640" height="200" hidden></canvas></article>
+<button class="again" id="again" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>Obejrzyj jeszcze raz</button>
+<div class="letter-tools">
+<button class="icon-btn" aria-controls="letterOptions" aria-expanded="false" aria-label="Opcje listu" title="Opcje listu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+<div class="extras" id="letterOptions" hidden><button id="finish" hidden>Pokaż całość</button><button id="switchView">Widok 3D</button></div></div></dialog>
 </body>
 </html>

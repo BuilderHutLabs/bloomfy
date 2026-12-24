@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v62'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v62'")
+    if "cacheName='bloomfy-v63'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v63'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -163,7 +163,7 @@ REQUIRED_IDS = {
     'dlaciebie.html': 'desk stage petals reset hint envelope gift full reading garden sheetSlot memory '
                       'autograph switchView finish signoff'.split(),
     'cards.html': 'title body from colors save share install'.split(),
-    'lampiony.html': 'stage loading hint'.split(),
+    'lampiony.html': 'stage loading hint reading garden sheetSlot memory autograph again'.split(),
 }
 
 

@@ -18,7 +18,8 @@ toggle.onclick=()=>{
  options.hidden=!options.hidden
  toggle.setAttribute('aria-expanded',String(!options.hidden))
 }
-tools.querySelector('[data-pdf]').before(tilt)
+// The tilt switch goes above the PDF button; the lantern page has no PDF, so it ends the list there.
+{const pdf=tools.querySelector('[data-pdf]');if(pdf)pdf.before(tilt);else options.append(tilt)}
 dialog.append(status)
 function closeTools(focus=false){
  if(options.hidden)return
