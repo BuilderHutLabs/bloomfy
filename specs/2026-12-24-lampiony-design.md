@@ -163,17 +163,22 @@ szkicu do Bloomfy jako produktu.
 
 ### Link `v9`
 
-- **Postać:** `#v9.<opcja><papier><wstążka><tło>.<napis>.<prezent v2/v3/v4 albo v8>`.
+- **Postać:** `#v9.<opcja><kolor róż><papier><wstążka><tło>.<napis>.<prezent v2/v3/v4 albo v8>`.
   - opcja: 0 list, 1 bukiet, 2 bukiet i list, 3 napis;
+  - kolor róż: 0–5 jak w kreatorze (Rubin … Bez);
   - tło: 0 = zamek, miejsce na kolejne;
-  - liczba róż i kolor płatków jak dziś w payloadzie v2;
+  - liczba róż jak dziś w payloadzie v2; payload v2 dalej niesie też kolor zastępczy
+    `fallbackTone()` (0–2), jak w linkach v2–v7;
   - list i jego załączniki (podpis, zdjęcie) w wewnętrznym prezencie;
   - pusty list przy opcjach bez listu;
   - napis zakodowany tak, żeby nie zawierał kropki, pusty poza opcją 3.
 - **Ustalenia co do pól** (moje decyzje):
   - Prefiks ma zawsze ten sam układ i kolejność pól, niezależnie od opcji.
-  - Liczba róż i kolor płatków jadą zawsze w wewnętrznym v2 (przy opcjach bez listu
-    z pustą treścią), więc przepis bukietu jest kompletny w każdym linku.
+  - Liczba róż jedzie zawsze w wewnętrznym v2 (przy opcjach bez listu z pustą treścią),
+    a kolor płatków w prefiksie, bo pole koloru w v2 mieści tylko 0–2 (kolory 3–5
+    jechały dotąd w prefiksie v6/v7, którego `v9` nie zawiera). Przepis bukietu
+    `{liczba z v2, kolor, papier, wstążka z prefiksu}` jest więc kompletny w każdym
+    linku.
   - `v9` zawiera tylko v2/v3/v4 albo v8 (zdjęcie) z v3/v4 w środku. Nigdy nie zawiera
     v5/v6/v7, bo ich pola sceny, papieru i wstążki dublowałyby się z prefiksem.
 - **Kod:** parsowanie i tworzenie prefiksu w osobnym module, wzorem `letterplace.js`,

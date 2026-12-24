@@ -117,15 +117,16 @@ animację lampionów, a ich lampion przynosi list, bukiet nadawcy, oba albo napi
 **Interfaces:**
 - Produces (z `docs/lanternlink.js`):
   - `GIFT = {LETTER:0, BOUQUET:1, BOTH:2, WORDS:3}`, `WORDS_MAX = 28`
-  - `v9Prefix({gift, wrap, ribbon, scene}, words) -> string` (np. `'v9.1230.' + enc + '.'`)
-  - `parseV9(hash) -> {gift, wrap, ribbon, scene, words, rest} | null`. Rzuca `Error`
-    dla złego prefiksu. `rest` zaczyna się od `#v2.`/`#v3.`/`#v4.`/`#v8.`.
+  - `v9Prefix({gift, color, wrap, ribbon, scene}, words) -> string` (np.
+    `'v9.15230.' + enc + '.'`; `color` to kolor róż 0–5, bo v2 mieści tylko 0–2)
+  - `parseV9(hash) -> {gift, color, wrap, ribbon, scene, words, rest} | null`. Rzuca
+    `Error` dla złego prefiksu. `rest` zaczyna się od `#v2.`/`#v3.`/`#v4.`/`#v8.`.
   - `fitWords(text) -> {lines: string[], size: number}`: najwyżej 2 linie, cięcie po
     spacjach. `size` to wielkość czcionki w px dla płótna 512×384: 172 dla tekstu do
     7 znaków w linii, mniej proporcjonalnie, nie mniej niż 84.
   - `giftPage(hash) -> 'dlaciebie.html' | 'lampiony.html' | null`
 - Napis kodowany jako base64url z UTF-8, bez `=` i bez kropki. Prefiks jest dopasowany
-  wyrażeniem `^#v9\.([0-3])([0-3])([0-4])(0)\.([A-Za-z0-9_-]*)\.(?=v[2348]\.)`.
+  wyrażeniem `^#v9\.([0-3])([0-5])([0-3])([0-4])(0)\.([A-Za-z0-9_-]*)\.(?=v[2348]\.)`.
 
 - [ ] **Step 1: Write the failing tests** w `tools/lanternlink.test.mjs`:
 
@@ -283,8 +284,8 @@ test('giftPage sends old gifts to dlaciebie and lantern gifts to lampiony',()=>{
 
 **Interfaces:**
 - Consumes: `createBouquetBuilder` (zadanie 1), `mountGift` (zadanie 5).
-- Produces: bukiet pod `giftPivot` dla `gift` 1 i 2 (`recipe = {count, tone, wrap, ribbon}`
-  z v2 i prefiksu v9).
+- Produces: bukiet pod `giftPivot` dla `gift` 1 i 2 (`recipe = {count, tone, wrap, ribbon}`:
+  `count` z v2, `tone`, `wrap` i `ribbon` z prefiksu v9).
 
 - [ ] **Step 1: Zbuduj bukiet** przez `createBouquetBuilder`. Wartości ze szkicu:
   - skala 0,055, uchwyt bukietu w `(0,-0.48,0)`, nachylenie `rotation.x = 0.62`;

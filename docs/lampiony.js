@@ -309,7 +309,8 @@ const replay=document.getElementById('replay')
 const story=startStory({
  gift:inner?link.gift:null,
  words:inner?link.words:'',
- recipe:inner&&{count:inner.size,tone:inner.color,wrap:link.wrap,ribbon:link.ribbon},
+ // the rose count travels in the inner gift, the bouquet's colour, paper and ribbon in the v9 prefix
+ recipe:inner&&{count:inner.size,tone:link.color,wrap:link.wrap,ribbon:link.ribbon},
  letterReady:letter,
  openLetter:()=>letter?.then(l=>l.open()),
  broken:!!location.hash&&!inner,

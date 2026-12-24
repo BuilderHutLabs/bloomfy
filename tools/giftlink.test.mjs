@@ -59,13 +59,13 @@ test('v8 adds the photo position to a v3/v4 gift',()=>{
 })
 
 test('the gift inside a v9 lantern link reads the same as on its own',()=>{
-  const link=parseV9('#v9.0000..'+links.v3_extras.slice(1))
+  const link=parseV9('#v9.00000..'+links.v3_extras.slice(1))
   assert.deepEqual(parseGift(link.rest),parseGift(links.v3_extras))
 })
 
 test('malformed gifts throw',()=>{
   const plain=links.v2_plain.slice(1)
-  for(const hash of ['','#','#v9.0000..'+plain,'#v2.!!!','#v5.0.'+plain,'#v8.170.'+plain,
+  for(const hash of ['','#','#v9.00000..'+plain,'#v2.!!!','#v5.0.'+plain,'#v8.170.'+plain,
     '#v8.170.v7.00002000.'+plain,v2([5,0,'','','',0,0,0]),v2([7,3,'','','',0,0,0]),v2([7,0,'','','',4,0,0]),
     v2([7,0,'x'.repeat(61),'','',0,0,0]),v2([7,0,'','',''])])
     assert.throws(()=>parseGift(hash),Error,hash)
