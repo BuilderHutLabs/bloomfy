@@ -30,6 +30,10 @@ function lanternGeometry(){
 }
 
 export const NEAR=64,FAR=560,COUNT=NEAR+FAR
+// on a slow phone thin() leaves this many far lanterns and lanterns far off in the sky (of FAR and SKYL), fading the
+// rest out over THIN seconds
+const FAR_LOW=280,SKYL_LOW=160
+const SKYL=320,THIN=2.5
 const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5
 // lanterns go up in groups, as if from boats and from the far shore
 const GROUPS=[[-30,-70,8.4],[25,-110,8.9],[-5,-130,9.4],[45,-138,9.9],[-55,-125,10.4],[10,-142,10.9],[-40,-100,11.4],[40,-60,11.9]]
@@ -167,7 +171,6 @@ export function makeSwarm(world){
    float f=exp(-d*d*7.);
    gl_FragColor=vec4(vec3(1.,.82,.55)*f*vGlow*5.,1.);}`,12)
  flames.m.depthTest=true
- const SKYL=320
  const skyTint=new Float32Array(SKYL*4)
  for(let i=0;i<SKYL;i++){const c=TINTS[Math.floor(Math.random()*TINTS.length)];skyTint.set([...c,Math.random()*.7],i*4)}
  const distant=pointsLayer(world,SKYL,()=>rnd(4,7),`
@@ -189,18 +192,32 @@ export function makeSwarm(world){
  const ffData=Array.from({length:FF},()=>({x:rnd(-20,20),y:rnd(.3,3.5),z:rnd(-45,2),s:Math.random()}))
  const layers=[halos,cores,flames,fireflies,distant]
  const m4=new T.Matrix4(),q=new T.Quaternion(),e3=new T.Euler(),s3=new T.Vector3(),p3=new T.Vector3()
+ // a point's position, written straight into its layer's array (no array per point per frame)
+ const put=(a,i,x,y,z)=>{const j=i*3;a[j]=x;a[j+1]=y;a[j+2]=z}
+ // how many far lanterns and sky lanterns are drawn; thin() fades the ones past FAR_LOW and SKYL_LOW out (fade goes
+ // from 1 to 0), then they are no longer drawn or moved, for the rest of the visit
+ let farN=FAR,skyN=SKYL,fade=1,thinning=false
+ function thin(){if(farN===FAR)thinning=true}
 
  // every frame: their lantern sits where the story puts it (ours), turned by yaw; the rest rise on their own
  function update(t,dt,ours,ignite,yaw,motion){
-  for(let i=0;i<COUNT;i++){
+  if(thinning){
+   fade=Math.max(0,fade-dt/THIN)
+   if(fade===0){
+    thinning=false;farN=FAR_LOW;skyN=SKYL_LOW
+    halos.g.setDrawRange(0,NEAR+farN);cores.g.setDrawRange(0,farN);distant.g.setDrawRange(0,skyN)
+   }
+  }
+  const count=NEAR+farN
+  for(let i=0;i<count;i++){
    const l=L[i]
    if(i===0){
     l.glow=ignite
-    halos.glow[0]=ignite;halos.pos.set([ours.x,ours.y+.27,ours.z],0)
+    halos.glow[0]=ignite;put(halos.pos,0,ours.x,ours.y+.27,ours.z)
     e3.set(Math.sin(t*.7)*.04,yaw,Math.sin(t*.55)*.04);q.setFromEuler(e3)
     m4.compose(p3.copy(ours),q,s3.set(.45,.45,.45));bodies.setMatrixAt(0,m4)
     bodyGeo.attributes.aGlow.array[0]=ignite
-    flames.pos.set([ours.x,ours.y+.08,ours.z],0);flames.glow[0]=ignite
+    put(flames.pos,0,ours.x,ours.y+.08,ours.z);flames.glow[0]=ignite
     continue
    }
    const tau=t-l.t0
@@ -212,11 +229,11 @@ export function makeSwarm(world){
    const k=Math.min(1,up*.25)
    const x=l.x+(tau>0?tau*.22*Math.min(1,up*.06):0)+Math.sin(t*.5+l.seed*30)*.4*k
    const z=l.z-(tau>0?tau*.05:0)+Math.cos(t*.4+l.seed*17)*.3*k
-   l.glow=lit*(1+l.boost*.8)
+   l.glow=lit*(1+l.boost*.8)*(i>=NEAR+FAR_LOW?fade:1)
    if(!motion&&t>26&&y>170)Object.assign(L[i],plan(i,t-6))
    halos.glow[i]=l.glow
    const cy=y+(l.near?.6*l.scale:.5)
-   halos.pos.set([x,cy,z],i*3)
+   put(halos.pos,i,x,cy,z)
    if(i<NEAR){
     e3.set(l.tx*k+Math.sin(t*.7+l.seed*20)*.05*k,l.seed*6.28+t*(.03+.05*l.seed),l.tz*k+Math.sin(t*.55+l.seed*9)*.05*k)
     q.setFromEuler(e3)
@@ -224,21 +241,21 @@ export function makeSwarm(world){
     m4.compose(p3.set(x,y,z),q,s3.set(s,s,s))
     bodies.setMatrixAt(i,m4)
     bodyGeo.attributes.aGlow.array[i]=l.glow
-    flames.pos.set([x,y+.17*l.scale,z],i*3)
+    put(flames.pos,i,x,y+.17*l.scale,z)
     flames.glow[i]=l.glow
    }else{
-    cores.pos.set([x,cy,z],(i-NEAR)*3)
+    put(cores.pos,i-NEAR,x,cy,z)
     cores.glow[i-NEAR]=l.glow
    }
   }
-  for(let i=0;i<SKYL;i++){
+  for(let i=0;i<skyN;i++){
    const d=skyData[i],tau=t-d.t0
-   distant.pos.set([d.x+Math.sin(t*.2+d.seed*9)*3,d.y+Math.max(0,tau)*d.v,d.z],i*3)
-   distant.glow[i]=ease(tau/3)*(.6+.4*d.seed)
+   put(distant.pos,i,d.x+Math.sin(t*.2+d.seed*9)*3,d.y+Math.max(0,tau)*d.v,d.z)
+   distant.glow[i]=ease(tau/3)*(.6+.4*d.seed)*(i>=SKYL_LOW?fade:1)
   }
   for(let i=0;i<FF;i++){
    const f=ffData[i]
-   fireflies.pos.set([f.x+Math.sin(t*.3+f.s*20)*1.5,f.y+Math.sin(t*.7+f.s*9)*.4,f.z+Math.cos(t*.25+f.s*13)*1.5],i*3)
+   put(fireflies.pos,i,f.x+Math.sin(t*.3+f.s*20)*1.5,f.y+Math.sin(t*.7+f.s*9)*.4,f.z+Math.cos(t*.25+f.s*13)*1.5)
    fireflies.glow[i]=Math.max(0,Math.sin(t*(.8+f.s)+f.s*40))**3*ease((t-2)/4)*(1-ease((t-14)/6))
   }
   bodies.instanceMatrix.needsUpdate=true
@@ -249,7 +266,7 @@ export function makeSwarm(world){
  // a tap near a lit lantern (not theirs) gives it a little lift and makes it glow brighter
  function boost(cx,cy,camera){
   let best=-1,bd=80*80
-  for(let i=1;i<COUNT;i++){
+  for(let i=1;i<NEAR+farN;i++){
    if(L[i].glow<.5)continue
    p3.set(halos.pos[i*3],halos.pos[i*3+1],halos.pos[i*3+2]).project(camera)
    if(p3.z>1)continue
@@ -263,5 +280,6 @@ export function makeSwarm(world){
  const setScale=scale=>{for(const l of layers)l.m.uniforms.uScale.value=scale}
  // their lantern carries words (a texture from wordsTexture() in lamp-gift.js) instead of its hearts
  const write=map=>{bodyMat.uniforms.tWords.value=map;bodyMat.uniforms.uWords.value=map?1:0}
- return {update,boost,setScale,reset,write}
+ // on a slow phone: half the far lanterns and half the sky's fade out and are not drawn any more (never back)
+ return {update,boost,setScale,reset,write,thin}
 }

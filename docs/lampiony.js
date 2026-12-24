@@ -1,9 +1,10 @@
 // Lampiony, the recipient's page: a couple in a boat on a lake at dusk light a lantern and let it go, the lake answers
 // with hundreds of lanterns, and theirs comes back to you. This file runs the story: renderer, sizing, the story
-// clock, the camera, touch, calling the lantern back, the bouquet's close-up and the frame loop. The scene's layers
-// live in lamp-*.js, and the letter is read in the same dialog as on dlaciebie.html (reading.js).
+// clock, the camera, touch, calling the lantern back, the bouquet's close-up, the frame loop and its quality steps;
+// without WebGL, a still with the gift instead. The scene's layers live in lamp-*.js, and the letter is read in the
+// same dialog as on dlaciebie.html (reading.js).
 import * as T from './three.js'
-import {GIFT,parseV9} from './lanternlink.js'
+import {GIFT,parseV9,fitWords} from './lanternlink.js'
 import {parseGift} from './letterplace.js'
 import {U,lampU,petalU,ease,keys,CALL_FROM,AUTO_CALL} from './lamp-shared.js'
 import {loadPlates,makeSky} from './lamp-sky.js'
@@ -38,27 +39,50 @@ const HINT_CALL='Stuknij dwa razy, by przywołać wasz lampion'
 // by what can be tapped once their lantern is here (the bouquet only after it has arrived)
 const HINT_TOUCH={envelope:'Dotknij koperty',bouquet:'Dotknij bukietu','bouquet envelope':'Dotknij bukietu albo listu'}
 const HINT_BROKEN='Link do prezentu jest niepełny. Poproś nadawcę o pełny link.'
+// with both, a letter that could not be read: the bouquet still comes, and this follows its hint
+const HINT_NO_LETTER='Listu nie udało się otworzyć. Poproś nadawcę o pełny link.'
+const FAILED='Nie udało się zapalić lampionów. Odśwież stronę.'
 // the roses (heads.glb) may hold the start this long; if they have not come by then, their lantern brings what else
 // it has: the letter, or for a bouquet on its own these words
 const ROSES_WAIT=20000,ROSES_LATE='Twój bukiet czeka w Bloomfy'
 
+// the camera's keyframes ([[story seconds, value],...]): pitch in degrees, height and distance in metres
+const PITCH=[[0,1],[4.5,1.5],[7,4],[10,9],[15,15],[19,16],[25,15]]
+const CAM_Y=[[0,1.55],[7,1.7],[15,2.6],[25,2.8]],CAM_Z=[[0,16],[4.5,15.85],[9.5,15.0],[13.5,13.3],[25,12.7]]
+// Quality: after a warm-up of warm frames, the frame rate is averaged over every frames frames; under fps (the
+// reference is an iPhone 11 or a mid-range Android from 2021, where under 30 counts as stutter) the scene steps down
+// once per window: first the resolution (pixelRatio × ratio, not below 1), then half the far lanterns (swarm.thin()).
+// It never steps back up during a visit. A gap longer than gap ms (a hidden tab) is not a frame rate.
+const QUALITY={warm:40,frames:160,fps:30,ratio:.7,gap:500}
+// with reduced motion the story is its last moment: their lantern has come back with the gift (no call, no flight)
+const MOTION=matchMedia('(prefers-reduced-motion: reduce)').matches
+
 // Hidden diagnostics: ?t=N starts the story N seconds in; with &freeze it holds that moment
-// (their lantern already called at 14.5 s unless &wait).
+// (their lantern already called at 14.5 s unless &wait). ?nogl makes the page act as on a device without WebGL.
 const Q=new URLSearchParams(location.search)
 const FREEZE=Q.has('freeze'),WAIT=Q.has('wait'),JUMP=+Q.get('t')||0
+if(Q.has('nogl')){
+ const get=HTMLCanvasElement.prototype.getContext
+ HTMLCanvasElement.prototype.getContext=function(type,...rest){return /webgl/i.test(type)?null:get.call(this,type,...rest)}
+}
 
 // gift (GIFT.*, or null for nothing), words and recipe say what hangs under their lantern (lamp-gift.js);
 // openLetter() opens the letter, letterReady settles once it can be read; broken: the link could not be read.
 // finished(ms) says the gift has been seen and "watch again" may be offered in ms; looking() says it is being looked
 // at up close, so an offer still pending waits.
+// Without WebGL (or with reduced motion, or ?freeze) the story cannot be watched again: canReplay() is false.
 export function startStory({gift=null,words='',recipe=null,letterReady=Promise.resolve(),openLetter=()=>{},finished=()=>{},looking=()=>{},broken=false}={}){
  const story={gift,words,recipe,openLetter,finished,looking,broken,callAt:null,arrived:false,arrivals:[],replay:()=>{}}
  const sinceCall=t=>story.callAt===null?0:Math.max(0,t-story.callAt)
- run(story,sinceCall,letterReady).catch(err=>{
-  console.error(err)
-  document.querySelector('#loading p').textContent='Nie udało się zapalić lampionów. Odśwież stronę.'
- })
+ const canvas=document.getElementById('stage')
+ let renderer=null
+ try{renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}
+ catch(err){console.warn(err)}
+ story.still=!renderer
+ if(renderer)run(story,renderer,sinceCall,letterReady).catch(failed)
+ else stillLife(story,letterReady)
  return {
+  canReplay:()=>!story.still&&!MOTION&&!FREEZE,
   callAt:()=>story.callAt,
   sinceCall,
   // fn runs every time their lantern arrives, also after the story starts over
@@ -69,11 +93,58 @@ export function startStory({gift=null,words='',recipe=null,letterReady=Promise.r
  }
 }
 
-async function run(story,sinceCall,letterReady){
- const canvas=document.getElementById('stage')
+// the story could not start, or a frame failed: the loading screen comes back with the message
+function failed(err){
+ console.error(err)
+ const loading=document.getElementById('loading')
+ loading.querySelector('p').textContent=FAILED
+ loading.classList.remove('gone');loading.hidden=false
+}
+
+// Without WebGL there is no scene: the lanterns' still fills the screen, softened, and the gift is there at once.
+// The letter opens in the same dialog as in the scene ("Przeczytaj list" opens it again once it is put down), the
+// bouquet is its 2D portrait (as on dlaciebie.html without WebGL), and words are written over the still in Caveat.
+function stillLife(story,letterReady){
+ const $=id=>document.getElementById(id)
+ $('stage').hidden=true;$('loading').hidden=true
+ const box=$('still')
+ box.querySelector('img').src='lanterns.webp'
+ box.hidden=false
+ const {gift,recipe}=story
+ const say=text=>{$('hint').textContent=text;$('hint').style.opacity=text?'.8':'0'}
+ if((gift===GIFT.BOUQUET||gift===GIFT.BOTH)&&recipe){
+  const posy=$('posy')
+  posy.src=portrait(recipe);posy.hidden=false
+ }
+ const words=gift===GIFT.WORDS?story.words.trim():''
+ if(words){
+  const {lines,size}=fitWords(words),el=$('words')
+  el.replaceChildren(...lines.map(line=>{const span=document.createElement('span');span.textContent=line;return span}))
+  el.style.setProperty('--size',size/512)
+  // shown once the handwriting is ready, so it never flashes in another font
+  document.fonts.load('700 60px Caveat').catch(()=>{}).then(()=>{el.hidden=false})
+ }
+ if(story.broken)say(HINT_BROKEN)
+ if(gift===GIFT.LETTER||gift===GIFT.BOTH){
+  const reopen=$('open'),reading=$('reading')
+  Promise.resolve(letterReady).then(()=>{
+   story.openLetter()
+   reading.addEventListener('close',()=>{reopen.hidden=false})
+   reopen.onclick=()=>{reopen.hidden=true;story.openLetter()}
+  },err=>{console.warn(err);say(gift===GIFT.BOTH?HINT_NO_LETTER:HINT_BROKEN)})
+ }
+}
+// the bouquet's portrait nearest to the recipe: 3, 7 or 12 roses in its colour (the paper and ribbon are the
+// portrait's own)
+function portrait({count,tone}){
+ const size=[3,7,12].reduce((a,b)=>Math.abs(b-count)<Math.abs(a-count)?b:a)
+ return `rose${size}${Math.max(0,Math.min(5,tone|0))}.webp`
+}
+
+async function run(story,renderer,sinceCall,letterReady){
+ const canvas=renderer.domElement
  const loading=document.getElementById('loading')
  const hint=document.getElementById('hint')
- const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
  renderer.toneMapping=T.NoToneMapping
  renderer.autoClear=true
  let pixelRatio=Math.min(2,devicePixelRatio||1)
@@ -111,7 +182,9 @@ async function run(story,sinceCall,letterReady){
  world.add(giftFrame)
  const present=mountGift(giftPivot,{gift,words,recipe:story.recipe,heads:roseScene,world,
   anisotropy:Math.min(4,renderer.capabilities.getMaxAnisotropy()),openLetter:story.openLetter,openBouquet:()=>closeUp.enter()})
- const touchHint=HINT_TOUCH[present.targets().map(target=>target.kind).join(' ')]||(story.broken||!hasLetter?HINT_BROKEN:'')
+ // a letter that could not be read is told about even when the bouquet still came
+ const lostLetter=!hasLetter&&story.gift===GIFT.BOTH&&gift===GIFT.BOUQUET
+ const touchHint=(HINT_TOUCH[present.targets().map(target=>target.kind).join(' ')]||(story.broken||!hasLetter?HINT_BROKEN:''))+(lostLetter?'. '+HINT_NO_LETTER:'')
  // words are written on their lantern, which turns them towards you as it comes back
  const written=gift===GIFT.WORDS&&words.trim()?wordsTexture(words):null
  swarm.write(written)
@@ -123,8 +196,14 @@ async function run(story,sinceCall,letterReady){
  film.finalMat.uniforms.uFocusFar.value.fromArray(CLOSE.sharp)     // words set theirs every frame
 
  // ---------- sizing & quality ----------
+ // the drawing buffer follows the window, but only when its size really changed, and only once a burst of resizes
+ // (a phone's address bar sliding away) has settled; the targets are made again only then. A still frame is drawn
+ // again at once, as nothing else would draw it.
+ let sized=''
  function resize(){
   const w=innerWidth,h=innerHeight
+  if(sized===w+'x'+h+'@'+pixelRatio)return
+  sized=w+'x'+h+'@'+pixelRatio
   renderer.setPixelRatio(pixelRatio)
   renderer.setSize(w,h,false)
   camera.aspect=w/h
@@ -136,7 +215,8 @@ async function run(story,sinceCall,letterReady){
   lake.waterMat.uniforms.uRes.value.copy(db)
   swarm.setScale(db.y/(2*Math.tan(camera.fov*Math.PI/360)))
  }
- addEventListener('resize',resize)
+ let resizing=0
+ addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{resize();kick()},150)})
  resize()
  // the gift stays hidden until their lantern is called back: build its shaders and send its textures now,
  // behind the loading screen, so its first frame does not stall the story
@@ -255,7 +335,7 @@ async function run(story,sinceCall,letterReady){
  backButton.onclick=()=>closeUp.leave()
  // with reduced motion the scene is one still frame: the close-up jumps, and every change draws one frame
  let kicked=false
- function kick(){if(motion&&!kicked){kicked=true;requestAnimationFrame(now=>{kicked=false;render(now)})}}
+ function kick(){if(motion&&!kicked){kicked=true;requestAnimationFrame(now=>{kicked=false;draw(now)})}}
  // how far back the close-up must stand for the whole bouquet (the outermost points of its outline, seen from the
  // front, toward you as +z) to fit the screen with CLOSE.margin to spare; never nearer than CLOSE.dist
  function closeDistance(){
@@ -266,20 +346,20 @@ async function run(story,sinceCall,letterReady){
  }
 
  // ---------- animation ----------
- const motion=matchMedia('(prefers-reduced-motion: reduce)').matches
- let start=0,last=0,frames=0,slow=0
+ const motion=MOTION
+ let start=0,last=0
  const pend={x:0,z:0,wx:0,wz:0,last:new T.Vector3(),vel:new T.Vector3(),ready:false}
  const ours=new T.Vector3(),target=new T.Vector3(),fwd=new T.Vector3(),up3=new T.Vector3(),p3=new T.Vector3(),tmp=new T.Vector3(),mid=new T.Vector3()
  // "watch again": half a second to black (a close-up pulls back meanwhile), then the story starts over and fades in
  // as it did the first time
  let fadeOut=null
  story.replay=()=>{
-  if(fadeOut!==null||motion||FREEZE)return
+  if(fadeOut!==null||motion||FREEZE)return     // nothing moves, so there is nothing to watch again
   fadeOut=performance.now()
   closeUp.active=false;backButton.hidden=true;zoom.ty=zoom.tp=0
  }
  function startOver(now){
-  start=now;frames=0;slow=0
+  start=now;meter.skip=QUALITY.warm;meter.n=meter.ms=0
   story.callAt=null;story.arrived=false;lastTap.t=-1
   zoom.k=zoom.yaw=zoom.pitch=zoom.ty=zoom.tp=0;present.posy?.turn(0,0)
   pend.ready=false;pend.vel.set(0,0,0);pend.x=pend.z=pend.wx=pend.wz=0
@@ -318,8 +398,8 @@ async function run(story,sinceCall,letterReady){
   const lx=look.x*far,ly=look.y*far,dx=drag.x*far,dy=drag.y*far
   const yaw=dx*8*Math.PI/180,tiltUp=dy*4*Math.PI/180
   // camera: low by the boat, then up after their lantern, then waiting for it to come back
-  const pitch=keys(t,[[0,1],[4.5,1.5],[7,4],[10,9],[15,15],[19,16],[25,15]])*Math.PI/180
-  camera.position.set(lx*.8-dx*.45,keys(t,[[0,1.55],[7,1.7],[15,2.6],[25,2.8]])-ly*.3+dy*.12,keys(t,[[0,16],[4.5,15.85],[9.5,15.0],[13.5,13.3],[25,12.7]]))
+  const pitch=keys(t,PITCH)*Math.PI/180
+  camera.position.set(lx*.8-dx*.45,keys(t,CAM_Y)-ly*.3+dy*.12,keys(t,CAM_Z))
   fwd.set(lx*.05,Math.sin(pitch+tiltUp)-ly*.03,-Math.cos(pitch+tiltUp)).normalize()
   fwd.set(fwd.x*Math.cos(yaw)+fwd.z*Math.sin(yaw),fwd.y,-fwd.x*Math.sin(yaw)+fwd.z*Math.cos(yaw))
   camera.lookAt(p3.copy(camera.position).add(fwd))
@@ -410,19 +490,55 @@ async function run(story,sinceCall,letterReady){
   if(written){const d=camera.position.distanceTo(ours);fm.uFocusFar.value.set(d+.6,d+2.6)}
   fm.tSoft.value=fm.uFocus.value>.01?film.soften():film.frame.texture
   film.pass(film.finalMat,null)
+ }
+ // a frame that throws stops the story with the message, instead of leaving it frozen or still loading
+ let broke=false
+ function draw(now){
+  if(broke)return false
+  try{render(now);return true}
+  catch(err){broke=true;failed(err);return false}
+ }
 
-  if(!motion){
-   frames++
-   if(frames>40&&frames<160&&dt>.024)slow++
-   if(frames===160&&slow>60&&pixelRatio>1){pixelRatio=Math.max(1,pixelRatio*.7);resize()}
-   requestAnimationFrame(render)
+ // the frame rate over the last window of frames (skip: frames still to leave out after a start or a step down)
+ const meter={skip:QUALITY.warm,n:0,ms:0,tier:0}
+ function measure(ms){
+  if(meter.tier>1||ms>QUALITY.gap)return
+  if(meter.skip>0){meter.skip--;return}
+  meter.n++;meter.ms+=ms
+  if(meter.n<QUALITY.frames)return
+  const fps=meter.n*1000/meter.ms
+  meter.n=meter.ms=0
+  if(fps>=QUALITY.fps)return
+  meter.skip=QUALITY.warm
+  if(meter.tier===0&&pixelRatio>1){
+   meter.tier=1
+   pixelRatio=Math.max(1,pixelRatio*QUALITY.ratio)
+   resize()
+   console.info(`Lampiony: ${fps.toFixed(1)} fps, pixel ratio ${pixelRatio.toFixed(2)}`)
+  }else{
+   meter.tier=2
+   swarm.thin()
+   console.info(`Lampiony: ${fps.toFixed(1)} fps, fewer far lanterns`)
   }
  }
+ let prev=0
+ function loop(now){
+  if(!draw(now))return
+  measure(now-prev);prev=now
+  requestAnimationFrame(loop)
+ }
+ // The first frame is drawn behind the loading screen and before the clock starts: any shader the scene still has
+ // to build is built then, so that wait never eats into the story; the clock starts on the next frame.
  requestAnimationFrame(now=>{
   start=now-JUMP*1000;last=now
-  render(now)
-  if(FREEZE||motion)loading.hidden=true
-  else{loading.classList.add('gone');setTimeout(()=>{loading.hidden=true},2800)}   // fades with the scene's own fade-in
+  if(!draw(now))return
+  if(motion){loading.hidden=true;return}         // the last moment, drawn once (and again by kick())
+  requestAnimationFrame(now=>{
+   start=now-JUMP*1000;last=prev=now
+   if(FREEZE)loading.hidden=true
+   else{loading.classList.add('gone');setTimeout(()=>{loading.hidden=true},2800)}   // fades with the scene's own fade-in
+   loop(now)
+  })
  })
 }
 
@@ -433,7 +549,7 @@ const withLetter=!!inner&&(link.gift===GIFT.LETTER||link.gift===GIFT.BOTH)
 // "Obejrzyj jeszcze raz" waits on the scene once the gift has been seen; starting over drops an offer still pending
 const replay=document.getElementById('replay')
 let offer=0
-function offerReplay(ms){clearTimeout(offer);offer=setTimeout(()=>{replay.hidden=false},ms)}
+function offerReplay(ms){if(story.canReplay()){clearTimeout(offer);offer=setTimeout(()=>{replay.hidden=false},ms)}}
 // opening the letter or the bouquet's close-up puts the offer away until it is put down again
 function holdReplay(){clearTimeout(offer);replay.hidden=true}
 const letter=withLetter?prepareLetter(link.rest):null
@@ -450,6 +566,8 @@ const story=startStory({
 })
 function watchAgain(){clearTimeout(offer);replay.hidden=true;story.replay()}
 replay.onclick=watchAgain
+// where the story cannot start over, the letter does not offer it either
+if(!story.canReplay())document.getElementById('again').remove()
 
 // The letter is read as on dlaciebie.html: the same dialog, sheet and handwriting, over the dimmed scene.
 // Once it is put down, "Obejrzyj jeszcze raz" waits on the scene; the same line under the letter starts over at once.
@@ -458,7 +576,8 @@ async function prepareLetter(hash){
  const gift=await readGift(hash)
  const dialog=document.getElementById('reading'),garden=document.getElementById('garden')
  let replaying=false
- document.getElementById('again').onclick=()=>{replaying=true;dialog.close()}
+ const again=document.getElementById('again')
+ if(again)again.onclick=()=>{replaying=true;dialog.close()}
  dialog.onclose=()=>{
   finishWriting()
   garden.replaceChildren()

@@ -72,20 +72,19 @@ export function makeFilm(renderer){
    gl_FragColor=vec4(c*uFade,1.);
   }`})
  const LEVELS=6
- let downs=[],ups=[]
- function makeBloom(w,h){
-  downs.forEach(r=>r.dispose());ups.forEach(r=>r.dispose())
-  downs=[];ups=[]
+ // the bloom's levels, made once and resized with the frame (resizing a target to its own size costs nothing)
+ const downs=Array.from({length:LEVELS},()=>RT()),ups=Array.from({length:LEVELS},()=>RT())
+ function sizeBloom(w,h){
   for(let i=0;i<LEVELS;i++){
-   const s=Math.pow(2,i+1)
-   downs.push(RT());downs[i].setSize(Math.max(1,Math.ceil(w/s)),Math.max(1,Math.ceil(h/s)))
-   ups.push(RT());ups[i].setSize(Math.max(1,Math.ceil(w/s)),Math.max(1,Math.ceil(h/s)))
+   const s=Math.pow(2,i+1),x=Math.max(1,Math.ceil(w/s)),y=Math.max(1,Math.ceil(h/s))
+   downs[i].setSize(x,y);ups[i].setSize(x,y)
   }
  }
  const softA=RT(),softB=RT(),softC=RT()
+ const SOFT=[[frame,softA],[softA,softB],[softB,softC],[softC,softB]]
  function soften(){
   // a cheap blur of the whole frame: half size, quarter size, then two more passes at quarter size
-  for(const [src,dst] of [[frame,softA],[softA,softB],[softB,softC],[softC,softB]]){
+  for(const [src,dst] of SOFT){
    downMat.uniforms.tMap.value=src.texture
    downMat.uniforms.uTexel.value.set(1/src.width,1/src.height)
    pass(downMat,dst)
@@ -114,7 +113,7 @@ export function makeFilm(renderer){
  function setSize(db){
   frame.setSize(db.x,db.y)
   finalMat.uniforms.uRes.value.copy(db)
-  makeBloom(db.x,db.y)
+  sizeBloom(db.x,db.y)
   softA.setSize(Math.ceil(db.x/2),Math.ceil(db.y/2));softB.setSize(Math.ceil(db.x/4),Math.ceil(db.y/4));softC.setSize(Math.ceil(db.x/4),Math.ceil(db.y/4))
  }
  // the camera's near and far planes, for reading distances from the depth
