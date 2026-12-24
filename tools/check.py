@@ -162,6 +162,7 @@ REQUIRED_IDS = {
                       'autograph switchView finish signoff'.split(),
     'cards.html': 'title body from colors save share install'.split(),
     'lampiony.html': 'stage still posy words loading hint back replay open near reading garden sheetSlot memory autograph again desk switchView finish'.split(),
+    'galaktyka.html': 'stage still hint star words again broken loading'.split(),
 }
 
 
