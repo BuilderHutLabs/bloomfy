@@ -70,3 +70,38 @@ test('malformed gifts throw',()=>{
     v2([7,0,'x'.repeat(61),'','',0,0,0]),v2([7,0,'','',''])])
     assert.throws(()=>parseGift(hash),Error,hash)
 })
+
+// Golden v9 lantern links, made the way the creator makes them (lanternURL in gift.js: v9Prefix around the v2/v3
+// gift, a v8 photo prefix when the letter has a photo). Once main publishes v9 these must keep opening as they do.
+test('golden v9 links open with exactly the gift they were sent with',()=>{
+  const read=hash=>{const link=parseV9(hash),gift=parseGift(link.rest);return {link,gift}}
+  const empty=['','','']
+  const cases={
+    v9_letter:{link:{gift:0,color:0,wrap:0,ribbon:0,scene:0,words:''},size:7,
+      text:['Kochany Tomku,','Wypuszczam ten lampion dla Ciebie. Wróci z moim listem.','Twoja Ola'],settings:[2,1,0],version:null,position:null},
+    v9_bouquet:{link:{gift:1,color:4,wrap:2,ribbon:3,scene:0,words:''},size:12,text:empty,settings:[0,0,0],version:null,position:null},
+    v9_both:{link:{gift:2,color:5,wrap:1,ribbon:2,scene:0,words:''},size:3,
+      text:['Kochana Mamo,','Na święta róże i list.','Ola'],settings:[1,0,1],version:null,position:null},
+    v9_both_photo:{link:{gift:2,color:0,wrap:3,ribbon:4,scene:0,words:''},size:7,
+      text:['Kochana Aniu,','Te róże są za wszystkie nasze niedzielne kawy.','Z miłością, Ola'],settings:[1,0,1],version:'v3',position:{align:1,height:70}},
+    v9_words:{link:{gift:3,color:0,wrap:0,ribbon:0,scene:0,words:'Wesołych Świąt, Mamo 🎄'},size:7,text:empty,settings:[0,0,0],version:null,position:null},
+  }
+  for(const [name,want] of Object.entries(cases)){
+    assert.ok(links[name],name+' is in links.json')
+    const {link,gift}=read(links[name])
+    const {rest,...prefix}=link
+    assert.deepEqual(prefix,want.link,name)
+    assert.equal(gift.size,want.size,name)
+    assert.deepEqual(gift.text,want.text,name)
+    assert.deepEqual(gift.settings,want.settings,name)
+    assert.equal(gift.legacy,false,name)
+    assert.equal(gift.version,want.version,name)
+    assert.deepEqual(gift.position,want.position,name)
+    assert.equal(gift.letter,null,name)
+    assert.equal(gift.evening,0,name)
+  }
+  // the photo letter carries the creator's own attachments (signature, initials, photo), untouched
+  assert.equal(read(links.v9_both_photo).gift.attachments,links.v3_extras.split('.').slice(2).join('.'))
+  // the inner v2 keeps only the fallback rose colour (0-2); the bouquet's own colour is the prefix's
+  assert.deepEqual([read(links.v9_bouquet).gift.color,read(links.v9_both).gift.color],[1,1])
+})
