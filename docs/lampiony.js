@@ -110,16 +110,18 @@ function failed(err){
  loading.classList.remove('gone');loading.hidden=false
 }
 
-// Without WebGL there is no scene: the lanterns' still fills the screen, softened, and the gift is there at once.
+// Without WebGL there is no scene: a frame of it fills the screen, and the gift is there at once, under its lantern.
 // The letter opens in the same dialog as in the scene ("Przeczytaj list" opens it again once it is put down), the
-// bouquet is its 2D portrait (as on dlaciebie.html without WebGL), and words are written over the still in Caveat.
+// bouquet is its 2D portrait (as on dlaciebie.html without WebGL), and words are written there in Caveat.
 function stillLife(story,letterReady){
  const $=id=>document.getElementById(id)
  story.still=true
  $('again')?.remove()       // nothing to watch again (also when the scene gave up before its first frame)
  $('stage').hidden=true;$('loading').hidden=true
  const box=$('still')
- box.querySelector('img').src='lanterns.webp'
+ // set only here, so the scene never loads them
+ box.querySelector('source').srcset='still-landscape.webp'
+ box.querySelector('img').src='still-portrait.webp'
  box.hidden=false
  const {gift,recipe}=story
  const say=text=>{$('hint').textContent=text;$('hint').style.opacity=text?'.8':'0'}

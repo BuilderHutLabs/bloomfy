@@ -215,6 +215,8 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy,open}){
  for(const m of petals)m.roughness=.6
  sheenFromPetals(heads,petals)
  for(const m of builder.materials.paper){m.color.multiplyScalar(POSY_LIGHT.paper);m.roughness=.92}
+ // the paper's thin gold edge, matt here: polished, it mirrors the lantern so brightly that it blooms like neon
+ builder.materials.gold.roughness=.8;builder.materials.gold.metalness=.1
  const model=builder.group
  model.scale.setScalar(POSY_SCALE)
  model.position.set(0,3.2*POSY_SCALE,0)
