@@ -161,7 +161,7 @@ REQUIRED_IDS = {
     'dlaciebie.html': 'desk stage petals reset hint envelope gift full reading garden sheetSlot memory '
                       'autograph switchView finish signoff'.split(),
     'cards.html': 'title body from colors save share install'.split(),
-    'lampiony.html': 'stage still posy words loading hint back replay open reading garden sheetSlot memory autograph again'.split(),
+    'lampiony.html': 'stage still posy words loading hint back replay open near reading garden sheetSlot memory autograph again desk switchView finish'.split(),
 }
 
 
