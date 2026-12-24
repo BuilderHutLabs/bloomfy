@@ -5,7 +5,8 @@ import {greenery} from './greenery.js'
 // The bouquet as one group: roses, greenery, paper and ribbon. Scenes hang
 // `group` wherever they need it. `heads` is the loaded heads.glb scene and
 // `translucent(material,rose,gypsophila)` is the caller's backlight shader.
-export function createBouquetBuilder({T,heads,anisotropy,translucent}){
+// `makeCanvas()` draws the paper and satin weave textures; it defaults to the DOM.
+export function createBouquetBuilder({T,heads,anisotropy,translucent,makeCanvas=()=>document.createElement('canvas')}){
  const {sin,cos,PI}=Math, tau=2*PI,V=(...a)=>new T.Vector3(...a)
  const group=new T.Group()
  const material=(color,roughness=.65,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
@@ -75,7 +76,7 @@ export function createBouquetBuilder({T,heads,anisotropy,translucent}){
  // A tile of fine fibres in paper, or closely spaced threads in satin.
  // Using a colour map keeps the weave in exported GLBs as well.
  function weave(silk){
-  const tile=document.createElement('canvas')
+  const tile=makeCanvas()
   tile.width=tile.height=256
   const ctx=tile.getContext('2d')
   let seed=185
