@@ -6,8 +6,13 @@ import {readGift,writeLetter,finishWriting} from './reading.js'
 import {extras,bindExtras} from './extras.js'
 import {icon} from './icons.js'
 import {photoPrefix,DEFAULT_LETTER,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
+import {GIFT,WORDS_MAX,v9Prefix} from './lanternlink.js'
+import {lanternSteps,nearestStep,skipStep,cleanWords} from './lanternsteps.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
+// bukiet.html?lampiony: the creator of a lantern gift (lampiony.html). Its first step "Lampion" picks what the lantern
+// brings (GIFT) and its words; only the steps that gift needs are shown, and the link is a v9 link.
+const lanterns=!recipient&&new URLSearchParams(location.search).has('lampiony')
 const fields=['to','message','from'].map((id,i)=>recipient?{maxLength:[60,500,50][i],value:''}:$('#'+id))
 const sizes=[3,7,12]
 let size=7,color=0,evening=0,wrap=0,ribbon=0,scene
@@ -84,11 +89,12 @@ function bindOccasions(){
      color=c
      wrap=[1,3,1,2,0][index]
      ribbon=c
-     evening=light
+     // the lantern page has no candlelit scene
+     evening=lanterns?0:light
      settings=style.slice()
      update()
      refresh()
-     $('#occasionInfo').textContent='Zestaw „'+name+'” wczytany. Treść zmienisz w kroku „List”.'
+     $('#occasionInfo').textContent='Zestaw „'+name+'” wczytany.'+(lanterns&&!lanternHas('letter')?'':' Treść zmienisz w kroku „List”.')
    }
  })
 }
@@ -166,7 +172,7 @@ function bindLetterOptions(){
  let drag=null
  stage.addEventListener('pointerdown',e=>{
    const shown=normalizeLetter(letter,evening)
-   if(!(shown.mode===1||shown.mode===3)||!scene?.letterAt?.(e.clientX,e.clientY))return
+   if(lanterns||!(shown.mode===1||shown.mode===3)||!scene?.letterAt?.(e.clientX,e.clientY))return
    e.stopPropagation()
    e.preventDefault()
    drag={x:e.clientX,angle:letter.angle,id:e.pointerId}
@@ -182,33 +188,149 @@ function bindLetterOptions(){
  stage.addEventListener('pointerup',end)
  stage.addEventListener('pointercancel',end)
 }
-const order=['flowers','letter','preview']
+const order=()=>lanterns?lanternSteps(lantern.gift):['flowers','letter','preview']
 let reached=0
 function markSteps(step){
- const index=order.indexOf(step)
+ const steps=order()
+ const index=steps.indexOf(step)
  if(index<0)return
  reached=Math.max(reached,index)
- document.querySelectorAll('.stepper li').forEach((li,i)=>{
+ document.querySelectorAll('.stepper li').forEach(li=>{
+   const button=li.querySelector('button'),i=steps.indexOf(button.dataset.nav)
+   // in the lantern mode the steps the gift does not need are hidden, and the rest numbered 1, 2, 3…
+   li.hidden=i<0
+   if(i<0)return
+   if(lanterns)li.querySelector('b').textContent=i+1
    if(i===index)li.setAttribute('aria-current','step')
    else li.removeAttribute('aria-current')
    li.classList.toggle('done',i<index)
-   li.querySelector('button').disabled=i>reached
+   button.disabled=i>reached||lanterns&&i>0&&!lanternReady()
  })
+}
+// ---------- the lantern mode ----------
+// gift: GIFT.*, words: as typed (cleanWords() is what travels); both, and the step, outlive a reload of the tab.
+const SAVED='bloomfy-lampion'
+let lantern={gift:GIFT.BOTH,words:'',step:'lantern'}
+if(lanterns)try{
+ const saved=JSON.parse(sessionStorage.getItem(SAVED))
+ if([0,1,2,3].includes(saved?.gift))lantern={gift:saved.gift,words:String(saved.words||''),step:saved.step}
+}catch{}
+function saveLantern(){
+ try{sessionStorage.setItem(SAVED,JSON.stringify(lantern))}catch{}
+}
+const lanternHas=step=>lanternSteps(lantern.gift).includes(step)
+// the words gift needs words; whitespace alone is none
+const lanternReady=()=>lantern.gift!==GIFT.WORDS||!!cleanWords(lantern.words)
+const giftNames=['List','Bukiet','Bukiet i list','Napis']
+const giftInfo=['Lampion przyniesie list w kopercie.','Lampion przyniesie Twój bukiet. Odbiorca obejrzy go z bliska.',
+ 'Lampion przyniesie Twój bukiet i list.','Lampion przyniesie Twoje słowa, napisane na nim odręcznie.']
+// labels of the buttons that move between the steps, by the step they lead to
+const backLabels={lantern:'Lampion',flowers:'Bukiet',letter:'Edytuj list'}
+const nextLabels={flowers:'Dalej: wybierz róże',letter:'Dalej: napisz list'}
+function relabel(button,text){
+ const node=[...button.childNodes].find(n=>n.nodeType===3)
+ if(node)node.data=text
+}
+const notice=$('#preview .notice p')
+const noticeText=notice?.textContent
+function refreshLantern(){
+ const gift=lantern.gift
+ document.querySelectorAll('#lanternGift button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===gift)))
+ $('#lanternInfo').textContent=giftInfo[gift]
+ $('#wordsField').hidden=gift!==GIFT.WORDS
+ const words=cleanWords(lantern.words)
+ $('#wordsCount').textContent=[...lantern.words].length+' / '+WORDS_MAX
+ // the words in the lantern's handwriting (Caveat); the lantern breaks them into lines to fit its band
+ const look=$('#wordsLook')
+ look.textContent=words
+ look.hidden=!words
+ $('#lantern [data-go]').disabled=!lanternReady()
+ const step=document.body.dataset.step
+ for(const section of document.querySelectorAll('.panel section')){
+   const id=section.id
+   for(const button of section.querySelectorAll(':scope>[data-go]')){
+     const to=skipStep(gift,id,button.dataset.go)
+     relabel(button,button.classList.contains('link--back')?backLabels[to]:
+       to==='preview'?(id==='letter'?'Dalej: zaklej kopertę':'Dalej: wyślij lampion'):nextLabels[to])
+   }
+ }
+ // without a letter there is nothing to read, and without a bouquet nothing of the scene to keep
+ $('#preview [data-open]').hidden=!lanternHas('letter')
+ $('[data-keep]').hidden=!lanternHas('flowers')
+ if(notice)notice.textContent=lanternHas('letter')?noticeText:'Prezent jest zapisany tylko w linku. Nie trzymamy go na serwerze, więc wyślij go tylko adresatowi.'
+ markSteps(step)
+}
+function chooseGift(gift){
+ if(gift===lantern.gift)return
+ lantern={...lantern,gift}
+ // the letter goes with the gift; it lies by the bouquet in the preview, as under the lantern
+ letter={...DEFAULT_LETTER,mode:lanternHas('letter')?DEFAULT_LETTER.mode:0}
+ // a new gift is walked through again from here
+ reached=0
+ $('#occasionInfo').textContent=lanternHas('letter')?'Bukiet i list do własnej edycji':'Bukiet do własnej edycji'
+ saveLantern()
+ refreshLantern()
+ placeLetter()
+ showStill(document.body.dataset.step)
+}
+// The lantern step, and sending a gift without a bouquet, show a still of the lantern with that gift.
+function showStill(step){
+ // only the creator in the lantern mode has the still (dlaciebie.html has none)
+ if(!lanterns)return false
+ const still=step==='lantern'||step==='preview'&&!lanternHas('flowers')
+ const image=$('#lanternStill')
+ if(still)image.src='./lantern-'+lantern.gift+'.webp'
+ image.hidden=!still
+ if(still)document.body.dataset.still=''
+ else delete document.body.dataset.still
+ return still
+}
+function bindLantern(){
+ document.title='Bloomfy — lampion z prezentem'
+ // the lantern page has no scene of its own (no candle), no letter place and no way to open it, and the lantern
+ // gift says itself whether a letter comes
+ $('#scenes').closest('fieldset').hidden=true
+ $('#withLetter').closest('.switch-row').hidden=true
+ document.querySelectorAll('#tabLook .letter-only').forEach(f=>f.hidden=true)
+ $('#flowers .link--back').hidden=false
+ $('#occasionInfo').textContent=lanternHas('letter')?'Bukiet i list do własnej edycji':'Bukiet do własnej edycji'
+ document.querySelectorAll('#lanternGift button').forEach((b,i)=>b.onclick=()=>chooseGift(i))
+ const input=$('#lanternWords')
+ // maxlength counts UTF-16 units: room for WORDS_MAX emoji, and the limit itself is kept in characters below
+ input.maxLength=2*WORDS_MAX
+ input.value=lantern.words
+ input.oninput=()=>{
+   const chars=[...input.value]
+   if(chars.length>WORDS_MAX)input.value=chars.slice(0,WORDS_MAX).join('')
+   lantern={...lantern,words:input.value}
+   saveLantern()
+   refreshLantern()
+ }
+ letter={...DEFAULT_LETTER,mode:lanternHas('letter')?DEFAULT_LETTER.mode:0}
+ refreshLantern()
 }
 function show(step){
  document.body.dataset.paper=settings[0]
  document.body.dataset.step=step
+ if(lanterns){
+   lantern={...lantern,step}
+   saveLantern()
+   refreshLantern()
+ }
  markSteps(step)
  if(step==='letter')refresh()
  for(const section of document.querySelectorAll('section'))section.hidden=section.id!==step
  if(!recipient){
-   if(step==='preview')$('#summary').textContent=size+' '+(size===3?'róże':'róż')+' · '+roseNames[color]+(evening?' · Przy świecy':'')
+   const roses=size+' '+(size===3?'róże':'róż')+' · '+roseNames[color]
+   if(step==='preview')$('#summary').textContent=!lanterns?roses+(evening?' · Przy świecy':''):
+     'Lampion · '+(lantern.gift===GIFT.WORDS?'Napis „'+cleanWords(lantern.words)+'”':giftNames[lantern.gift]+(lanternHas('flowers')?' · '+roses:''))
    $('#url').hidden=true
    $('[role=status]').textContent=''
  }
  window.scrollTo(0,0)
  cancelPresentation()
- if(step==='preview'||step==='gift')present()
+ const still=showStill(step)
+ if((step==='preview'||step==='gift')&&!still)present()
 }
 async function loadGift(){
  if(!recipient)return true
@@ -235,7 +357,12 @@ const dialog=$('#reading')
 const garden=$('#garden')
 function frameBouquet(){
  const canvas=document.createElement('canvas')
- if(scene?.backdrop){
+ // a lantern gift without a bouquet is read over its lantern, as on lampiony.html
+ if(lanterns&&!lanternHas('flowers')){
+   const image=new Image()
+   image.src='./lantern-'+lantern.gift+'.webp'
+   garden.replaceChildren(image)
+ }else if(scene?.backdrop){
    scene.backdrop(canvas)
    garden.replaceChildren(canvas)
  }else{
@@ -427,6 +554,11 @@ for(const button of document.querySelectorAll('[data-open]'))button.onclick=open
  })
 }
 function go(step){
+ if(lanterns){
+   // the words gift goes no further without words; a step the gift does not need is passed by
+   if(step!=='lantern'&&!lanternReady())return
+   step=skipStep(lantern.gift,document.body.dataset.step,step)
+ }
  if(step==='preview'){
    if($('#letter [data-go=preview]')?.disabled)return
    fields.forEach((field,i)=>field.value=values()[i])
@@ -435,7 +567,31 @@ function go(step){
 }
 for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>go(button.dataset.go)
 for(const button of document.querySelectorAll('[data-nav]'))button.onclick=()=>go(button.dataset.nav)
+// A reload lands on the step it left, or the nearest earlier one this gift has (the lantern, while words are missing).
+if(lanterns){
+ bindLantern()
+ const step=lanternReady()?nearestStep(lantern.gift,lantern.step):'lantern'
+ reached=order().indexOf(step)
+ show(step)
+}
+// The lantern gift: the v9 prefix (gift, rose colour, paper, ribbon, scene, words) around the same v2/v3/v4 gift
+// (and v8 photo) as below, never in v5/v6/v7: the lantern page has no scene, candle or letter place to set. The rose
+// count and fallback tone always travel in the v2; without a letter its text is empty and nothing is attached.
+function lanternURL(){
+ const withLetter=lanternHas('letter')
+ const text=withLetter?values():['','','']
+ const bytes=new TextEncoder().encode(JSON.stringify([size,fallbackTone(),...text,...settings]))
+ const attachments=withLetter?extras.serialize():''
+ const payload=btoa(String.fromCharCode(...bytes))
+ let gift=attachments?extras.version+'.'+payload+'.'+attachments:'v2.'+payload
+ if(withLetter&&extras.photo)gift=photoPrefix(extras.position)+gift
+ const words=lantern.gift===GIFT.WORDS?cleanWords(lantern.words):''
+ const url=new URL('./lampiony.html',location.href)
+ url.hash=v9Prefix({gift:lantern.gift,color,wrap,ribbon,scene:0},words)+gift
+ return url
+}
 function giftURL(){
+ if(lanterns)return lanternURL()
  const shown=normalizeLetter(letter,evening)
  // Without a letter only the signature travels.
  const text=shown.mode?values():['','',values()[2]]
@@ -482,7 +638,7 @@ async function copyLink(){
 async function shareGift(){
  if(!navigator.share)return copyLink()
  try{
-   await navigator.share({title:'Kwiaty dla Ciebie',url:giftURL().href})
+   await navigator.share({title:lanterns?'Lampion dla Ciebie':'Kwiaty dla Ciebie',url:giftURL().href})
  }catch(error){
    if(error?.name!=='AbortError')await copyLink()
  }

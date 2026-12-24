@@ -67,3 +67,9 @@ test('the inline head redirects behave like giftPage',()=>{
   }
   assert.equal(codes[0],codes[1])
 })
+test('v9Prefix refuses a field outside its range',()=>{
+  const ok={gift:0,color:0,wrap:0,ribbon:0,scene:0}
+  for(const [field,bad] of [['gift',4],['gift',-1],['color',6],['wrap',4],['ribbon',5],['scene',1],['color',1.5],['gift',undefined],['color','1']])
+    assert.throws(()=>v9Prefix({...ok,[field]:bad},''),Error,field+'='+bad)
+  assert.equal(v9Prefix({gift:3,color:5,wrap:3,ribbon:4,scene:0},''),'v9.35340..')
+})

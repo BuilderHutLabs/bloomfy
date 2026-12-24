@@ -15,7 +15,11 @@ const dec=s=>{
   return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))
 }
 
+// each field's highest value; a field outside its range would make a link parseV9 refuses
+const MAX={gift:3,color:5,wrap:3,ribbon:4,scene:0}
 export function v9Prefix({gift,color,wrap,ribbon,scene},words){
+  for(const [field,n] of Object.entries({gift,color,wrap,ribbon,scene}))
+    if(!Number.isInteger(n)||n<0||n>MAX[field])throw new Error('bad v9 '+field)
   const text=words||''
   if([...text].length>WORDS_MAX)throw new Error('words too long')
   return `v9.${gift}${color}${wrap}${ribbon}${scene}.${enc(text)}.`
