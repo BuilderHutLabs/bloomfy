@@ -161,20 +161,26 @@ Płasko w `docs/`, z przedrostkiem `gx-`:
 
 | Plik | Co robi |
 |---|---|
-| `galaktyka.html`, `galaktyka.js` | strona odbiorcy: przebieg, kamera, dotyk |
+| `galaktyka.html`, `galaktyka.js`, `galaktyka.css` | strona odbiorcy: link, teksty, tryby zapasowe |
+| `gx-flight.js`, `gx-touch.js`, `gx-film.js` | przebieg, kamera, dotyk, obraz filmowy |
 | `gx-look.js` | wszystkie różnice między stylami: kolory, liczby, tempo |
 | `gx-shared.js`, `gx-sky.js`, `gx-nebula.js`, `gx-meadow.js` | wspólny lot |
 | `gx-glass.js` | finał Szkło |
 | `gx-rose.js`, `gx-words.js` | finał Róża |
 | `gx-sky.webp`, `gx-galaxy.webp`, `gx-clouds.webp` | upieczone obrazy, razem ok. 115 KB |
 | `galaktyka-kreator.html`, `galaktyka-kreator.js` | kreator |
-| `galaxylink.js` | link v10 |
+| `galaxylink.js`, `wordscode.js` | link v10, kodowanie słów |
+| `send.js` | wysyłanie i kopiowanie, wspólne z kreatorem bukietu |
 | kadry stylów i kafelka | WebP: kreator, tryb bez WebGL, ekran startowy |
 
 - Ładuje się tylko finał wybranego stylu.
 - `three.js`, `core.js`, `lamp-film.js` i `lamp-shared.js` już są w `docs/`.
-- **`lamp-film.js`** ma w Szkle inne ziarno, nasycenie i cienie. Różnice wchodzą jako
-  opcjonalne ustawienia, których brak daje dokładnie dzisiejszy obraz Lampionów.
+- **`lamp-film.js` zostaje bez zmian.** Szkło ma inne ziarno, nasycenie i cienie; nakłada je
+  nowy `gx-film.js`, więc obraz Lampionów nie może się zmienić.
+- **Stara pamięć podręczna** (ustalone przy planowaniu): kto otwierał już Bloomfy, przy
+  pierwszym wejściu w link v10 dostaje stare wspólne pliki od starego Service Workera.
+  Dlatego strony Galaktyki korzystają tylko z plików nowych albo niezmienionych. Ich style są
+  w `galaktyka.css`, a wspólne kodowanie słów w `wordscode.js`.
 - Narzędzie do pieczenia obrazów nieba trafia do `tools/galaktyka/`. Parametry
   diagnostyczne szkicu (`t`, `open`, `freeze`) zostają jako ukryte.
 
@@ -183,7 +189,7 @@ Płasko w `docs/`, z przedrostkiem `gx-`:
 - **Telefony odniesienia:** iPhone 11 i Android ze średniej półki z 2021 r. Gdy klatek
   jest stale mniej niż 30/s, spada rozdzielczość, jak w szkicu.
 - **Bez WebGL albo po jego utracie:** kadr gotowego kwiatu i słowa nadawcy jako tekst.
-- **`prefers-reduced-motion`:** od razu gotowy kwiat i słowa, bez lotu.
+- **`prefers-reduced-motion`:** od razu ten sam kadr gotowego kwiatu i słowa, bez lotu.
 - **Karta w tle:** animacja czeka, zamiast przeskoczyć dalej.
 - **Bez sieci:** nowe pliki są na liście SW, `cacheName` podbity.
 
@@ -193,7 +199,8 @@ Płasko w `docs/`, z przedrostkiem `gx-`:
   strony, kafelek i przekierowanie; test `giftPage` obejmuje v10.
 - **Kadry obu stylów** obok kadrów ze szkiców: polana, lot, dolot, każdy etap finału,
   w pionie i w poziomie.
-- **Kadry Lampionów** przed zmianą `lamp-film.js` i po niej, bez różnic poza ziarnem.
+- **Pliki Lampionów** (`lamp-*.js`) bez żadnej zmiany.
+- **Pierwsze wejście ze starą pamięcią podręczną** działa dla obu stylów.
 - **Przejście całości** w Chrome: kreator → link → odbiorca, dla obu stylów, ze słowami,
   bez słów i z 40 znakami, na ekranie o szerokości 320 px i większych.
 - **Prawdziwe telefony** (iPhone i Android) przed publikacją. Szkice sprawdzano tylko
