@@ -3,6 +3,8 @@ import * as T from './three.js'
 import {V,U,N3,points,instanced,rand,rnd,gauss,smooth,clamp} from './gx-shared.js'
 
 const PETALS=54
+// ?blank: the rose makes room for the words, but they are not written (for gx-still-1*.webp)
+const BLANK=new URLSearchParams(location.search).has('blank')
 function makeRose(scene,place){
  const frame=new T.Group();frame.position.copy(place);scene.add(frame)
  const rose=new T.Group();rose.rotation.set(.95,0,.12);frame.add(rose)
@@ -137,6 +139,6 @@ export async function makeEnding({scene,camera,starAt,endLook,words}){
    if(!dust)return
    // the words stand under the rose, as wide as the screen comfortably allows
    const half=Math.tan(camera.fov*Math.PI/360)*8,scale=Math.min(1.15,half*camera.aspect*1.72/dust.width)
-   dust.update(since-wordsAt,0,-1.72-dust.height*scale*.5,scale)
+   dust.update(BLANK?-1:since-wordsAt,0,-1.72-dust.height*scale*.5,scale)
   }}
 }

@@ -9,18 +9,18 @@ body.gx--rose{background:#03040a;color:#fff6ea}
 .gx :is(#hint,#words,#broken){position:fixed;left:28px;right:28px;margin:0 auto;text-align:center;pointer-events:none}
 .gx #hint{bottom:calc(74px + env(safe-area-inset-bottom));font:italic 400 17px var(--serif);text-shadow:0 1px 10px #000;opacity:0;transition:opacity 1.4s}
 .gx #hint.on{opacity:.85}
-.gx #broken{top:50%;translate:0 -50%;max-width:22em;font:400 17px/1.5 var(--sans)}
+.gx #broken{top:50%;text-wrap:balance;translate:0 -50%;max-width:22em;font:400 17px/1.5 var(--sans)}
 .gx #loading{position:fixed;inset:0;display:grid;place-items:center;background:#020305;transition:opacity 1.2s;pointer-events:none}
 .gx #loading p{margin:0;font:italic 400 17px var(--serif)}
 .gx #loading.gone{opacity:0}
 .gx--rose #loading{background:radial-gradient(circle at 50% 60%,#141a38,#03040a 70%);transition-duration:1.8s}
 /* the words: plain type under the glass; the rose's are drawn by its stardust, so here they are only for reading aloud */
-.gx--glass #words{top:68vh;max-width:22em;font:400 clamp(19px,2.6vh,26px)/1.35 var(--sans);letter-spacing:.005em;text-wrap:balance;text-shadow:0 0 18px #020305cc;opacity:0;transition:opacity 1.6s ease-out}
+.gx--glass #words{top:68%;max-width:22em;font:400 clamp(19px,2.6vh,26px)/1.35 var(--sans);letter-spacing:.005em;text-wrap:balance;text-shadow:0 0 18px #020305cc;opacity:0;transition:opacity 1.6s ease-out}
 .gx--glass #words.on{opacity:1}
 .gx--rose #words:not(.still){width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.gx--rose #words.still{top:66vh;max-width:12em;font:700 clamp(30px,5.4vh,52px)/.95 Caveat,cursive;text-wrap:balance;text-shadow:0 0 18px #ff8a7a99,0 0 44px #c0305066}
+.gx--rose #words.still{top:55%;max-width:12em;font:700 clamp(30px,5.4vh,52px)/.95 Caveat,cursive;text-wrap:balance;text-shadow:0 0 18px #ff8a7a99,0 0 44px #c0305066}
 .gx :is(#star,#again){position:fixed;left:50%;translate:-50% 0;min-height:44px;padding:0 20px;white-space:nowrap}
-.gx--glass #star{top:calc(53vh - 12px);font:400 15px var(--sans);opacity:.8}
+.gx--glass #star{top:calc(53% - 12px);font:400 15px var(--sans);opacity:.8}
 .gx--glass #again{bottom:calc(20px + env(safe-area-inset-bottom));color:#eef1f5a6;font:400 14px var(--sans)}
 .gx--glass #again:hover{color:#eef1f5}
 .gx--rose #star{bottom:calc(64px + env(safe-area-inset-bottom));font:italic 400 17px var(--serif);text-shadow:0 1px 10px #000;opacity:.85}
