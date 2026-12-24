@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v60'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v60'")
+    if "cacheName='bloomfy-v61'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v61'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -81,7 +81,7 @@ def check_still_tile(page):
 
 
 START_TEXT = [
-    "/^#v[1-7]\\./.test(location.hash)",
+    "/^#v[1-8]\\./.test(h)?'dlaciebie.html':/^#v9\\./.test(h)?'lampiony.html':''",
     'href="bukiet.html"', 'href="cards.html"', 'href="cards.html#zaproszenie"',
     'Co chcesz komuś', '<em>wysłać?</em>',
     'Zawsze z listem pisanym odręcznie. Wysyłasz linkiem, bez konta.',
@@ -135,7 +135,7 @@ def check_no_external_urls():
             fail(f'{path.name}: external URL {m.group(0)}')
 
 
-BRAND_FILES = ['bloomfy.css', 'icons.js', 'inkphoto.js', 'letter3d.js', 'letterplace.js', 'logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
+BRAND_FILES = ['bloomfy.css', 'icons.js', 'inkphoto.js', 'letter3d.js', 'lanternlink.js', 'letterplace.js', 'logo.svg', 'favicon.svg', 'fraunces.woff2', 'fraunces-italic.woff2', 'inter.woff2',
                'ofl-fraunces.txt', 'ofl-inter.txt', 'maskable-512.png']
 
 
@@ -178,7 +178,8 @@ def main():
     check_absent('bukiet.html', 'class="primary" data-open')
     check_absent('bukiet.html', 'gift.css')
     check_no_glyph_icons('bukiet.html')
-    check_contains('bukiet.html', "/^#v[1-7]\\./.test(location.hash)")
+    check_contains('bukiet.html', "/^#v[1-8]\\./.test(h)?'dlaciebie.html':/^#v9\\./.test(h)?'lampiony.html':''")
+    check_contains('start.js', "import {giftPage} from './lanternlink.js'")
     check_contains('bukiet.html', 'href="bukiet.html" aria-current="page">Bukiety 3D')
     check_contains('cards.html', '<a href="bukiet.html">Bukiety 3D</a>')
     check_start()
