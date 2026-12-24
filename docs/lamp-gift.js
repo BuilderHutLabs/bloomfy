@@ -7,47 +7,16 @@ import * as T from './three.js'
 import {GLTFLoader} from './loader.js'
 import {createBouquetBuilder} from './bouquetbuild.js'
 import {bouquetRadius} from './arrangement.js'
-import {GIFT,fitWords} from './lanternlink.js'
+import {GIFT,paintWords} from './lanternlink.js'
 import {ease,petalU} from './lamp-shared.js'
 
-// The sender's words in the handwriting Bloomfy uses for letters, white on a 512x384 canvas, with a flourish
-// under them; the lantern's shader turns them into brown ink on each of its flat sides (lamp-swarm.js).
-// fitWords gives two lines; a long text may also go on three, whichever lets the letters be bigger, so they can be
-// read on a phone. Each layout's size is measured: the widest line fills the side, and the lines fit its height.
-// Caveat must already be loaded (the story's start waits for it).
-const WORDS_W=480,WORDS_H=330,WORDS_MAX_PX=172
+// The sender's words, white on a 512x384 canvas, as paintWords (lanternlink.js) writes them (the creator's still
+// writes them the same way); the lantern's shader turns them into brown ink on each of its flat sides
+// (lamp-swarm.js). Caveat must already be loaded (the story's start waits for it).
 export function wordsTexture(text){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=384
- const c=canvas.getContext('2d'),{lines:two,size}=fitWords(text)
- const sized=lines=>{
-  c.font=`700 ${size}px Caveat, cursive`
-  const widest=Math.max(1,...lines.map(l=>c.measureText(l).width))
-  return {lines,px:Math.floor(Math.min(WORDS_MAX_PX,size*WORDS_W/widest,WORDS_H/((lines.length-1)*.85+.95)))}
- }
- let best=sized(two)
- const three=threeLines(text)
- if(three){const alt=sized(three);if(alt.px>best.px)best=alt}
- const {lines,px}=best
- c.fillStyle=c.strokeStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.lineJoin=c.lineCap='round'
- c.lineWidth=9
- c.font=`700 ${px}px Caveat, cursive`
- const step=px*.85,top=178-(lines.length-1)*step/2
- lines.forEach((line,i)=>{c.strokeText(line,256,top+i*step);c.fillText(line,256,top+i*step)})
- const fy=Math.min(368,top+(lines.length-1)*step+px*.5+22)
- c.beginPath();c.moveTo(150,fy);c.bezierCurveTo(220,fy-20,300,fy+22,362,fy-8);c.stroke()
+ paintWords(canvas.getContext('2d'),text)
  return new T.CanvasTexture(canvas)
-}
-// the words on three lines broken at spaces, the longest line as short as it can be (null for fewer than 3 words)
-function threeLines(text){
- const w=String(text||'').trim().split(/\s+/).filter(Boolean),len=l=>[...l].length
- if(w.length<3)return null
- let best=null
- for(let i=1;i<w.length-1;i++)for(let j=i+1;j<w.length;j++){
-  const lines=[w.slice(0,i).join(' '),w.slice(i,j).join(' '),w.slice(j).join(' ')]
-  const longest=Math.max(...lines.map(len))
-  if(!best||longest<best.longest)best={longest,lines}
- }
- return best.lines
 }
 
 // the envelope: laid paper with fibres, a thin gold border, a shaded flap and a wax seal with an embossed heart

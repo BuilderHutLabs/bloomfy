@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {GIFT,WORDS_MAX,v9Prefix,parseV9,fitWords,giftPage} from '../docs/lanternlink.js'
+import {GIFT,WORDS_MAX,v9Prefix,parseV9,fitWords,giftPage,wordsLayout} from '../docs/lanternlink.js'
 
 test('v9Prefix round-trips every gift and rose colour through parseV9',()=>{
   for(const gift of [0,1,2,3])for(const color of [0,5]){
@@ -72,4 +72,41 @@ test('v9Prefix refuses a field outside its range',()=>{
   for(const [field,bad] of [['gift',4],['gift',-1],['color',6],['wrap',4],['ribbon',5],['scene',1],['color',1.5],['gift',undefined],['color','1']])
     assert.throws(()=>v9Prefix({...ok,[field]:bad},''),Error,field+'='+bad)
   assert.equal(v9Prefix({gift:3,color:5,wrap:3,ribbon:4,scene:0},''),'v9.35340..')
+})
+
+// wordsLayout is how the words are written on a 512x384 canvas: on the recipient's lantern (wordsTexture in
+// lamp-gift.js) and on the creator's still (lanternstill.js). measure(line, px) is a line's width at px; here every
+// character is half as wide as the font is high.
+const half=(line,px)=>[...line].length*px*.5
+test('wordsLayout fills the side with two lines, the widest line 480 px across',()=>{
+  const l=wordsLayout('Kocham Cię',half)
+  assert.deepEqual(l.lines,['Kocham','Cię'])
+  assert.equal(l.px,160)                       // 172 * 480 / (6 * 172 * .5)
+  assert.equal(l.step,136)
+  assert.equal(l.top,110)                      // the two lines centred on 178
+  assert.equal(l.flourish,110+136+80+22)
+})
+test('wordsLayout never writes taller than 172 px, nor taller than the side holds',()=>{
+  assert.equal(wordsLayout('Ty',half).px,172)
+  for(const text of ['💛','Kocham Cię','Wesołych Świąt, Mamo 🎄','Najukochańsza na świecie','a b c d e f g h i j k l m n']){
+    const l=wordsLayout(text,half)
+    assert.ok(Number.isInteger(l.px)&&l.px<=172,text)
+    assert.ok(Math.max(...l.lines.map(line=>half(line,l.px)))<=480,text+' fits across')
+    assert.ok((l.lines.length-1)*l.step+.95*l.px<=330+1e-9,text+' fits down')
+    assert.equal(l.lines.join(' '),text.trim().split(/\s+/).join(' '),text)
+    assert.ok(l.flourish<=368,text)
+  }
+})
+test('wordsLayout takes three lines when they let the letters be bigger',()=>{
+  const l=wordsLayout('Wesołych Świąt kochana Mamo',half)
+  assert.deepEqual(l.lines,['Wesołych','Świąt','kochana Mamo'])
+  assert.equal(l.px,80)
+  const two=fitWords('Wesołych Świąt kochana Mamo')
+  const twoPx=Math.floor(Math.min(172,two.size*480/Math.max(...two.lines.map(x=>half(x,two.size))),330/1.8))
+  assert.ok(l.px>twoPx)
+})
+// one painter for both: the creator's still must say what the lantern will say, laid out the same way
+test('the lantern and the creator\'s still write the words with the same painter',()=>{
+  for(const f of ['lamp-gift.js','lanternstill.js'])
+    assert.match(readFileSync(new URL('../docs/'+f,import.meta.url),'utf8'),/import \{[^}]*\bpaintWords\b[^}]*\} from '\.\/lanternlink\.js'/,f)
 })

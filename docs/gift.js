@@ -8,6 +8,7 @@ import {icon} from './icons.js'
 import {photoPrefix,DEFAULT_LETTER,v7Prefix,isDefaultLetter,normalizeLetter,envelopeLabel,hintFor} from './letterplace.js'
 import {GIFT,WORDS_MAX,v9Prefix} from './lanternlink.js'
 import {lanternSteps,resumeStep,skipStep,cleanWords} from './lanternsteps.js'
+import {paintStill} from './lanternstill.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 // bukiet.html?lampiony: the creator of a lantern gift (lampiony.html). Its first step "Lampion" picks what the lantern
@@ -273,13 +274,14 @@ function chooseGift(gift){
  placeLetter()
  showStill(document.body.dataset.step)
 }
-// The lantern step, and sending a gift without a bouquet, show a still of the lantern with that gift.
+// The lantern step, and sending a gift without a bouquet, show a still of the lantern with that gift; the words gift's
+// lantern has the sender's words written on it, as they will read on lampiony.html.
 function showStill(step){
  // only the creator in the lantern mode has the still (dlaciebie.html has none)
  if(!lanterns)return false
  const still=step==='lantern'||step==='preview'&&!lanternHas('flowers')
  const image=$('#lanternStill')
- if(still)image.src='./lantern-'+lantern.gift+'.webp'
+ if(still)paintStill(image,lantern.gift,cleanWords(lantern.words))
  image.hidden=!still
  if(still)document.body.dataset.still=''
  else delete document.body.dataset.still
@@ -305,6 +307,7 @@ function bindLantern(){
    lantern={...lantern,words:input.value}
    saveLantern()
    refreshLantern()
+   showStill(document.body.dataset.step)
  }
  letter={...DEFAULT_LETTER,mode:lanternHas('letter')?DEFAULT_LETTER.mode:0}
  refreshLantern()
@@ -360,7 +363,7 @@ function frameBouquet(){
  // a lantern gift without a bouquet is read over its lantern, as on lampiony.html
  if(lanterns&&!lanternHas('flowers')){
    const image=new Image()
-   image.src='./lantern-'+lantern.gift+'.webp'
+   paintStill(image,lantern.gift,cleanWords(lantern.words))
    garden.replaceChildren(image)
  }else if(scene?.backdrop){
    scene.backdrop(canvas)
