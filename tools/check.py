@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v61'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v61'")
+    if "cacheName='bloomfy-v62'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v62'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -163,6 +163,7 @@ REQUIRED_IDS = {
     'dlaciebie.html': 'desk stage petals reset hint envelope gift full reading garden sheetSlot memory '
                       'autograph switchView finish signoff'.split(),
     'cards.html': 'title body from colors save share install'.split(),
+    'lampiony.html': 'stage loading hint'.split(),
 }
 
 
@@ -199,6 +200,8 @@ def main():
     check_no_glyph_icons('dlaciebie.html')
     check_absent('cards.html', 'style.css')
     check_no_glyph_icons('cards.html')
+    check_absent('lampiony.html', 'data-light')
+    check_absent('lampiony.html', 'data-gift')
     if (DOCS / 'style.css').exists():
         fail('docs/style.css must be deleted')
     if (DOCS / 'gift.css').exists():
