@@ -1,8 +1,12 @@
 // What their lantern brings, hung from giftPivot (which swings under it like a pendulum and faces the viewer).
 // The letter is an envelope on two ribbons; it fades in as the lantern comes back and glows in its light.
+// The bouquet is the sender's own, built from the link's recipe by the bouquet page's builder and hung by two
+// ribbons; with both, a smaller envelope is tucked at a slant into the side of its paper.
 import * as T from './three.js'
+import {GLTFLoader} from './loader.js'
+import {createBouquetBuilder} from './bouquetbuild.js'
 import {GIFT} from './lanternlink.js'
-import {ease} from './lamp-shared.js'
+import {ease,petalU} from './lamp-shared.js'
 
 // the envelope: laid paper with fibres, a thin gold border, a shaded flap and a wax seal with an embossed heart
 function envelopeTexture(){
@@ -54,8 +58,24 @@ function envelopeTexture(){
  return map
 }
 
-// the envelope on its two ribbons; open() is what a tap on it does
-function hangEnvelope(pivot,open){
+// two ribbons from the lantern's rim down to what it carries; hold(l,r) moves their lower ends (pivot space)
+function hangRibbons(pivot){
+ const mat=new T.LineBasicMaterial({color:new T.Color(1.,.72,.45),transparent:true,opacity:0})
+ const geometry=new T.BufferGeometry().setFromPoints([new T.Vector3(-.14,0,0),new T.Vector3(),new T.Vector3(.14,0,0),new T.Vector3()])
+ const ribbons=new T.LineSegments(geometry,mat)
+ ribbons.renderOrder=15
+ ribbons.frustumCulled=false            // the ends move after the bounds would be measured
+ pivot.add(ribbons)
+ const pos=geometry.attributes.position
+ return {
+  hold(l,r){pos.setXYZ(1,l.x,l.y,l.z);pos.setXYZ(3,r.x,r.y,r.z);pos.needsUpdate=true},
+  fade(show){mat.opacity=show*.8},
+ }
+}
+
+// the envelope; open() is what a tap on it does. On its own it hangs from the ribbons by its gold eyelets;
+// tucked, a smaller one sits at a slant in the side of the bouquet's paper.
+function hangEnvelope(pivot,open,tucked){
  const mat=new T.ShaderMaterial({
   transparent:true,side:T.DoubleSide,depthWrite:false,
   uniforms:{tMap:{value:envelopeTexture()},uGlow:{value:0},uFade:{value:0}},
@@ -68,34 +88,124 @@ function hangEnvelope(pivot,open){
    gl_FragColor=vec4(t.rgb*light*warm,t.a*uFade);}`
  })
  const envelope=new T.Mesh(new T.PlaneGeometry(.40,.266),mat)
- envelope.position.set(0,-.62,0)
+ if(tucked){envelope.scale.setScalar(.40);envelope.position.set(.13,-.585,.10)}
+ else envelope.position.set(0,-.62,0)
+ const slant=tucked?-.42:0
  envelope.renderOrder=15
  pivot.add(envelope)
- // the ribbons run from the lantern's rim down to the gold eyelets
- const ribbonMat=new T.LineBasicMaterial({color:new T.Color(1.,.72,.45),transparent:true,opacity:0})
- const ribbons=new T.LineSegments(new T.BufferGeometry().setFromPoints([new T.Vector3(-.14,0,0),new T.Vector3(-.152,-.497,0),new T.Vector3(.14,0,0),new T.Vector3(.152,-.497,0)]),ribbonMat)
- ribbons.renderOrder=15
- pivot.add(ribbons)
  return {
   target:{kind:'envelope',object:envelope,open},
-  update(t,since,ignite){
-   const show=ease((since-1)/3)          // nothing until the lantern is called back, then it fades in
+  update(t,show,ignite){
    mat.uniforms.uFade.value=show;mat.uniforms.uGlow.value=ignite
-   ribbonMat.opacity=show*.8
-   envelope.rotation.z=Math.sin(t*1.1)*.025
+   envelope.rotation.z=slant+Math.sin(t*1.1)*.025
   },
  }
 }
 
-// options: {gift, words, recipe, openLetter}. GIFT.LETTER and GIFT.BOTH hang the envelope, whose tap calls
-// openLetter(); the bouquet (recipe) and the words are not hung yet, so other gifts hang nothing.
-export function mountGift(pivot,{gift=null,openLetter=()=>{}}={}){
- const parts=[]
- if(gift===GIFT.LETTER||gift===GIFT.BOTH)parts.push(hangEnvelope(pivot,openLetter))
- const targets=parts.map(p=>p.target)
+// ---------- the bouquet ----------
+// The builder changes the roses it is given, so this page loads heads.glb for itself.
+export const loadHeads=()=>new GLTFLoader().loadAsync('heads.glb').then(gltf=>gltf.scene)
+
+const POSY_SCALE=.055
+// the ribbons hold the bouquet at the back of its paper rim, clear of the roses (in the builder's units)
+const POSY_HOLD=[new T.Vector3(-2.7,1.2,-1.7),new T.Vector3(2.7,1.2,-1.7)]
+// The lantern's warmth through thin petals, leaves and gypsophila, strongest where the lantern is behind the
+// surface as you see it. The lantern is the only point light in the scene, so pointLights[0] is its direction.
+const glowThrough={value:0}
+function translucent(mat,rose,gyps=false){
+ mat.customProgramCacheKey=()=>rose?'lamp-velvet':gyps?'lamp-petal':'lamp-leaf'
+ const tint=rose?'diffuseColor.rgb*diffuseColor.rgb':gyps?'diffuseColor.rgb*.35':'diffuseColor.rgb*vec3(.62,.85,.23)*.5'
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.uBack=glowThrough
+  shader.fragmentShader='uniform float uBack;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   float through=1.;
+   #if NUM_POINT_LIGHTS > 0
+    through=.4+.6*max(0.,dot(-normal,normalize(pointLights[0].position+vViewPosition)));
+   #endif
+   totalEmissiveRadiance+=${tint}*uBack*through;`)
+ }
+}
+// rose petals keep their colours and folds and gain a velvet sheen at grazing angles
+function velvetPetals(heads){
+ const made=new Map()
+ heads.traverse(o=>{
+  if(!o.isMesh||o.material.name!=='Velvet')return
+  const m=o.material
+  if(!made.has(m))made.set(m,new T.MeshPhysicalMaterial({name:'Velvet',vertexColors:m.vertexColors,color:m.color,normalMap:m.normalMap,
+   metalness:0,side:T.DoubleSide,sheen:1,sheenRoughness:.42,sheenColor:new T.Color(1,.55,.62)}))
+  o.material=made.get(m)
+ })
+ return [...made.values()]
+}
+
+// The bouquet for recipe {count, tone, wrap, ribbon}, its roses turned towards you. Its lights go into world:
+// their lantern from just above, the lake full of lanterns from below and in front, a little violet sky from
+// overhead (the rest of the scene draws its own light, so they touch only the bouquet). The roses' dew glints
+// in directionalLights[0], the lake's light. pivot's parent is the frame that follows their lantern.
+function hangPosy(pivot,{heads,recipe,world,anisotropy}){
+ const petals=velvetPetals(heads)
+ const builder=createBouquetBuilder({T,heads,anisotropy,translucent})
+ builder.recolor(recipe)
+ builder.arrange(recipe.count)
+ for(const m of petals)m.roughness=.6
+ for(const m of builder.materials.paper){m.color.multiplyScalar(.72);m.roughness=.92}   // matte, a touch darker
+ const model=builder.group
+ model.scale.setScalar(POSY_SCALE)
+ model.position.set(0,3.2*POSY_SCALE,0)
+ model.updateMatrix()
+ model.traverse(o=>{if(o.isMesh)o.renderOrder=14})
+ const posy=new T.Group()
+ posy.position.set(0,-.48,0)
+ posy.visible=false
+ posy.add(model)
+ pivot.add(posy)
+ const lamp=new T.PointLight(0xffb070,0,4,2),lake=new T.DirectionalLight(0xff9a50,0),sky=new T.HemisphereLight(0x8a7ab0,0x2a1a10,.45)
+ world.add(lamp,lake,lake.target,sky)
+ const frame=pivot.parent,toYou=new T.Vector3()
+ return {
+  // where the ribbons hold it now, in pivot space
+  ends(l,r){
+   posy.updateMatrix()
+   l.copy(POSY_HOLD[0]).applyMatrix4(model.matrix).applyMatrix4(posy.matrix)
+   r.copy(POSY_HOLD[1]).applyMatrix4(model.matrix).applyMatrix4(posy.matrix)
+  },
+  update(t,show,ignite){
+   posy.visible=show>.01
+   posy.rotation.set(.62+Math.sin(t*.7)*.03,Math.sin(t*.45)*.05,Math.sin(t*.9)*.04)
+   lamp.position.copy(frame.position).y+=.12
+   lamp.intensity=ignite*.55
+   lake.position.copy(frame.position).addScaledVector(toYou.set(0,0,1).applyQuaternion(frame.quaternion),2).y-=1.5
+   lake.target.position.copy(frame.position)
+   lake.intensity=.9*petalU.uSwarm.value
+   glowThrough.value=ignite*.10
+  },
+ }
+}
+
+// options: {gift, words, recipe, heads, world, anisotropy, openLetter}.
+// - GIFT.LETTER hangs the envelope on the ribbons; its tap calls openLetter().
+// - GIFT.BOUQUET hangs the bouquet for recipe {count, tone, wrap, ribbon} on the ribbons. It needs heads (the
+//   heads.glb scene, from loadHeads()), world (where its lights go) and the renderer's anisotropy.
+// - GIFT.BOTH hangs the bouquet with the envelope tucked into it.
+// Without heads nothing of the bouquet hangs (lampiony.js decides what comes instead).
+// Nothing is tappable but the envelope for now, and the words are not drawn yet.
+// Everything shows only once their lantern is called back, then fades in.
+export function mountGift(pivot,{gift=null,recipe=null,heads=null,world=null,anisotropy=1,openLetter=()=>{}}={}){
+ const posy=(gift===GIFT.BOUQUET||gift===GIFT.BOTH)&&heads&&recipe?hangPosy(pivot,{heads,recipe,world,anisotropy}):null
+ const envelope=gift===GIFT.LETTER||gift===GIFT.BOTH?hangEnvelope(pivot,openLetter,!!posy):null
+ const ribbons=posy||envelope?hangRibbons(pivot):null
+ const parts=[posy,envelope].filter(Boolean),targets=envelope?[envelope.target]:[]
+ // without the bouquet the envelope hangs by its gold eyelets
+ if(envelope&&!posy)ribbons.hold(new T.Vector3(-.152,-.497,0),new T.Vector3(.152,-.497,0))
+ const l=new T.Vector3(),r=new T.Vector3()
  return {
   // what a tap can reach: {kind, object, open()}
   targets:()=>targets,
-  update(t,since,ignite){for(const p of parts)p.update(t,since,ignite)},
+  update(t,since,ignite){
+   const show=ease((since-1)/3)          // nothing until the lantern is called back, then it fades in
+   for(const p of parts)p.update(t,show,ignite)
+   if(posy){posy.ends(l,r);ribbons.hold(l,r)}
+   ribbons?.fade(show)
+  },
  }
 }

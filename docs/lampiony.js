@@ -11,7 +11,7 @@ import {makeMist,makeLake} from './lamp-lake.js'
 import {makeSwarm} from './lamp-swarm.js'
 import {BOAT,loadBoat,makeBoat,makeWillow} from './lamp-boat.js'
 import {makeFilm} from './lamp-film.js'
-import {mountGift} from './lamp-gift.js'
+import {mountGift,loadHeads} from './lamp-gift.js'
 
 // The gift hangs from this pivot under their lantern and swings like a pendulum; it faces the viewer.
 export const giftPivot=new T.Group()
@@ -23,6 +23,9 @@ const TOUCH_FROM=5.5,REACH={envelope:110,bouquet:130}
 const HINT_CALL='Stuknij dwa razy, by przywołać wasz lampion'
 const HINT_TOUCH={envelope:'Dotknij koperty'}
 const HINT_BROKEN='Link do prezentu jest niepełny. Poproś nadawcę o pełny link.'
+// the roses (heads.glb) may hold the start this long; if they have not come by then, their lantern brings what else
+// it has: the letter, or for a bouquet on its own these words
+const ROSES_WAIT=20000,ROSES_LATE='Twój bukiet czeka w Bloomfy'
 
 // Hidden diagnostics: ?t=N starts the story N seconds in; with &freeze it holds that moment
 // (their lantern already called at 14.5 s unless &wait).
@@ -57,13 +60,23 @@ async function run(story,sinceCall,letterReady){
  renderer.autoClear=true
  let pixelRatio=Math.min(2,devicePixelRatio||1)
 
- // the story clock starts only once the backdrops, the boat, the handwriting and the letter are ready,
+ // the story clock starts only once the backdrops, the boat, the handwriting, the letter and the roses are ready,
  // so the 15 s and 45 s windows never open before the gift can come
  const font=document.fonts.load('700 60px Caveat').catch(()=>{})
  const letterOk=Promise.resolve(letterReady).then(()=>true,err=>{console.warn(err);return false})
- const [plates,boatGltf,,hasLetter]=await Promise.all([loadPlates(),loadBoat(),font,letterOk])
+ const wantsRoses=story.gift===GIFT.BOUQUET||story.gift===GIFT.BOTH
+ let heads=null
+ const roses=wantsRoses?loadHeads().then(scene=>{heads=scene},err=>console.warn(err)):null
+ const rosesOrLate=roses&&Promise.race([roses,new Promise(done=>setTimeout(done,ROSES_WAIT))])
+ const [plates,boatGltf,,hasLetter]=await Promise.all([loadPlates(),loadBoat(),font,letterOk,rosesOrLate])
+ // what has come by now is what their lantern brings: roses that arrive later never pop up mid-story
+ const roseScene=heads
+ let gift=story.gift,words=story.words
+ if(wantsRoses&&!roseScene){
+  gift=story.gift===GIFT.BOTH?GIFT.LETTER:GIFT.WORDS
+  if(gift===GIFT.WORDS)words=ROSES_LATE
+ }
  // a letter that could not be read stays behind; the rest of the gift still comes
- let gift=story.gift
  if(!hasLetter)gift=gift===GIFT.BOTH?GIFT.BOUQUET:gift===GIFT.LETTER?null:gift
 
  const scene=new T.Scene()
@@ -78,7 +91,8 @@ async function run(story,sinceCall,letterReady){
  const giftFrame=new T.Group()
  giftFrame.add(giftPivot)
  world.add(giftFrame)
- const present=mountGift(giftPivot,{gift,words:story.words,recipe:story.recipe,openLetter:story.openLetter})
+ const present=mountGift(giftPivot,{gift,words,recipe:story.recipe,heads:roseScene,world,
+  anisotropy:Math.min(4,renderer.capabilities.getMaxAnisotropy()),openLetter:story.openLetter})
  const touchHint=HINT_TOUCH[present.targets()[0]?.kind]||(story.broken||!hasLetter?HINT_BROKEN:'')
  const reading=document.getElementById('reading')
  makeWillow(scene)
@@ -101,6 +115,12 @@ async function run(story,sinceCall,letterReady){
  }
  addEventListener('resize',resize)
  resize()
+ // the gift stays hidden until their lantern is called back: build its shaders and send its textures now,
+ // behind the loading screen, so its first frame does not stall the story
+ renderer.setRenderTarget(film.frame)
+ renderer.compile(scene,camera)
+ renderer.setRenderTarget(null)
+ giftPivot.traverse(o=>{const m=o.material;if(m)for(const map of [m.map,m.normalMap])if(map)renderer.initTexture(map)})
 
  // ---------- interaction ----------
  const look={x:0,y:0,tx:0,ty:0}

@@ -236,6 +236,11 @@ szkicu do Bloomfy jako produktu.
     „Zapalam lampiony…”.
   - Okna 15 s i 45 s liczą się od tego startu, więc lampion nigdy nie wraca przed
     prezentem.
+  - `heads.glb` wstrzymuje start najwyżej 20 s. Jeśli do tej pory nie dotrze (albo
+    od razu zwróci błąd), animacja rusza bez bukietu: przy „Bukiet i list” z samym
+    listem, przy „Bukiet” z napisem „Twój bukiet czeka w Bloomfy”, a gdy i list się
+    nie wczytał — z samym lampionem. Róże, które dotrą później, nie pojawiają się
+    w trakcie animacji.
   - Zgodę na czujnik ruchu iPhone pyta przy pierwszym dotknięciu w trakcie animacji
     (jak w szkicu); start nie czeka na dotknięcie.
 - **Jakość na telefonie:**
