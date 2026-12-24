@@ -1,19 +1,10 @@
 // Lantern gifts: v9.GCWRS.<words>.<v2/v3/v4/v8 gift>. G gift (0 letter, 1 bouquet, 2 both, 3 words),
 // C rose colour 0-5 (the inner v2 holds only 0-2, as fallbackTone() in gift.js), W wrap, R ribbon,
 // S scene (always 0 for now). The words are base64url of UTF-8, so they never hold a dot.
+import {encodeWords,decodeWords} from './wordscode.js'
 export const GIFT={LETTER:0,BOUQUET:1,BOTH:2,WORDS:3}
 export const WORDS_MAX=28
 const PREFIX=/^#v9\.([0-3])([0-5])([0-3])([0-4])(0)\.([A-Za-z0-9_-]*)\.(?=v[2348]\.)/
-
-const enc=text=>{
-  const bytes=new TextEncoder().encode(text);let bin=''
-  for(const b of bytes)bin+=String.fromCharCode(b)
-  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
-}
-const dec=s=>{
-  const bin=atob(s.replace(/-/g,'+').replace(/_/g,'/'))
-  return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))
-}
 
 // each field's highest value; a field outside its range would make a link parseV9 refuses
 const MAX={gift:3,color:5,wrap:3,ribbon:4,scene:0}
@@ -22,7 +13,7 @@ export function v9Prefix({gift,color,wrap,ribbon,scene},words){
     if(!Number.isInteger(n)||n<0||n>MAX[field])throw new Error('bad v9 '+field)
   const text=words||''
   if([...text].length>WORDS_MAX)throw new Error('words too long')
-  return `v9.${gift}${color}${wrap}${ribbon}${scene}.${enc(text)}.`
+  return `v9.${gift}${color}${wrap}${ribbon}${scene}.${encodeWords(text)}.`
 }
 
 export function parseV9(hash){
@@ -30,7 +21,7 @@ export function parseV9(hash){
   const m=PREFIX.exec(hash)
   if(!m)throw new Error('bad v9 prefix')
   let words
-  try{words=dec(m[6])}catch{throw new Error('bad v9 words')}
+  try{words=decodeWords(m[6])}catch{throw new Error('bad v9 words')}
   if([...words].length>WORDS_MAX)throw new Error('words too long')
   return {gift:+m[1],color:+m[2],wrap:+m[3],ribbon:+m[4],scene:+m[5],words,rest:'#'+hash.slice(m[0].length)}
 }
@@ -98,5 +89,6 @@ export function paintWords(c,text){
 export function giftPage(hash){
   if(/^#v[1-8]\./.test(hash))return 'dlaciebie.html'
   if(/^#v9\./.test(hash))return 'lampiony.html'
+  if(/^#v10\./.test(hash))return 'galaktyka.html'
   return null
 }

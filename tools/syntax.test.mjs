@@ -19,3 +19,9 @@ for (const name of scripts) {
     assert.equal(run.status, 0, run.stderr.split('\n').slice(0, 5).join('\n'))
   })
 }
+
+// iPhones before iOS 16.4 cannot parse a regex lookbehind: the whole module fails to load there.
+test('no script uses a regex lookbehind',()=>{
+  const uses=scripts.filter(name=>/\(\?<[!=]/.test(readFileSync(new URL(name,docs),'utf8')))
+  assert.deepEqual(uses,[])
+})

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {parseGift} from '../docs/letterplace.js'
 import {parseV9} from '../docs/lanternlink.js'
+import {parseV10} from '../docs/galaxylink.js'
 
 const links=JSON.parse(readFileSync(new URL('../specs/fixtures/links.json',import.meta.url),'utf8'))
 const v2=data=>'#v2.'+Buffer.from(JSON.stringify(data)).toString('base64')
@@ -104,4 +105,13 @@ test('golden v9 links open with exactly the gift they were sent with',()=>{
   assert.equal(read(links.v9_both_photo).gift.attachments,links.v3_extras.split('.').slice(2).join('.'))
   // the inner v2 keeps only the fallback rose colour (0-2); the bouquet's own colour is the prefix's
   assert.deepEqual([read(links.v9_bouquet).gift.color,read(links.v9_both).gift.color],[1,1])
+})
+
+// Golden v10 galaxy links: once main publishes v10 these must keep opening as they do.
+test('golden v10 links open with exactly the look and words they were sent with',()=>{
+  const cases={v10_glass:{style:0,words:''},v10_glass_words:{style:0,words:'hej, myślę o tobie'},v10_rose:{style:1,words:'Jesteś moją gwiazdą 🌟'}}
+  for(const [name,want] of Object.entries(cases)){
+    assert.ok(links[name],name+' is in links.json')
+    assert.deepEqual(parseV10(links[name]),{...want,color:0},name)
+  }
 })

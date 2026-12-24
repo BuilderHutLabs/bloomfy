@@ -43,6 +43,9 @@ test('giftPage sends old gifts to dlaciebie and lantern gifts to lampiony',()=>{
   for(const h of ['#v1.A','#v2.A','#v5.1.v2.A','#v7.10302100.v2.A'])assert.equal(giftPage(h),'dlaciebie.html')
   assert.equal(giftPage('#v9.00000..v2.A'),'lampiony.html')
   assert.equal(giftPage('#zaproszenie'),null)
+  assert.equal(giftPage('#v10.00.'),'galaktyka.html')
+  assert.equal(giftPage('#v1.x'),'dlaciebie.html')
+  assert.equal(giftPage('#v11.x'),null)
 })
 test('GIFT constants',()=>{
   assert.deepEqual(GIFT,{LETTER:0,BOUQUET:1,BOTH:2,WORDS:3})
@@ -51,7 +54,7 @@ test('GIFT constants',()=>{
 // index.html and bukiet.html redirect from an inline classic script (it must run before paint
 // and cannot import), so pin that copy to giftPage.
 test('the inline head redirects behave like giftPage',()=>{
-  const hashes=['#v1.A','#v2.A','#v5.1.v2.A','#v7.10302100.v2.A','#v8.170.v2.A','#v9.00000..v2.A','#zaproszenie','','#v10.A']
+  const hashes=['#v1.A','#v2.A','#v5.1.v2.A','#v7.10302100.v2.A','#v8.170.v2.A','#v9.00000..v2.A','#zaproszenie','','#v10.00.','#v11.A']
   const codes=[]
   for(const f of ['index.html','bukiet.html']){
     const html=readFileSync(new URL('../docs/'+f,import.meta.url),'utf8')

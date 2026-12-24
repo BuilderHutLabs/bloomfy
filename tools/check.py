@@ -27,8 +27,8 @@ def sw_files():
 
 
 def check_cache_complete():
-    if "cacheName='bloomfy-v70'" not in read('sw.js'):
-        fail("sw.js cacheName must be 'bloomfy-v70'")
+    if "cacheName='bloomfy-v71'" not in read('sw.js'):
+        fail("sw.js cacheName must be 'bloomfy-v71'")
     listed = set(sw_files())
     for path in DOCS.iterdir():
         if path.is_file() and path.suffix != '.txt' and path.name != 'sw.js' and path.name not in listed:
@@ -79,7 +79,7 @@ def check_lanterns_tile(page):
 
 
 START_TEXT = [
-    "/^#v[1-8]\\./.test(h)?'dlaciebie.html':/^#v9\\./.test(h)?'lampiony.html':''",
+    "/^#v[1-8]\\./.test(h)?'dlaciebie.html':/^#v9\\./.test(h)?'lampiony.html':/^#v10\\./.test(h)?'galaktyka.html':''",
     'href="bukiet.html"', 'href="cards.html"', 'href="cards.html#zaproszenie"',
     'Co chcesz komuś', '<em>wysłać?</em>',
     'Zawsze z listem pisanym odręcznie. Wysyłasz linkiem, bez konta.',
@@ -177,7 +177,7 @@ def main():
     check_absent('bukiet.html', 'class="primary" data-open')
     check_absent('bukiet.html', 'gift.css')
     check_no_glyph_icons('bukiet.html')
-    check_contains('bukiet.html', "/^#v[1-8]\\./.test(h)?'dlaciebie.html':/^#v9\\./.test(h)?'lampiony.html':''")
+    check_contains('bukiet.html', "/^#v[1-8]\\./.test(h)?'dlaciebie.html':/^#v9\\./.test(h)?'lampiony.html':/^#v10\\./.test(h)?'galaktyka.html':''")
     check_contains('start.js', "import {giftPage} from './lanternlink.js'")
     check_contains('bukiet.html', 'href="bukiet.html" aria-current="page">Bukiety 3D')
     check_contains('cards.html', '<a href="bukiet.html">Bukiety 3D</a>')

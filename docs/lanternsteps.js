@@ -1,6 +1,7 @@
 // The creator's steps in the lantern mode (bukiet.html?lampiony): "Lampion" first, then only the steps the chosen
 // gift needs (GIFT in lanternlink.js: 0 letter, 1 bouquet, 2 both, 3 words), then sending.
 import {GIFT,WORDS_MAX} from './lanternlink.js'
+import {cleanWords as clean} from './wordscode.js'
 const ALL=['lantern','flowers','letter','preview']
 
 export function lanternSteps(gift){
@@ -33,9 +34,5 @@ export function skipStep(gift,from,to){
  return nearestStep(gift,to)
 }
 
-// The words as they travel: trimmed and at most WORDS_MAX characters, counted in code points so an emoji is never
-// cut in half; half an emoji left by an input's maxlength (it counts UTF-16 units) is dropped.
-const LONE=/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
-export function cleanWords(text){
- return [...String(text||'').replace(LONE,'').trim()].slice(0,WORDS_MAX).join('').trim()
-}
+// The lantern's words as they travel: at most WORDS_MAX characters (see cleanWords in wordscode.js).
+export const cleanWords=text=>clean(text,WORDS_MAX)
