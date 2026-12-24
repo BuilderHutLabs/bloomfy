@@ -9,6 +9,7 @@ import {photoPrefix,DEFAULT_LETTER,v7Prefix,isDefaultLetter,normalizeLetter,enve
 import {GIFT,WORDS_MAX,v9Prefix} from './lanternlink.js'
 import {lanternSteps,resumeStep,skipStep,cleanWords} from './lanternsteps.js'
 import {paintStill} from './lanternstill.js'
+import {bindSend} from './send.js'
 const $=s=>document.querySelector(s)
 const recipient=!!$('#gift')
 // bukiet.html?lampiony: the creator of a lantern gift (lampiony.html). Its first step "Lampion" picks what the lantern
@@ -625,30 +626,7 @@ if(recipient){
 }else{
 bindOccasions()
 $('#install').onclick=()=>$('#guide').showModal()
-$('#inspect').onclick=()=>window.open(giftURL().href,'_blank','noopener,noreferrer')
-async function copyLink(){
- const url=giftURL()
- try{
-   await navigator.clipboard.writeText(url.href)
-   $('[role=status]').textContent='Link skopiowany. Możesz go teraz wkleić do wiadomości.'
- }catch{
-   const input=$('#url')
-   input.hidden=false
-   input.value=url.href
-   input.select()
-   $('[role=status]').textContent='Skopiuj zaznaczony link.'
- }
-}
-async function shareGift(){
- if(!navigator.share)return copyLink()
- try{
-   await navigator.share({title:lanterns?'Lampion dla Ciebie':'Kwiaty dla Ciebie',url:giftURL().href})
- }catch(error){
-   if(error?.name!=='AbortError')await copyLink()
- }
-}
-$('#copy').onclick=copyLink
-$('#send').onclick=shareGift
+bindSend({url:giftURL,title:()=>lanterns?'Lampion dla Ciebie':'Kwiaty dla Ciebie'})
 }
 for(const button of document.querySelectorAll('[data-pdf]'))button.onclick=async()=>{
  const title=button.innerHTML

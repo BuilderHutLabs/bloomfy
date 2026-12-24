@@ -633,7 +633,8 @@ a.kind:focus-visible{outline:2px solid var(--bordo);outline-offset:2px}
 .kind__art--bouquet{align-items:flex-end}
 .kind__art--bouquet img{height:112px;width:auto;margin-bottom:-6px}
 .kind__art--lanterns{background:#0C0F2A}
-.kind__art--lanterns img{width:100%;height:100%;object-fit:cover}
+.kind__art--galaxy{background:#07090D}
+:is(.kind__art--lanterns,.kind__art--galaxy) img{width:100%;height:100%;object-fit:cover}
 .kind__text{flex:1;min-width:0}
 .kind__text b{display:block;font:400 22px/1.2 var(--serif)}
 .kind__text span{display:block;margin-top:4px;font-size:14px;line-height:1.4;color:var(--muted)}
@@ -653,6 +654,7 @@ a.kind:focus-visible{outline:2px solid var(--bordo);outline-offset:2px}
  .start .lead{font-size:17px}
  .kinds{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:32px}
  .kind{min-height:152px}
+ .kinds>li:last-child:nth-child(odd){grid-column:1/-1}
  .kind__art{width:136px;height:136px}
  .kind__art--bouquet img{height:146px}
 }

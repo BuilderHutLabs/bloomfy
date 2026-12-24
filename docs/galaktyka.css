@@ -28,3 +28,12 @@ body.gx--rose{background:#03040a;color:#fff6ea}
 .gx :is(#star,#again):focus-visible{outline:2px solid currentColor;outline-offset:-4px;border-radius:12px}
 @media(prefers-reduced-motion:no-preference){.gx :is(#star,#again){animation:gx-in 1s ease-out backwards}}
 @keyframes gx-in{from{opacity:0}}
+
+/* the creator (galaktyka-kreator.html) */
+.gx-studio{background:#07090d;isolation:isolate}
+.gx-studio img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.gx-studio p{position:absolute;left:20px;right:20px;bottom:7%;margin:0 auto;max-width:22em;text-align:center;text-wrap:balance;font:400 clamp(16px,2.4vh,22px)/1.3 var(--sans);color:#eef1f5;text-shadow:0 0 12px #020305,0 0 18px #020305}
+.gx-studio--rose p{max-width:12em;font:700 clamp(26px,4.4vh,44px)/.95 Caveat,cursive;color:#fff6ea;text-shadow:0 0 18px #ff8a7a99,0 0 44px #c0305066,0 0 8px #03040a}
+.gx-styles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gx-thumb{width:56px;height:56px;border-radius:12px;background:#07090d url(gx-still-0.webp) 50% 34%/170%}
+.gx-thumb--rose{background-image:url(gx-still-1.webp);background-position:44% 27%}

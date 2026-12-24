@@ -67,26 +67,27 @@ def check_absent_ci(page, needle):
         fail(f'{page}: must not contain {needle!r} (any case)')
 
 
-def check_lanterns_tile(page):
-    m = re.search(r'<a[^>]*data-kind="lanterns"[^>]*>(.*?)</a>\s*</li>', read(page), re.S)
+def check_tile(page, kind, href, image):
+    m = re.search(rf'<a[^>]*data-kind="{kind}"[^>]*>(.*?)</a>\s*</li>', read(page), re.S)
     if not m:
-        fail(f'{page}: missing data-kind="lanterns" link tile')
+        fail(f'{page}: missing data-kind="{kind}" link tile')
         return
     whole = m.group(0)
-    for need in ('href="bukiet.html?lampiony"', 'kind__go', 'lanterns.webp'):
+    for need in (f'href="{href}"', 'kind__go', image):
         if need not in whole:
-            fail(f'{page}: lanterns tile must contain {need!r}')
+            fail(f'{page}: {kind} tile must contain {need!r}')
 
 
 START_TEXT = [
     "/^#v[1-8]\\./.test(h)?'dlaciebie.html':/^#v9\\./.test(h)?'lampiony.html':/^#v10\\./.test(h)?'galaktyka.html':''",
     'href="bukiet.html"', 'href="cards.html"', 'href="cards.html#zaproszenie"',
     'Co chcesz komuś', '<em>wysłać?</em>',
-    'Zawsze z listem pisanym odręcznie. Wysyłasz linkiem, bez konta.',
+    'Wysyłasz linkiem, bez konta.',
     'Bukiet 3D', 'Róże, które obejrzy z każdej strony',
     'Kartka', 'Urodziny, podziękowanie, święta',
     'Zaproszenie', 'Ślub, urodziny, rocznica',
     'Lampiony', 'Lampion, który wróci z Twoim prezentem',
+    'Galaktyka', 'Lot przez gwiazdy, który kończy się kwiatem',
 ]
 
 
@@ -113,7 +114,9 @@ def check_start():
     for needle in ('gift.js', 'bouquet.js', 'three.js'):
         check_absent('index.html', needle)
     check_absent_ci('index.html', 'wkrótce')
-    check_lanterns_tile('index.html')
+    check_tile('index.html', 'lanterns', 'bukiet.html?lampiony', 'lanterns.webp')
+    check_tile('index.html', 'galaxy', 'galaktyka-kreator.html', 'galaxy-tile.webp')
+    check_absent('index.html', 'Zawsze z listem')
     check_no_glyph_icons('index.html')
 
 
@@ -163,6 +166,7 @@ REQUIRED_IDS = {
     'cards.html': 'title body from colors save share install'.split(),
     'lampiony.html': 'stage still posy words loading hint back replay open near reading garden sheetSlot memory autograph again desk switchView finish'.split(),
     'galaktyka.html': 'stage still hint star words again broken loading'.split(),
+    'galaktyka-kreator.html': 'still stillWords styles words wordsCount wordsHint send copy inspect url'.split(),
 }
 
 
@@ -199,6 +203,8 @@ def main():
     check_no_glyph_icons('dlaciebie.html')
     check_absent('cards.html', 'style.css')
     check_no_glyph_icons('cards.html')
+    check_no_glyph_icons('galaktyka.html')
+    check_no_glyph_icons('galaktyka-kreator.html')
     check_absent('lampiony.html', 'data-light')
     check_absent('lampiony.html', 'data-gift')
     if (DOCS / 'style.css').exists():
