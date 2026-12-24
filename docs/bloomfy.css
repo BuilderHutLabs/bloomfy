@@ -663,8 +663,8 @@ body.lamp{position:fixed;inset:0;overflow:hidden;background:#04050b;color:#fff6e
    Górę wypełniają lampion i niebo kadru; dół (jego własny bukiet i list) gaśnie w ciemność jeziora. */
 .lamp #still{position:fixed;inset:0;overflow:hidden;display:grid;place-items:center}
 .lamp #still[hidden]{display:none}
-.lamp #still>img:first-child{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;object-position:50% 0;transform:scale(1.3);transform-origin:50% 0;filter:blur(8px) brightness(.62) saturate(1.1)}
-.lamp #still::after{content:"";position:absolute;inset:0;background:linear-gradient(#04050b00 40%,#04050bd9 78%,#04050b)}
+.lamp #still>img:first-child{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;object-position:50% 0;transform:scale(1.45);transform-origin:50% 0;filter:blur(8px) brightness(.62) saturate(1.1)}
+.lamp #still::after{content:"";position:absolute;inset:0;background:linear-gradient(#04050b00 30%,#04050bd9 54%,#04050b 66%)}
 .lamp #posy{position:relative;z-index:1;width:min(78vw,52dvh,440px);height:auto;margin-bottom:8dvh;filter:drop-shadow(0 18px 34px #000a) drop-shadow(0 0 40px #ff9a4f40)}
 .lamp #words{--w:min(88vw,520px);position:relative;z-index:1;display:grid;width:var(--w);margin:0 0 10dvh;text-align:center;font:700 calc(var(--w) * var(--size,.3))/.88 Caveat,cursive;color:#fff3dc;text-shadow:0 0 18px #ff9a4fb3,0 0 46px #ff7a2f80,0 2px 6px #0009;overflow-wrap:anywhere}
 .lamp #words[hidden]{display:none}

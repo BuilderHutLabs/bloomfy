@@ -79,7 +79,13 @@ export function startStory({gift=null,words='',recipe=null,letterReady=Promise.r
  try{renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}
  catch(err){console.warn(err)}
  story.still=!renderer
- if(renderer)run(story,renderer,sinceCall,letterReady).catch(failed)
+ // a scene that fails before its first frame was drawn still delivers the gift, on the still; later, the message
+ if(renderer)run(story,renderer,sinceCall,letterReady).catch(err=>{
+  if(story.shown)return failed(err)
+  console.error(err)
+  try{renderer.dispose()}catch{}
+  stillLife(story,letterReady)
+ })
  else stillLife(story,letterReady)
  return {
   canReplay:()=>!story.still&&!MOTION&&!FREEZE,
@@ -93,9 +99,12 @@ export function startStory({gift=null,words='',recipe=null,letterReady=Promise.r
  }
 }
 
-// the story could not start, or a frame failed: the loading screen comes back with the message
+// the loading screen fades out once the story starts, and is hidden when the fade ends (this timer)
+let unveil=0
+// a frame failed once the story was showing: the loading screen comes back with the message, and stays
 function failed(err){
  console.error(err)
+ clearTimeout(unveil)
  const loading=document.getElementById('loading')
  loading.querySelector('p').textContent=FAILED
  loading.classList.remove('gone');loading.hidden=false
@@ -106,6 +115,8 @@ function failed(err){
 // bouquet is its 2D portrait (as on dlaciebie.html without WebGL), and words are written over the still in Caveat.
 function stillLife(story,letterReady){
  const $=id=>document.getElementById(id)
+ story.still=true
+ $('again')?.remove()       // nothing to watch again (also when the scene gave up before its first frame)
  $('stage').hidden=true;$('loading').hidden=true
  const box=$('still')
  box.querySelector('img').src='lanterns.webp'
@@ -531,12 +542,14 @@ async function run(story,renderer,sinceCall,letterReady){
  // to build is built then, so that wait never eats into the story; the clock starts on the next frame.
  requestAnimationFrame(now=>{
   start=now-JUMP*1000;last=now
-  if(!draw(now))return
+  // a scene that cannot draw even its first frame gives way to the still, which still brings the gift
+  try{render(now)}catch(err){broke=true;console.error(err);try{renderer.dispose()}catch{};return stillLife(story,letterReady)}
+  story.shown=true
   if(motion){loading.hidden=true;return}         // the last moment, drawn once (and again by kick())
   requestAnimationFrame(now=>{
    start=now-JUMP*1000;last=prev=now
    if(FREEZE)loading.hidden=true
-   else{loading.classList.add('gone');setTimeout(()=>{loading.hidden=true},2800)}   // fades with the scene's own fade-in
+   else{loading.classList.add('gone');unveil=setTimeout(()=>{loading.hidden=true},2800)}   // fades with the scene's own fade-in
    loop(now)
   })
  })
@@ -567,7 +580,7 @@ const story=startStory({
 function watchAgain(){clearTimeout(offer);replay.hidden=true;story.replay()}
 replay.onclick=watchAgain
 // where the story cannot start over, the letter does not offer it either
-if(!story.canReplay())document.getElementById('again').remove()
+if(!story.canReplay())document.getElementById('again')?.remove()
 
 // The letter is read as on dlaciebie.html: the same dialog, sheet and handwriting, over the dimmed scene.
 // Once it is put down, "Obejrzyj jeszcze raz" waits on the scene; the same line under the letter starts over at once.
