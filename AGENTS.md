@@ -35,6 +35,13 @@ Statyczny PWA w `docs/` (GitHub Pages z `main:/docs`). Bez builda, bez npm: czys
    - Napis rozkłada i maluje `wordsLayout`/`paintWords` w `lanternlink.js`, wspólne dla lampionu i kadru w kreatorze.
    - List czyta się w tym samym oknie co na `dlaciebie.html`: `docs/reading.js` (`readGift`, `writeLetter`) dla obu stron, dekodowanie przez `parseGift`.
    - Przekierowanie w `<head>` `index.html` i `bukiet.html` kieruje `#v1.`–`#v8.` do `dlaciebie.html`, `#v9.` do `lampiony.html`, a `#v10.` do `galaktyka.html` (kopia `giftPage` z `lanternlink.js`, pilnuje jej test).
+7. **Galaktyka** (gałąź `galaktyka`, projekt: `specs/2026-12-24-galaktyka-design.md`):
+   - Kafelek na `index.html` prowadzi do kreatora `galaktyka-kreator.html` (`galaktyka-kreator.js`, jeden ekran: styl i słowa). Wysyłanie, kopiowanie i podgląd: `docs/send.js`, wspólne z `gift.js`.
+   - Strona odbiorcy `galaktyka.html`: `galaktyka.js` wybiera styl i zakończenie, `gx-flight.js` prowadzi lot (kamera, zegar, dotyk z `gx-touch.js`), warstwy to `gx-sky.js`, `gx-nebula.js`, `gx-meadow.js`, `gx-film.js`. Różnice między stylami są w tabeli `gx-look.js`; zakończenia to `gx-glass.js` oraz `gx-rose.js` z `gx-words.js`.
+   - Bez WebGL, przy ograniczonym ruchu i po utracie kontekstu `gx-still.js` pokazuje kadr `gx-still-<styl>[-wide].webp` ze słowami. Gwiazda otwiera się sama po 12 s.
+   - `rand()` w `gx-shared.js` ma stałe ziarno: zmiana kolejności tworzenia warstw zmienia niebo.
+   - Klatki do porównań i wypiekania: `tools/galaktyka/shots.mjs`, `compare.py` (parametry strony `?t=&open=&freeze`, `?bake`, `?blank`).
+   - **Stara pamięć:** u powracającego gościa stary Service Worker podaje stare kopie plików, które zna. Nowa strona odbiorcy może więc ładować tylko pliki nowe albo niezmienione od ostatniej publikacji. Zmieniasz coś w opublikowanym `gx-*.js`? Sprawdź pierwszą wizytę ze starą pamięcią.
 
 Liście i gipsówkę generuje docs/greenery.js, ze stałym ziarnem dla danego rozmiaru. Modele róż generuje Blender przez tools/heads.py. Podglądy 2D to 18 ujęć portrait() z bouquet.js (3 rozmiary × 6 kolorów).
 

@@ -122,14 +122,20 @@ function frame(dt){
 }
 frame(0);renderer.getContext().finish()
 if(gone)throw new Error('the WebGL context was lost')
-// a slow device: fewer pixels, once or twice, never back up
-let last=performance.now(),n=0,sum=0
+// a slow device: fewer pixels, once or twice, never back up. The first frames (n<0) are the browser warming up, or
+// the picture settling after a change, and say nothing about the device.
+const WARM=-40
+let last=performance.now(),n=WARM,sum=0
 const stats=window.stats={fps:0,ratio}
 renderer.setAnimationLoop(now=>{
  const gap=now-last;last=now;const dt=Math.min(.05,Math.max(0,gap/1000))
  if(!FREEZE){clock+=dt;touch.tick(clock)}
  frame(FREEZE?1:dt)
- if(gap<500){n++;sum+=gap;if(n===90){stats.fps=90000/sum;if(stats.fps<34&&ratio>.8&&!FREEZE){ratio*=.75;stats.ratio=ratio;size()}n=sum=0}}
+ if(gap<500&&n++>=0)sum+=gap
+ if(n===90){
+  stats.fps=90000/sum;n=sum=0
+  if(stats.fps<34&&ratio>.8&&!FREEZE){ratio*=.75;stats.ratio=ratio;n=WARM;size()}
+ }
 })
 return {open:()=>touch.open(clock),replay(){fade=0;clock=0;touch.reset()}}
 }
