@@ -655,6 +655,10 @@ body.lamp{position:fixed;inset:0;overflow:hidden;background:#04050b;color:#fff6e
 .lamp #loading.gone{opacity:0}
 .lamp #hint{position:fixed;left:0;right:0;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);margin:0;padding:0 24px;text-align:center;font:italic 400 16px var(--serif);color:#fff6ea;text-shadow:0 1px 8px #000;opacity:0;transition:opacity 1.2s;pointer-events:none}
 
-.lamp #replay{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;border:1px solid #fff6ea33;border-radius:18px;background:#fff6ea14;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff6ea;font:500 13px var(--sans);text-shadow:0 1px 6px #000;white-space:nowrap}
-.lamp #replay .icon{width:14px;height:14px}
-@media (prefers-reduced-motion:no-preference){.lamp #replay:not([hidden]){animation:again-in 1.2s ease-out both}}
+.lamp :is(#replay,#back){position:fixed;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;border:1px solid #fff6ea33;border-radius:18px;background:#fff6ea14;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff6ea;font:500 13px var(--sans);text-shadow:0 1px 6px #000;white-space:nowrap}
+.lamp #replay{left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0}
+.lamp #back{left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding-left:12px}
+.lamp :is(#replay,#back) .icon{width:14px;height:14px}
+.lamp :is(#replay,#back)[hidden]{display:none}
+.lamp:has(#reading[open]) #back{visibility:hidden}  /* the letter's own tools sit there */
+@media (prefers-reduced-motion:no-preference){.lamp :is(#replay,#back):not([hidden]){animation:again-in 1.2s ease-out both}}

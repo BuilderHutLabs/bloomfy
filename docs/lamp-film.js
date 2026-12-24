@@ -1,9 +1,10 @@
 // The film look: the scene in HDR, bloom, a soft blur for the depth of field, grade, vignette and grain.
+// The frame keeps its depth, so up close everything beyond what you look at can soften by distance.
 import * as T from './three.js'
 import {NOISE,U,RT} from './lamp-shared.js'
 
 export function makeFilm(renderer){
- const frame=RT({samples:renderer.capabilities.isWebGL2?4:0})
+ const frame=RT({samples:renderer.capabilities.isWebGL2?4:0,depthTexture:new T.DepthTexture()})
  const fsCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const fsGeo=new T.BufferGeometry()
  fsGeo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
@@ -31,13 +32,16 @@ export function makeFilm(renderer){
     +texture2D(tLow,vUv+t*vec2(-1,0)).rgb*2.+texture2D(tLow,vUv).rgb*4.+texture2D(tLow,vUv+t*vec2(1,0)).rgb*2.
     +texture2D(tLow,vUv+t*vec2(-1,1)).rgb+texture2D(tLow,vUv+t*vec2(0,1)).rgb*2.+texture2D(tLow,vUv+t*vec2(1,1)).rgb;
    gl_FragColor=vec4(texture2D(tHigh,vUv).rgb+u/16.,1.);}`})
- const finalMat=new T.ShaderMaterial({uniforms:{tScene:{value:frame.texture},tBloom:{value:null},tSoft:{value:null},uFocus:{value:0},uFocusPos:{value:new T.Vector2(.5,.5)},uBloom:{value:.65},uExposure:{value:1.},uTime:U.time,uRes:{value:new T.Vector2(1,1)},uFade:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,
-  fragmentShader:`uniform sampler2D tScene,tBloom,tSoft;uniform float uBloom,uExposure,uTime,uFade,uFocus;uniform vec2 uRes,uFocusPos;varying vec2 vUv;${NOISE}
+ const finalMat=new T.ShaderMaterial({uniforms:{tScene:{value:frame.texture},tBloom:{value:null},tSoft:{value:null},uFocus:{value:0},uFocusPos:{value:new T.Vector2(.5,.5)},tDepth:{value:frame.depthTexture},uClip:{value:new T.Vector2(.1,1600)},uFocusDepth:{value:0},uFocusFar:{value:new T.Vector2(1.4,2.6)},uBloom:{value:.65},uExposure:{value:1.},uTime:U.time,uRes:{value:new T.Vector2(1,1)},uFade:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,
+  fragmentShader:`#include <packing>
+  uniform sampler2D tScene,tBloom,tSoft,tDepth;uniform float uBloom,uExposure,uTime,uFade,uFocus,uFocusDepth;uniform vec2 uRes,uFocusPos,uClip,uFocusFar;varying vec2 vUv;${NOISE}
   vec3 aces(vec3 c){return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}
   void main(){
-   // as their lantern comes close, everything but it and the letter softens out of focus
+   // as their lantern comes close, everything but it and the letter softens out of focus (around uFocusPos on
+   // screen); with uFocusDepth, by distance instead: what lies beyond uFocusFar.x metres softens, fully by .y
    vec2 fd=vec2((vUv.x-uFocusPos.x)*uRes.x/uRes.y*1.45,(vUv.y-uFocusPos.y)*.82);
-   float defocus=uFocus*smoothstep(.11,.34,length(fd));
+   float far=-perspectiveDepthToViewZ(texture2D(tDepth,vUv).x,uClip.x,uClip.y);
+   float defocus=uFocus*mix(smoothstep(.11,.34,length(fd)),smoothstep(uFocusFar.x,uFocusFar.y,far),uFocusDepth);
    vec3 c=mix(texture2D(tScene,vUv).rgb,texture2D(tSoft,vUv).rgb,defocus)+texture2D(tBloom,vUv).rgb*uBloom;
    c*=uExposure;
    float lum=dot(c,vec3(.2126,.7152,.0722));
@@ -98,5 +102,7 @@ export function makeFilm(renderer){
   makeBloom(db.x,db.y)
   softA.setSize(Math.ceil(db.x/2),Math.ceil(db.y/2));softB.setSize(Math.ceil(db.x/4),Math.ceil(db.y/4));softC.setSize(Math.ceil(db.x/4),Math.ceil(db.y/4))
  }
- return {frame,finalMat,pass,bloom,soften,setSize}
+ // the camera's near and far planes, for reading distances from the depth
+ const setClip=camera=>finalMat.uniforms.uClip.value.set(camera.near,camera.far)
+ return {frame,finalMat,pass,bloom,soften,setSize,setClip}
 }

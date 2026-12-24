@@ -92,14 +92,14 @@ export function makeSwarm(world){
  bodyGeo.setAttribute('aSeed',new T.InstancedBufferAttribute(new Float32Array(NEAR).map(()=>Math.random()),1))
  const bodyMat=new T.ShaderMaterial({
   side:T.DoubleSide,
-  uniforms:{uLight:U.light,uTime:U.time},
+  uniforms:{uLight:U.light,uTime:U.time,tWords:{value:null},uWords:{value:0}},
   vertexShader:`attribute float aGlow,aSeed,aHero;attribute vec4 aTint;uniform vec3 uLight;varying vec2 vUv;varying vec3 vLocal,vN,vV,vLight;varying float vGlow,vSeed,vHero;
   void main(){vUv=uv;vLocal=position;vGlow=aGlow;vSeed=aSeed;vHero=aHero;vLight=mix(uLight,aTint.rgb,aTint.w);
    mat4 m=modelMatrix*instanceMatrix;
    vec4 w=m*vec4(position,1.);
    vN=mat3(m)*normal;vV=cameraPosition-w.xyz;
    gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`uniform float uTime;varying vec2 vUv;varying vec3 vLocal,vN,vV,vLight;varying float vGlow,vSeed,vHero;${NOISE}
+  fragmentShader:`uniform float uTime,uWords;uniform sampler2D tWords;varying vec2 vUv;varying vec3 vLocal,vN,vV,vLight;varying float vGlow,vSeed,vHero;${NOISE}
   float heart(vec2 p){p.x=abs(p.x);if(p.y+p.x>1.)return sqrt(dot(p-vec2(.25,.75),p-vec2(.25,.75)))-sqrt(2.)/4.;
    return sqrt(min(dot(p-vec2(0.,1.),p-vec2(0.,1.)),dot(p-.5*max(p.x+p.y,0.),p-.5*max(p.x+p.y,0.))))*sign(p.x-p.y);}
   void main(){
@@ -117,9 +117,9 @@ export function makeSwarm(world){
    col*=fib*crease;
    col*=mix(1.,.45,smoothstep(.72,1.,v));
    float corner=smoothstep(.035,.0,abs(fract(vUv.x*4.)-.5));
-   col*=1.-corner*.6;
+   col*=1.-corner*.6*(1.-uWords*vHero);
    col*=1.-smoothstep(.03,.0,v)*.7;
-   // their lantern: gold ink on the paper, a heart on every face, borders and a chain of little scrolls
+   // their lantern: gold ink on the paper, a heart on every face (or the words), borders and a chain of little scrolls
    if(vHero>.5){
     float fu=fract(vUv.x*4.+.5)-.5;
     float ink=0.;
@@ -130,10 +130,14 @@ export function makeSwarm(world){
     ink=max(ink,smoothstep(.06,.0,abs(length(sp)-.32))*step(abs(v-.745),.06));
     float hd=heart(vec2(fu*1.9,(v-.38)*1.55)/.32);
     float heartInk=max(smoothstep(.13,.03,abs(hd)),smoothstep(.0,-.25,hd)*.28);
-    ink=max(ink,heartInk);
+    // or the sender's words instead of the hearts and the vine, written across every face
+    // centred on a flat side; u runs right to left as you look at the paper, so x is turned round
+    vec2 wq=vec2(.5-(fract(vUv.x*4.)-.5)/.92,(v-.29)/.38);
+    float words=texture2D(tWords,wq).r*step(0.,wq.x)*step(wq.x,1.)*step(0.,wq.y)*step(wq.y,1.);
+    ink=max(ink,mix(heartInk,words,uWords));
     float vine=abs(v-.62-.014*sin(fu*34.));
-    ink=max(ink,smoothstep(.005,.0015,vine)*step(abs(fu),.44));
-    col=mix(col,col*.30+vec3(.95,.70,.30)*.14*vGlow,ink*.95);
+    ink=max(ink,smoothstep(.005,.0015,vine)*step(abs(fu),.44)*(1.-uWords));
+    col=mix(col,col*mix(.30,.16,uWords)+vec3(.95,.70,.30)*.14*vGlow,ink*.95);
    }
    if(!gl_FrontFacing)col*=1.45;
    col=col*vGlow*flick+vec3(.035,.03,.032)*(1.-min(vGlow,1.));
@@ -255,5 +259,7 @@ export function makeSwarm(world){
 
  // the points are sized in pixels: scale is the drawing buffer's height over the view's tangent
  const setScale=scale=>{for(const l of layers)l.m.uniforms.uScale.value=scale}
- return {update,boost,setScale,reset}
+ // their lantern carries words (a texture from wordsTexture() in lamp-gift.js) instead of its hearts
+ const write=map=>{bodyMat.uniforms.tWords.value=map;bodyMat.uniforms.uWords.value=map?1:0}
+ return {update,boost,setScale,reset,write}
 }

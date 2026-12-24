@@ -1,12 +1,34 @@
 // What their lantern brings, hung from giftPivot (which swings under it like a pendulum and faces the viewer).
 // The letter is an envelope on two ribbons; it fades in as the lantern comes back and glows in its light.
 // The bouquet is the sender's own, built from the link's recipe by the bouquet page's builder and hung by two
-// ribbons; with both, a smaller envelope is tucked at a slant into the side of its paper.
+// ribbons; with both, a smaller envelope is tucked at a slant into the side of its paper. The bouquet can be
+// turned in the close-up (lampiony.js). Words are not hung: they are written on the lantern (wordsTexture).
 import * as T from './three.js'
 import {GLTFLoader} from './loader.js'
 import {createBouquetBuilder} from './bouquetbuild.js'
-import {GIFT} from './lanternlink.js'
+import {bouquetRadius} from './arrangement.js'
+import {GIFT,fitWords} from './lanternlink.js'
 import {ease,petalU} from './lamp-shared.js'
+
+// The sender's words in the handwriting Bloomfy uses for letters, white on a 512x384 canvas, with a flourish
+// under them; the lantern's shader turns them into gold ink on each of its flat sides (lamp-swarm.js).
+// Caveat must already be loaded (the story's start waits for it).
+export function wordsTexture(text){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=384
+ const c=canvas.getContext('2d'),{lines,size}=fitWords(text)
+ c.fillStyle=c.strokeStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.lineJoin=c.lineCap='round'
+ c.lineWidth=9
+ // fitWords counts letters; a line of wide ones may still overrun the side, so it shrinks to fit
+ c.font=`700 ${size}px Caveat, cursive`
+ const widest=Math.max(1,...lines.map(l=>c.measureText(l).width))
+ const px=Math.min(size,Math.floor(size*480/widest))
+ c.font=`700 ${px}px Caveat, cursive`
+ const step=px*.85,mid=185,top=mid-(lines.length-1)*step/2
+ lines.forEach((line,i)=>{c.strokeText(line,256,top+i*step);c.fillText(line,256,top+i*step)})
+ const fy=Math.min(350,top+(lines.length-1)*step+px*.55+30)
+ c.beginPath();c.moveTo(150,fy);c.bezierCurveTo(220,fy-20,300,fy+22,362,fy-8);c.stroke()
+ return new T.CanvasTexture(canvas)
+}
 
 // the envelope: laid paper with fibres, a thin gold border, a shaded flap and a wax seal with an embossed heart
 function envelopeTexture(){
@@ -94,7 +116,8 @@ function hangEnvelope(pivot,open,tucked){
  envelope.renderOrder=15
  pivot.add(envelope)
  return {
-  target:{kind:'envelope',object:envelope,open},
+  // radius: about how far the envelope reaches from its centre, in metres
+  target:{kind:'envelope',object:envelope,open,radius:Math.hypot(.20,.133)*envelope.scale.x},
   update(t,show,ignite){
    mat.uniforms.uFade.value=show;mat.uniforms.uGlow.value=ignite
    envelope.rotation.z=slant+Math.sin(t*1.1)*.025
@@ -117,8 +140,12 @@ const POSY_LIGHT={
  sky:{color:0xc0c4e0,ground:0x3c3028,k:1.3},
  paper:.86,                              // the paper a touch darker at night
 }
-// the ribbons hold the bouquet at the back of its paper rim, clear of the roses (in the builder's units)
-const POSY_HOLD=[new T.Vector3(-2.7,1.2,-1.7),new T.Vector3(2.7,1.2,-1.7)]
+// the ribbons hold the bouquet at the back of its paper rim, clear of the roses (in the builder's units): just
+// outside the rim, which grows with the bouquet's radius, at the same height for every size
+const posyHold=count=>{
+ const out=bouquetRadius(count)+.31
+ return [new T.Vector3(-.846*out,1.2,-.533*out),new T.Vector3(.846*out,1.2,-.533*out)]
+}
 // The lantern's warmth through thin petals, leaves and gypsophila, strongest where the lantern is behind the
 // surface as you see it. The lantern is the only point light in the scene, so pointLights[0] is its direction.
 const glowThrough={value:0}
@@ -164,7 +191,12 @@ function sheenFromPetals(heads,petals){
 // their lantern from just above, the lake full of lanterns from below and in front, a little night sky from
 // overhead (the rest of the scene draws its own light, so they touch only the bouquet). The roses' dew glints
 // in directionalLights[0], the lake's light. pivot's parent is the frame that follows their lantern.
-function hangPosy(pivot,{heads,recipe,world,anisotropy}){
+// open() is what a tap on it does (the close-up); turn(yaw, pitch) turns it in the close-up about its own centre,
+// and focus is that centre at rest in pivot space, where the close-up looks.
+// it hangs from the pivot this far down, a bigger bouquet a little lower so its roses stay clear of the lantern's rim
+const hangAt=count=>new T.Vector3(0,-.48-(bouquetRadius(count)-bouquetRadius(3))*.04,0),TILT=.62
+const turnQ=new T.Quaternion(),turnE=new T.Euler(0,0,0,'YXZ'),before=new T.Vector3(),after=new T.Vector3()
+function hangPosy(pivot,{heads,recipe,world,anisotropy,open}){
  const petals=velvetPetals(heads)
  const builder=createBouquetBuilder({T,heads,anisotropy,translucent})
  builder.recolor(recipe)
@@ -177,25 +209,45 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy}){
  model.position.set(0,3.2*POSY_SCALE,0)
  model.updateMatrix()
  model.traverse(o=>{if(o.isMesh)o.renderOrder=14})
+ const hold=posyHold(recipe.count),hang=hangAt(recipe.count)
+ // the bouquet's middle and size, in posy space (the model has no parent yet, so its box is in posy's units)
+ const box=new T.Box3().setFromObject(model),sphere=box.getBoundingSphere(new T.Sphere())
  const posy=new T.Group()
- posy.position.set(0,-.48,0)
+ posy.position.copy(hang)
  posy.visible=false
  posy.add(model)
+ const middle=new T.Object3D()                  // what a tap aims at
+ middle.position.copy(sphere.center)
+ posy.add(middle)
  pivot.add(posy)
+ const focus=sphere.center.clone().applyEuler(new T.Euler(TILT,0,0)).add(hang)
  const {lamp:L,lake:W,sky:S}=POSY_LIGHT
  const lamp=new T.PointLight(L.color,0,4,2),lake=new T.DirectionalLight(W.color,0),sky=new T.HemisphereLight(S.color,S.ground,S.k)
  world.add(lamp,lake,lake.target,sky)
  const frame=pivot.parent,toYou=new T.Vector3()
+ let yaw=0,pitch=0
  return {
+  target:{kind:'bouquet',object:middle,open,radius:sphere.radius*.8},
+  focus,
+  drop:hang.y-hangAt(3).y,                       // how much lower than 3 roses it hangs
+  turn(y,p){yaw=y;pitch=p},
   // where the ribbons hold it now, in pivot space
   ends(l,r){
    posy.updateMatrix()
-   l.copy(POSY_HOLD[0]).applyMatrix4(model.matrix).applyMatrix4(posy.matrix)
-   r.copy(POSY_HOLD[1]).applyMatrix4(model.matrix).applyMatrix4(posy.matrix)
+   l.copy(hold[0]).applyMatrix4(model.matrix).applyMatrix4(posy.matrix)
+   r.copy(hold[1]).applyMatrix4(model.matrix).applyMatrix4(posy.matrix)
   },
   update(t,show,ignite){
    posy.visible=show>.01
-   posy.rotation.set(.62+Math.sin(t*.7)*.03,Math.sin(t*.45)*.05,Math.sin(t*.9)*.04)
+   posy.rotation.set(TILT+Math.sin(t*.7)*.03,Math.sin(t*.45)*.05,Math.sin(t*.9)*.04)
+   posy.position.copy(hang)
+   if(yaw||pitch){
+    // turned about its middle: the middle stays where it hung
+    before.copy(sphere.center).applyQuaternion(posy.quaternion)
+    posy.quaternion.premultiply(turnQ.setFromEuler(turnE.set(pitch,yaw,0)))
+    after.copy(sphere.center).applyQuaternion(posy.quaternion)
+    posy.position.add(before).sub(after)
+   }
    lamp.position.copy(frame.position).y+=.12
    lamp.intensity=ignite*L.k
    lake.position.copy(frame.position).addScaledVector(toYou.set(0,0,1).applyQuaternion(frame.quaternion),2).y-=1.5
@@ -206,25 +258,29 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy}){
  }
 }
 
-// options: {gift, words, recipe, heads, world, anisotropy, openLetter}.
+// options: {gift, words, recipe, heads, world, anisotropy, openLetter, openBouquet}.
 // - GIFT.LETTER hangs the envelope on the ribbons; its tap calls openLetter().
-// - GIFT.BOUQUET hangs the bouquet for recipe {count, tone, wrap, ribbon} on the ribbons. It needs heads (the
-//   heads.glb scene, from loadHeads()), world (where its lights go) and the renderer's anisotropy.
-// - GIFT.BOTH hangs the bouquet with the envelope tucked into it.
+// - GIFT.BOUQUET hangs the bouquet for recipe {count, tone, wrap, ribbon} on the ribbons; its tap calls
+//   openBouquet(). It needs heads (the heads.glb scene, from loadHeads()), world (where its lights go) and the
+//   renderer's anisotropy.
+// - GIFT.BOTH hangs the bouquet with the envelope tucked into it; both can be tapped.
+// - GIFT.WORDS hangs nothing: the words are written on the lantern (wordsTexture).
 // Without heads nothing of the bouquet hangs (lampiony.js decides what comes instead).
-// Nothing is tappable but the envelope for now, and the words are not drawn yet.
 // Everything shows only once their lantern is called back, then fades in.
-export function mountGift(pivot,{gift=null,recipe=null,heads=null,world=null,anisotropy=1,openLetter=()=>{}}={}){
- const posy=(gift===GIFT.BOUQUET||gift===GIFT.BOTH)&&heads&&recipe?hangPosy(pivot,{heads,recipe,world,anisotropy}):null
+// Returns targets() (what a tap can reach: {kind, object, open(), radius in metres}), update(t, since, ignite)
+// and posy ({focus, turn(yaw, pitch)} for the close-up, or null without the bouquet).
+export function mountGift(pivot,{gift=null,recipe=null,heads=null,world=null,anisotropy=1,openLetter=()=>{},openBouquet=()=>{}}={}){
+ const posy=(gift===GIFT.BOUQUET||gift===GIFT.BOTH)&&heads&&recipe?hangPosy(pivot,{heads,recipe,world,anisotropy,open:openBouquet}):null
  const envelope=gift===GIFT.LETTER||gift===GIFT.BOTH?hangEnvelope(pivot,openLetter,!!posy):null
  const ribbons=posy||envelope?hangRibbons(pivot):null
- const parts=[posy,envelope].filter(Boolean),targets=envelope?[envelope.target]:[]
- // without the bouquet the envelope hangs by its gold eyelets
+ const parts=[posy,envelope].filter(Boolean),targets=parts.map(p=>p.target)
+ // tucked, the envelope goes down with a bigger bouquet; without the bouquet it hangs by its gold eyelets
+ if(envelope&&posy)envelope.target.object.position.y+=posy.drop
  if(envelope&&!posy)ribbons.hold(new T.Vector3(-.152,-.497,0),new T.Vector3(.152,-.497,0))
  const l=new T.Vector3(),r=new T.Vector3()
  return {
-  // what a tap can reach: {kind, object, open()}
   targets:()=>targets,
+  posy:posy&&{focus:posy.focus,turn:posy.turn},
   update(t,since,ignite){
    const show=ease((since-1)/3)          // nothing until the lantern is called back, then it fades in
    for(const p of parts)p.update(t,show,ignite)

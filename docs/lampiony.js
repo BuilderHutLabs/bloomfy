@@ -1,7 +1,7 @@
 // Lampiony, the recipient's page: a couple in a boat on a lake at dusk light a lantern and let it go, the lake answers
 // with hundreds of lanterns, and theirs comes back to you. This file runs the story: renderer, sizing, the story
-// clock, the camera, touch, calling the lantern back and the frame loop. The scene's layers live in lamp-*.js,
-// and the letter is read in the same dialog as on dlaciebie.html (reading.js).
+// clock, the camera, touch, calling the lantern back, the bouquet's close-up and the frame loop. The scene's layers
+// live in lamp-*.js, and the letter is read in the same dialog as on dlaciebie.html (reading.js).
 import * as T from './three.js'
 import {GIFT,parseV9} from './lanternlink.js'
 import {parseGift} from './letterplace.js'
@@ -11,17 +11,28 @@ import {makeMist,makeLake} from './lamp-lake.js'
 import {makeSwarm} from './lamp-swarm.js'
 import {BOAT,loadBoat,makeBoat,makeWillow} from './lamp-boat.js'
 import {makeFilm} from './lamp-film.js'
-import {mountGift,loadHeads} from './lamp-gift.js'
+import {mountGift,loadHeads,wordsTexture} from './lamp-gift.js'
 
 // The gift hangs from this pivot under their lantern and swings like a pendulum; it faces the viewer.
 export const giftPivot=new T.Group()
+// The bouquet seen up close, in place: once their lantern has arrived a tap on the bouquet calls enter(), and the
+// camera comes to it while the lantern keeps swinging; "Wróć" or a tap beside it calls leave(). active is true from
+// enter() until leave(). startStory sets it up.
+export const closeUp={active:false,enter(){},leave(){}}
 
 // seconds after the call when their lantern has arrived in front of you
 const ARRIVE=8
 // from this many seconds after the call the gift can be tapped; a tap reaches the nearest one within its reach in px
 const TOUCH_FROM=5.5,REACH={envelope:110,bouquet:130}
+// up close the camera stops dist metres from the bouquet after time seconds and the background softens to blur, by
+// distance: from sharp[0] metres away (just past the bouquet and its lantern), fully by sharp[1]; a finger turns the
+// bouquet at most yaw sideways and pitch up or down
+const CLOSE={dist:.9,time:1.2,blur:1,sharp:[1.4,2.6],yaw:60*Math.PI/180,pitch:15*Math.PI/180}
+// "Obejrzyj jeszcze raz" comes this many ms after words arrive, or after the bouquet's close-up is left
+const WORDS_SEEN=6000,BOUQUET_SEEN=1200
 const HINT_CALL='Stuknij dwa razy, by przywołać wasz lampion'
-const HINT_TOUCH={envelope:'Dotknij koperty'}
+// by what can be tapped once their lantern is here (the bouquet only after it has arrived)
+const HINT_TOUCH={envelope:'Dotknij koperty',bouquet:'Dotknij bukietu','bouquet envelope':'Dotknij bukietu albo listu'}
 const HINT_BROKEN='Link do prezentu jest niepełny. Poproś nadawcę o pełny link.'
 // the roses (heads.glb) may hold the start this long; if they have not come by then, their lantern brings what else
 // it has: the letter, or for a bouquet on its own these words
@@ -34,8 +45,9 @@ const FREEZE=Q.has('freeze'),WAIT=Q.has('wait'),JUMP=+Q.get('t')||0
 
 // gift (GIFT.*, or null for nothing), words and recipe say what hangs under their lantern (lamp-gift.js);
 // openLetter() opens the letter, letterReady settles once it can be read; broken: the link could not be read.
-export function startStory({gift=null,words='',recipe=null,letterReady=Promise.resolve(),openLetter=()=>{},broken=false}={}){
- const story={gift,words,recipe,openLetter,broken,callAt:null,arrived:false,arrivals:[],replay:()=>{}}
+// finished(ms) says the gift has been seen and "watch again" may be offered in ms.
+export function startStory({gift=null,words='',recipe=null,letterReady=Promise.resolve(),openLetter=()=>{},finished=()=>{},broken=false}={}){
+ const story={gift,words,recipe,openLetter,finished,broken,callAt:null,arrived:false,arrivals:[],replay:()=>{}}
  const sinceCall=t=>story.callAt===null?0:Math.max(0,t-story.callAt)
  run(story,sinceCall,letterReady).catch(err=>{
   console.error(err)
@@ -48,6 +60,7 @@ export function startStory({gift=null,words='',recipe=null,letterReady=Promise.r
   onArrive(fn){story.arrivals.push(fn);if(story.arrived)fn()},
   // "watch again": the scene fades out and the story starts over, without loading anything again
   replay:()=>story.replay(),
+  closeUp,
  }
 }
 
@@ -92,12 +105,17 @@ async function run(story,sinceCall,letterReady){
  giftFrame.add(giftPivot)
  world.add(giftFrame)
  const present=mountGift(giftPivot,{gift,words,recipe:story.recipe,heads:roseScene,world,
-  anisotropy:Math.min(4,renderer.capabilities.getMaxAnisotropy()),openLetter:story.openLetter})
- const touchHint=HINT_TOUCH[present.targets()[0]?.kind]||(story.broken||!hasLetter?HINT_BROKEN:'')
+  anisotropy:Math.min(4,renderer.capabilities.getMaxAnisotropy()),openLetter:story.openLetter,openBouquet:()=>closeUp.enter()})
+ const touchHint=HINT_TOUCH[present.targets().map(target=>target.kind).join(' ')]||(story.broken||!hasLetter?HINT_BROKEN:'')
+ // words are written on their lantern, which turns them towards you as it comes back
+ const written=gift===GIFT.WORDS&&words.trim()?wordsTexture(words):null
+ swarm.write(written)
  const reading=document.getElementById('reading')
  makeWillow(scene)
  const lake=makeLake(scene)
  const film=makeFilm(renderer)
+ film.setClip(camera)
+ film.finalMat.uniforms.uFocusFar.value.fromArray(CLOSE.sharp)
 
  // ---------- sizing & quality ----------
  function resize(){
@@ -121,6 +139,7 @@ async function run(story,sinceCall,letterReady){
  renderer.compile(scene,camera)
  renderer.setRenderTarget(null)
  giftPivot.traverse(o=>{const m=o.material;if(m)for(const map of [m.map,m.normalMap])if(map)renderer.initTexture(map)})
+ if(written)renderer.initTexture(written)
 
  // ---------- interaction ----------
  const look={x:0,y:0,tx:0,ty:0}
@@ -143,16 +162,23 @@ async function run(story,sinceCall,letterReady){
   if(D&&typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})
  }
  const soft=v=>Math.tanh(v)            // the further you pull, the more it resists
+ // up close the same finger turns the bouquet instead (zoom: how far in, the turn and where it is going)
+ const zoom={k:0,yaw:0,pitch:0,ty:0,tp:0,by:0,bp:0}
+ const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
  canvas.addEventListener('pointerdown',e=>{
   if(drag.id!==null)return
   drag.id=e.pointerId;drag.sx=e.clientX;drag.sy=e.clientY;drag.bx=drag.tx;drag.by=drag.ty;drag.moved=false
+  zoom.by=zoom.ty;zoom.bp=zoom.tp
   try{canvas.setPointerCapture(e.pointerId)}catch(_){}
  })
  canvas.addEventListener('pointermove',e=>{
   if(e.pointerId!==drag.id)return
   const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy
   if(!drag.moved&&Math.hypot(dx,dy)>10)drag.moved=true
-  if(drag.moved){
+  if(drag.moved&&closeUp.active){
+   zoom.ty=clamp(zoom.by+dx/innerWidth*2.2,CLOSE.yaw);zoom.tp=clamp(zoom.bp+dy/innerHeight*1.2,CLOSE.pitch)
+   kick()
+  }else if(drag.moved){
    const k=Math.min(innerWidth,innerHeight)*.55
    drag.tx=soft(drag.bx+dx/k);drag.ty=soft(drag.by+dy/k)
   }
@@ -165,42 +191,83 @@ async function run(story,sinceCall,letterReady){
  canvas.addEventListener('pointerup',endDrag)
  canvas.addEventListener('pointercancel',endDrag)
  // from CALL_FROM a double tap calls their lantern back; once it is near, a tap on the gift opens it;
- // any other tap lifts the lantern nearest the finger
+ // any other tap lifts the lantern nearest the finger. Up close, the envelope still opens the letter, the bouquet
+ // stays, and a tap anywhere else goes back.
  let lastTap={t:-1,x:0,y:0}
  function tap(e){
+  if(fadeOut!==null)return             // going dark to start over: nothing opens now
   const now=performance.now()
   if(now-lastTap.t<380&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<50&&story.callAt===null&&U.time.value>=CALL_FROM){
    story.callAt=U.time.value;lastTap.t=-1;return
   }
   lastTap={t:now,x:e.clientX,y:e.clientY}
-  if(sinceCall(U.time.value)>TOUCH_FROM){
-   const hit=nearestGift(e.clientX,e.clientY)
+  const since=sinceCall(U.time.value)
+  if(closeUp.active){
+   const hit=nearestGift(e.clientX,e.clientY,since,true)
+   if(hit?.kind==='envelope')hit.open()
+   else if(!hit)closeUp.leave()
+   return
+  }
+  if(since>TOUCH_FROM){
+   const hit=nearestGift(e.clientX,e.clientY,since,false)
    if(hit){hit.open();return}
   }
   swarm.boost(e.clientX,e.clientY,camera)
  }
+ // the gift nearest the finger within its reach: REACH px in the shot, up close as far as it looks on screen
+ // (the envelope first there, as it sits in the bouquet's paper); the bouquet only once their lantern has arrived
  const onScreen=new T.Vector3()
- function nearestGift(x,y){
+ function nearestGift(x,y,since,close){
+  const perMetre=innerHeight/(2*Math.tan(camera.fov*Math.PI/360))
   let best=null,bd=Infinity
   for(const target of present.targets()){
-   target.object.getWorldPosition(onScreen).project(camera)
+   if(target.kind==='bouquet'&&since<=ARRIVE)continue
+   target.object.getWorldPosition(onScreen)
+   const reach=close?target.radius*perMetre/onScreen.distanceTo(camera.position):REACH[target.kind]
+   onScreen.project(camera)
    const d=Math.hypot((onScreen.x*.5+.5)*innerWidth-x,(-onScreen.y*.5+.5)*innerHeight-y)
-   if(d<REACH[target.kind]&&d<bd){bd=d;best=target}
+   if(d>=reach)continue
+   if(close&&target.kind==='envelope')return target
+   if(d<bd){bd=d;best=target}
   }
   return best
  }
+ // the close-up: only with the bouquet, once their lantern has arrived, and not while the letter is open or the
+ // story is starting over
+ const backButton=document.getElementById('back')
+ closeUp.enter=()=>{
+  if(!present.posy||closeUp.active||fadeOut!==null||reading?.open||sinceCall(U.time.value)<=ARRIVE)return
+  closeUp.active=true;backButton.hidden=false
+  kick()
+ }
+ closeUp.leave=()=>{
+  if(!closeUp.active)return
+  closeUp.active=false;backButton.hidden=true;zoom.ty=zoom.tp=0
+  story.finished(BOUQUET_SEEN)
+  kick()
+ }
+ backButton.onclick=()=>closeUp.leave()
+ // with reduced motion the scene is one still frame: the close-up jumps, and every change draws one frame
+ let kicked=false
+ function kick(){if(motion&&!kicked){kicked=true;requestAnimationFrame(now=>{kicked=false;render(now)})}}
 
  // ---------- animation ----------
  const motion=matchMedia('(prefers-reduced-motion: reduce)').matches
  let start=0,last=0,frames=0,slow=0
  const pend={x:0,z:0,wx:0,wz:0,last:new T.Vector3(),vel:new T.Vector3(),ready:false}
- const ours=new T.Vector3(),target=new T.Vector3(),fwd=new T.Vector3(),up3=new T.Vector3(),p3=new T.Vector3(),tmp=new T.Vector3()
- // "watch again": half a second to black, then the story starts over and fades in as it did the first time
+ const ours=new T.Vector3(),target=new T.Vector3(),fwd=new T.Vector3(),up3=new T.Vector3(),p3=new T.Vector3(),tmp=new T.Vector3(),mid=new T.Vector3()
+ // "watch again": half a second to black (a close-up pulls back meanwhile), then the story starts over and fades in
+ // as it did the first time
  let fadeOut=null
- story.replay=()=>{if(fadeOut===null&&!motion&&!FREEZE)fadeOut=performance.now()}
+ story.replay=()=>{
+  if(fadeOut!==null||motion||FREEZE)return
+  fadeOut=performance.now()
+  closeUp.active=false;backButton.hidden=true;zoom.ty=zoom.tp=0
+ }
  function startOver(now){
   start=now;frames=0;slow=0
   story.callAt=null;story.arrived=false;lastTap.t=-1
+  zoom.k=zoom.yaw=zoom.pitch=zoom.ty=zoom.tp=0;present.posy?.turn(0,0)
   pend.ready=false;pend.vel.set(0,0,0);pend.x=pend.z=pend.wx=pend.wz=0
   swarm.reset()
  }
@@ -226,11 +293,18 @@ async function run(story,sinceCall,letterReady){
   look.x+=(look.tx-look.x)*Math.min(1,dt*2.5);look.y+=(look.ty-look.y)*Math.min(1,dt*2.5)
   if(drag.id===null){const k=Math.exp(-dt/1.6);drag.tx*=k;drag.ty*=k}
   drag.x+=(drag.tx-drag.x)*Math.min(1,dt*5);drag.y+=(drag.ty-drag.y)*Math.min(1,dt*5)
-  const yaw=drag.x*8*Math.PI/180,tiltUp=drag.y*4*Math.PI/180
+  // the close-up: how far in (near), and the bouquet's turn following the finger; looking around fades out
+  {const goal=closeUp.active?1:0,follow=motion?1:Math.min(1,dt*8)
+   zoom.k=motion?goal:Math.max(0,Math.min(1,zoom.k+(goal?dt:-dt)/CLOSE.time))
+   zoom.yaw+=(zoom.ty-zoom.yaw)*follow;zoom.pitch+=(zoom.tp-zoom.pitch)*follow
+   present.posy?.turn(zoom.yaw,zoom.pitch)}
+  const near=ease(zoom.k),far=1-near
+  const lx=look.x*far,ly=look.y*far,dx=drag.x*far,dy=drag.y*far
+  const yaw=dx*8*Math.PI/180,tiltUp=dy*4*Math.PI/180
   // camera: low by the boat, then up after their lantern, then waiting for it to come back
   const pitch=keys(t,[[0,1],[4.5,1.5],[7,4],[10,9],[15,15],[19,16],[25,15]])*Math.PI/180
-  camera.position.set(look.x*.8-drag.x*.45,keys(t,[[0,1.55],[7,1.7],[15,2.6],[25,2.8]])-look.y*.3+drag.y*.12,keys(t,[[0,16],[4.5,15.85],[9.5,15.0],[13.5,13.3],[25,12.7]]))
-  fwd.set(look.x*.05,Math.sin(pitch+tiltUp)-look.y*.03,-Math.cos(pitch+tiltUp)).normalize()
+  camera.position.set(lx*.8-dx*.45,keys(t,[[0,1.55],[7,1.7],[15,2.6],[25,2.8]])-ly*.3+dy*.12,keys(t,[[0,16],[4.5,15.85],[9.5,15.0],[13.5,13.3],[25,12.7]]))
+  fwd.set(lx*.05,Math.sin(pitch+tiltUp)-ly*.03,-Math.cos(pitch+tiltUp)).normalize()
   fwd.set(fwd.x*Math.cos(yaw)+fwd.z*Math.sin(yaw),fwd.y,-fwd.x*Math.sin(yaw)+fwd.z*Math.cos(yaw))
   camera.lookAt(p3.copy(camera.position).add(fwd))
   camera.updateMatrixWorld()
@@ -274,18 +348,32 @@ async function run(story,sinceCall,letterReady){
   }
   giftPivot.rotation.set(pend.x*.6,0,pend.z)
   present.update(t,back,ignite)
-  // focus on their lantern as it comes close
+  // up close the camera comes to the bouquet's middle (its swing left out), still looking the same way
+  if(near>0&&present.posy){
+   mid.copy(present.posy.focus).applyQuaternion(giftFrame.quaternion).add(giftFrame.position)
+   camera.getWorldDirection(fwd)
+   camera.position.lerp(tmp.copy(mid).addScaledVector(fwd,-CLOSE.dist),near)
+   camera.updateMatrixWorld()
+  }
+  // focus on their lantern as it comes close, or on the bouquet up close
   tmp.copy(ours).addScaledVector(up3.set(0,1,0).applyQuaternion(camera.quaternion),-.12).project(camera)
+  if(near>0&&present.posy)tmp.lerp(mid.project(camera),near)
   film.finalMat.uniforms.uFocusPos.value.set(tmp.x*.5+.5,tmp.y*.5+.5)
-  // it turns slowly as it flies
-  swarm.update(t,dt,ours,ignite,t*.08,motion)
-  {const calling=story.callAt===null&&t>CALL_FROM+1,arrived=story.callAt!==null&&back>ARRIVE&&!reading?.open
+  // it turns slowly as it flies; bringing words, it turns a written side towards you as it comes back
+  let turn=t*.08
+  if(written){
+   const face=Math.PI/2-Math.atan2(camera.position.z-ours.z,camera.position.x-ours.x)
+   turn+=Math.atan2(Math.sin(face-turn),Math.cos(face-turn))*ease((back-2)/4)
+  }
+  swarm.update(t,dt,ours,ignite,turn,motion)
+  {const calling=story.callAt===null&&t>CALL_FROM+1,arrived=story.callAt!==null&&back>ARRIVE&&!reading?.open&&!closeUp.active&&zoom.k===0
    const text=calling?HINT_CALL:arrived?touchHint:''
    if(text&&hint.textContent!==text)hint.textContent=text
    hint.style.opacity=text?'.8':'0'}
   if(!story.arrived&&story.callAt!==null&&back>=ARRIVE){
    story.arrived=true
    for(const fn of story.arrivals)fn()
+   if(written)story.finished(WORDS_SEEN)
   }
 
   // 1. the lake's reflection: the world mirrored about the water line
@@ -301,7 +389,8 @@ async function run(story,sinceCall,letterReady){
   // 3. glow and grade
   const fm=film.finalMat.uniforms
   fm.tBloom.value=film.bloom()
-  fm.uFocus.value=.85*ease((sinceCall(U.time.value)-4.5)/4)
+  fm.uFocus.value=.85*ease((sinceCall(U.time.value)-4.5)/4)*far+CLOSE.blur*near
+  fm.uFocusDepth.value=near
   fm.tSoft.value=fm.uFocus.value>.01?film.soften():film.frame.texture
   film.pass(film.finalMat,null)
 
@@ -324,8 +413,11 @@ async function run(story,sinceCall,letterReady){
 let link=null,inner=null
 try{link=parseV9(location.hash);inner=link&&parseGift(link.rest)}catch{}
 const withLetter=!!inner&&(link.gift===GIFT.LETTER||link.gift===GIFT.BOTH)
-const letter=withLetter?prepareLetter(link.rest):null
+// "Obejrzyj jeszcze raz" waits on the scene once the gift has been seen; starting over drops an offer still pending
 const replay=document.getElementById('replay')
+let offer=0
+function offerReplay(ms){clearTimeout(offer);offer=setTimeout(()=>{replay.hidden=false},ms)}
+const letter=withLetter?prepareLetter(link.rest):null
 const story=startStory({
  gift:inner?link.gift:null,
  words:inner?link.words:'',
@@ -333,9 +425,10 @@ const story=startStory({
  recipe:inner&&{count:inner.size,tone:link.color,wrap:link.wrap,ribbon:link.ribbon},
  letterReady:letter,
  openLetter:()=>letter?.then(l=>l.open()),
+ finished:offerReplay,
  broken:!!location.hash&&!inner,
 })
-function watchAgain(){replay.hidden=true;story.replay()}
+function watchAgain(){clearTimeout(offer);replay.hidden=true;story.replay()}
 replay.onclick=watchAgain
 
 // The letter is read as on dlaciebie.html: the same dialog, sheet and handwriting, over the dimmed scene.
@@ -344,14 +437,14 @@ async function prepareLetter(hash){
  const {readGift,writeLetter,finishWriting}=await import('./reading.js')
  const gift=await readGift(hash)
  const dialog=document.getElementById('reading'),garden=document.getElementById('garden')
- let replaying=false,offer=0
+ let replaying=false
  document.getElementById('again').onclick=()=>{replaying=true;dialog.close()}
  dialog.onclose=()=>{
   finishWriting()
   garden.replaceChildren()
   dialog.classList.remove('fade')
   if(replaying){replaying=false;return watchAgain()}
-  offer=setTimeout(()=>{replay.hidden=false},1200)
+  offerReplay(1200)
  }
  return {
   open(){
