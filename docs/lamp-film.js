@@ -5,6 +5,8 @@ import {NOISE,U,RT} from './lamp-shared.js'
 
 export function makeFilm(renderer){
  const frame=RT({samples:renderer.capabilities.isWebGL2?4:0,depthTexture:new T.DepthTexture()})
+ // how far (in drawing-buffer pixels) soften() smears the frame: half, then quarter size, then two passes there
+ const DEPTH_REACH=20
  const fsCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const fsGeo=new T.BufferGeometry()
  fsGeo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
@@ -35,13 +37,26 @@ export function makeFilm(renderer){
  const finalMat=new T.ShaderMaterial({uniforms:{tScene:{value:frame.texture},tBloom:{value:null},tSoft:{value:null},uFocus:{value:0},uFocusPos:{value:new T.Vector2(.5,.5)},tDepth:{value:frame.depthTexture},uClip:{value:new T.Vector2(.1,1600)},uFocusDepth:{value:0},uFocusFar:{value:new T.Vector2(1.4,2.6)},uBloom:{value:.65},uExposure:{value:1.},uTime:U.time,uRes:{value:new T.Vector2(1,1)},uFade:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,
   fragmentShader:`#include <packing>
   uniform sampler2D tScene,tBloom,tSoft,tDepth;uniform float uBloom,uExposure,uTime,uFade,uFocus,uFocusDepth;uniform vec2 uRes,uFocusPos,uClip,uFocusFar;varying vec2 vUv;${NOISE}
+  // how far beyond the sharp distance the scene at uv lies: 0 sharp, 1 fully soft
+  float farAt(vec2 uv){return smoothstep(uFocusFar.x,uFocusFar.y,-perspectiveDepthToViewZ(texture2D(tDepth,uv).x,uClip.x,uClip.y));}
   vec3 aces(vec3 c){return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}
   void main(){
    // as their lantern comes close, everything but it and the letter softens out of focus (around uFocusPos on
    // screen); with uFocusDepth, by distance instead: what lies beyond uFocusFar.x metres softens, fully by .y
    vec2 fd=vec2((vUv.x-uFocusPos.x)*uRes.x/uRes.y*1.45,(vUv.y-uFocusPos.y)*.82);
-   float far=-perspectiveDepthToViewZ(texture2D(tDepth,vUv).x,uClip.x,uClip.y);
-   float defocus=uFocus*mix(smoothstep(.11,.34,length(fd)),smoothstep(uFocusFar.x,uFocusFar.y,far),uFocusDepth);
+   float defocus=smoothstep(.11,.34,length(fd));
+   if(uFocusDepth>0.){
+    // By depth, looking around too: the soft image smears whatever is close outward by about DEPTH_REACH pixels,
+    // so the background stays sharp that near to a close edge (no bright halo of smeared paper), and the depth's
+    // hard, unsmoothed steps turn into a gradual fade.
+    vec2 r=${DEPTH_REACH.toFixed(1)}/uRes;
+    float ring=0.;
+    for(int i=0;i<8;i++){float a=float(i)*.7853982;ring+=farAt(vUv+vec2(cos(a),sin(a))*r);}
+    for(int i=0;i<4;i++){float a=float(i)*1.5707963+.3926991;ring+=farAt(vUv+vec2(cos(a),sin(a))*r*.5);}
+    float byDepth=min(farAt(vUv),smoothstep(.5,1.,ring/12.));
+    defocus=mix(defocus,byDepth,uFocusDepth);
+   }
+   defocus*=uFocus;
    vec3 c=mix(texture2D(tScene,vUv).rgb,texture2D(tSoft,vUv).rgb,defocus)+texture2D(tBloom,vUv).rgb*uBloom;
    c*=uExposure;
    float lum=dot(c,vec3(.2126,.7152,.0722));
@@ -104,5 +119,8 @@ export function makeFilm(renderer){
  }
  // the camera's near and far planes, for reading distances from the depth
  const setClip=camera=>finalMat.uniforms.uClip.value.set(camera.near,camera.far)
- return {frame,finalMat,pass,bloom,soften,setSize,setClip}
+ // focus by depth (0 by screen position, 1 by distance); the multisampled depth is resolved only when it is read
+ function focusByDepth(k){finalMat.uniforms.uFocusDepth.value=k;frame.resolveDepthBuffer=k>0}
+ focusByDepth(0)
+ return {frame,finalMat,pass,bloom,soften,setSize,setClip,focusByDepth}
 }

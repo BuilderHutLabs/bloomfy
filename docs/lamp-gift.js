@@ -11,23 +11,43 @@ import {GIFT,fitWords} from './lanternlink.js'
 import {ease,petalU} from './lamp-shared.js'
 
 // The sender's words in the handwriting Bloomfy uses for letters, white on a 512x384 canvas, with a flourish
-// under them; the lantern's shader turns them into gold ink on each of its flat sides (lamp-swarm.js).
+// under them; the lantern's shader turns them into brown ink on each of its flat sides (lamp-swarm.js).
+// fitWords gives two lines; a long text may also go on three, whichever lets the letters be bigger, so they can be
+// read on a phone. Each layout's size is measured: the widest line fills the side, and the lines fit its height.
 // Caveat must already be loaded (the story's start waits for it).
+const WORDS_W=480,WORDS_H=330,WORDS_MAX_PX=172
 export function wordsTexture(text){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=384
- const c=canvas.getContext('2d'),{lines,size}=fitWords(text)
+ const c=canvas.getContext('2d'),{lines:two,size}=fitWords(text)
+ const sized=lines=>{
+  c.font=`700 ${size}px Caveat, cursive`
+  const widest=Math.max(1,...lines.map(l=>c.measureText(l).width))
+  return {lines,px:Math.floor(Math.min(WORDS_MAX_PX,size*WORDS_W/widest,WORDS_H/((lines.length-1)*.85+.95)))}
+ }
+ let best=sized(two)
+ const three=threeLines(text)
+ if(three){const alt=sized(three);if(alt.px>best.px)best=alt}
+ const {lines,px}=best
  c.fillStyle=c.strokeStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.lineJoin=c.lineCap='round'
  c.lineWidth=9
- // fitWords counts letters; a line of wide ones may still overrun the side, so it shrinks to fit
- c.font=`700 ${size}px Caveat, cursive`
- const widest=Math.max(1,...lines.map(l=>c.measureText(l).width))
- const px=Math.min(size,Math.floor(size*480/widest))
  c.font=`700 ${px}px Caveat, cursive`
- const step=px*.85,mid=185,top=mid-(lines.length-1)*step/2
+ const step=px*.85,top=178-(lines.length-1)*step/2
  lines.forEach((line,i)=>{c.strokeText(line,256,top+i*step);c.fillText(line,256,top+i*step)})
- const fy=Math.min(350,top+(lines.length-1)*step+px*.55+30)
+ const fy=Math.min(368,top+(lines.length-1)*step+px*.5+22)
  c.beginPath();c.moveTo(150,fy);c.bezierCurveTo(220,fy-20,300,fy+22,362,fy-8);c.stroke()
  return new T.CanvasTexture(canvas)
+}
+// the words on three lines broken at spaces, the longest line as short as it can be (null for fewer than 3 words)
+function threeLines(text){
+ const w=String(text||'').trim().split(/\s+/).filter(Boolean),len=l=>[...l].length
+ if(w.length<3)return null
+ let best=null
+ for(let i=1;i<w.length-1;i++)for(let j=i+1;j<w.length;j++){
+  const lines=[w.slice(0,i).join(' '),w.slice(i,j).join(' '),w.slice(j).join(' ')]
+  const longest=Math.max(...lines.map(len))
+  if(!best||longest<best.longest)best={longest,lines}
+ }
+ return best.lines
 }
 
 // the envelope: laid paper with fibres, a thin gold border, a shaded flap and a wax seal with an embossed heart
@@ -196,6 +216,28 @@ function sheenFromPetals(heads,petals){
 // it hangs from the pivot this far down, a bigger bouquet a little lower so its roses stay clear of the lantern's rim
 const hangAt=count=>new T.Vector3(0,-.48-(bouquetRadius(count)-bouquetRadius(3))*.04,0),TILT=.62
 const turnQ=new T.Quaternion(),turnE=new T.Euler(0,0,0,'YXZ'),before=new T.Vector3(),after=new T.Vector3()
+// For fitting the bouquet on screen: the points of the model (around centre, as it hangs: x right, y up, z towards
+// you) that stick out furthest for a view whose half-width is 1/k of the distance, for a spread of k from a wide
+// landscape view to a narrow portrait one, on all four sides. A view between two of those k is fitted to within a
+// hair; the close-up's margin covers it.
+const FIT_K=[.8,1,1.25,1.5,1.8,2.1,2.5,3,3.6,4.3,5.2,6.4]
+function outline(model,centre,tilt){
+ model.updateMatrixWorld(true)          // no parent yet: its world is posy's space
+ const best=new Float32Array(FIT_K.length*4).fill(-Infinity),points=new Float32Array(FIT_K.length*4*3)
+ const v=new T.Vector3()
+ model.traverse(o=>{
+  if(!o.isMesh)return
+  const pos=o.geometry.attributes.position
+  for(let i=0;i<pos.count;i++){
+   v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld).sub(centre).applyEuler(tilt)
+   for(let j=0;j<FIT_K.length;j++)for(let side=0;side<4;side++){
+    const n=j*4+side,score=v.z+FIT_K[j]*(side===0?v.x:side===1?-v.x:side===2?v.y:-v.y)
+    if(score>best[n]){best[n]=score;v.toArray(points,n*3)}
+   }
+  }
+ })
+ return points
+}
 function hangPosy(pivot,{heads,recipe,world,anisotropy,open}){
  const petals=velvetPetals(heads)
  const builder=createBouquetBuilder({T,heads,anisotropy,translucent})
@@ -220,7 +262,8 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy,open}){
  middle.position.copy(sphere.center)
  posy.add(middle)
  pivot.add(posy)
- const focus=sphere.center.clone().applyEuler(new T.Euler(TILT,0,0)).add(hang)
+ const tilt=new T.Euler(TILT,0,0),focus=sphere.center.clone().applyEuler(tilt).add(hang)
+ const corners=outline(model,sphere.center,tilt)
  const {lamp:L,lake:W,sky:S}=POSY_LIGHT
  const lamp=new T.PointLight(L.color,0,4,2),lake=new T.DirectionalLight(W.color,0),sky=new T.HemisphereLight(S.color,S.ground,S.k)
  world.add(lamp,lake,lake.target,sky)
@@ -228,7 +271,7 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy,open}){
  let yaw=0,pitch=0
  return {
   target:{kind:'bouquet',object:middle,open,radius:sphere.radius*.8},
-  focus,
+  focus,corners,
   drop:hang.y-hangAt(3).y,                       // how much lower than 3 roses it hangs
   turn(y,p){yaw=y;pitch=p},
   // where the ribbons hold it now, in pivot space
@@ -268,7 +311,8 @@ function hangPosy(pivot,{heads,recipe,world,anisotropy,open}){
 // Without heads nothing of the bouquet hangs (lampiony.js decides what comes instead).
 // Everything shows only once their lantern is called back, then fades in.
 // Returns targets() (what a tap can reach: {kind, object, open(), radius in metres}), update(t, since, ignite)
-// and posy ({focus, turn(yaw, pitch)} for the close-up, or null without the bouquet).
+// and posy ({focus, corners: points of its outline as in outline(), turn(yaw, pitch)} for the close-up, or null
+// without the bouquet).
 export function mountGift(pivot,{gift=null,recipe=null,heads=null,world=null,anisotropy=1,openLetter=()=>{},openBouquet=()=>{}}={}){
  const posy=(gift===GIFT.BOUQUET||gift===GIFT.BOTH)&&heads&&recipe?hangPosy(pivot,{heads,recipe,world,anisotropy,open:openBouquet}):null
  const envelope=gift===GIFT.LETTER||gift===GIFT.BOTH?hangEnvelope(pivot,openLetter,!!posy):null
@@ -280,7 +324,7 @@ export function mountGift(pivot,{gift=null,recipe=null,heads=null,world=null,ani
  const l=new T.Vector3(),r=new T.Vector3()
  return {
   targets:()=>targets,
-  posy:posy&&{focus:posy.focus,turn:posy.turn},
+  posy:posy&&{focus:posy.focus,corners:posy.corners,turn:posy.turn},
   update(t,since,ignite){
    const show=ease((since-1)/3)          // nothing until the lantern is called back, then it fades in
    for(const p of parts)p.update(t,show,ignite)

@@ -131,13 +131,15 @@ export function makeSwarm(world){
     float hd=heart(vec2(fu*1.9,(v-.38)*1.55)/.32);
     float heartInk=max(smoothstep(.13,.03,abs(hd)),smoothstep(.0,-.25,hd)*.28);
     // or the sender's words instead of the hearts and the vine, written across every face
-    // centred on a flat side; u runs right to left as you look at the paper, so x is turned round
-    vec2 wq=vec2(.5-(fract(vUv.x*4.)-.5)/.92,(v-.29)/.38);
+    // centred on a flat side, in the band between the scroll borders (a little taller than the canvas is, so the
+    // letters stand taller); u runs right to left as you look at the paper, so x is turned round
+    vec2 wq=vec2(.5-(fract(vUv.x*4.)-.5)/.92,(v-.27)/.44);
     float words=texture2D(tWords,wq).r*step(0.,wq.x)*step(wq.x,1.)*step(0.,wq.y)*step(wq.y,1.);
     ink=max(ink,mix(heartInk,words,uWords));
     float vine=abs(v-.62-.014*sin(fu*34.));
     ink=max(ink,smoothstep(.005,.0015,vine)*step(abs(fu),.44)*(1.-uWords));
-    col=mix(col,col*mix(.30,.16,uWords)+vec3(.95,.70,.30)*.14*vGlow,ink*.95);
+    // the words in a deep warm brown, dark against the lit paper so they read from afar
+    col=mix(col,col*mix(.30,.04,uWords)+mix(vec3(.95,.70,.30)*.14,vec3(.10,.035,.01),uWords)*vGlow,ink*.95);
    }
    if(!gl_FrontFacing)col*=1.45;
    col=col*vGlow*flick+vec3(.035,.03,.032)*(1.-min(vGlow,1.));
